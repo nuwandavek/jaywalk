@@ -1,9 +1,11 @@
 """Turn the local Bike NYC copy into a driving game: vehicles, cameras, minimap and settings.
 
-Always patches from the untouched originals in ./original, so edit the numbers below and re-run.
+Always patches from the untouched originals in ./original. All physics lives in ./addon/physics.js.
 Vehicles, cameras, render distances and the settings panel live in ./addon/cab.js.
 Add ?bike to the address to ride the original bike.
 """
+import re
+import gzip
 import shutil
 import sys
 from pathlib import Path
@@ -12,15 +14,11 @@ HERE = Path(__file__).resolve().parent
 SITE, KEEP = HERE / 'bikenyc', HERE / 'original'
 MAIN = 'code/main-CGLIIyFK.js'
 
-# --- the numbers worth playing with (metres, seconds) ---
-DRIVE = dict(standing=0, governor=.6, push=.12, ease=.12,
-             hub=.12, air=.0011, brake=8, lever=.09, back=4.5, backAfter=.2, hill=.4)   # speed and power per vehicle: addon/cab.js
-STEER = dict(over=2.6, back=5, weight=0, counter=0, lean=9)
-BODY = dict(climb=.3, pivot=0)
+CLIMB = .3      # metres of step a wheel can climb; all other physics: addon/physics.js
 
 
-def js(d):
-    return '{' + ','.join(f'{k}:{v}' for k, v in d.items()) + '}'
+def gzip_or_plain(data):
+    return gzip.decompress(data) if data[:2] == b'\x1f\x8b' else data
 
 
 def patch(text, edits):
@@ -33,20 +31,30 @@ def patch(text, edits):
 
 
 edits = [
-    # physics
-    ('hill:1.3},IJ=', f'hill:1.3}},CAB&&Object.assign(FJ,{js(DRIVE)}),IJ='),
-    ('counter:.085},LJ=', f'counter:.085}},CAB&&Object.assign(IJ,{js(STEER)}),LJ='),
-    ('pivot:1.25},RJ=', f'pivot:1.25}},CAB&&Object.assign(LJ,{js(BODY)}),RJ='),
+    # physics: our car, and everything it hits, is handed to addon/physics.js
+    ('pivot:1.25},RJ=', f'pivot:1.25}},CAB&&(LJ.climb={CLIMB}),RJ='),
     ('XJ=Ox[2],ZJ=-Dx[2],', 'XJ=CAB?CABX.spec().rear:Ox[2],ZJ=CAB?CABX.spec().front:-Dx[2],'),
-    ('IJ.spin*Kl(0,1.6,a)),f=', 'CAB?a/CABX.radius:IJ.spin*Kl(0,1.6,a)),f='),
-    ('(f+=.075*Kl(1.5,4,a)', '(f+=(CAB?0:.075)*Kl(1.5,4,a)'),
-    ('IJ.most)*i.upright:', 'IJ.most)*(CAB?-.1:i.upright):'),
-    ('*this.effort*.03*(1-Kl(.6,4,a))', '*this.effort*(CAB?0:.03)*(1-Kl(.6,4,a))'),
-    ('(1-.2*(1-Kl(5,10,s))', '(1-(CAB?0:.2)*(1-Kl(5,10,s))'),
-    ('(this.hauling=.75,this.stuck=0)', '(this.hauling=CAB?0:.75,this.stuck=0)'),
-    ('if(!l&&!u&&!p&&!m)break;', 'if(CAB){let q=this.pushed(n.x,n.z);l+=q.dx,p+=q.dx,u+=q.dz,m+=q.dz}if(!l&&!u&&!p&&!m)break;'),
+    ('step(e,t,n){let{moves:r,at:i}=this,a=this.speed;', 'step(e,t,n){if(CAB){this.ground=VJ(this.rear.under.surface);return CABPHYS.drive(this,e,t)}let{moves:r,at:i}=this,a=this.speed;'),
+    ('EX=jU(CX,$),$.bumped=', 'EX=jU(CX,$),CAB&&CABPHYS.start(CX,t,new z),$.bumped='),
+    ('$.away?EX.up:$.rise,-Math.cos($.yaw)*$.speed),t.crank', '$.away?EX.up:$.rise,-Math.cos($.yaw)*$.speed),CAB&&CABPHYS.velocity(t.velocity),t.crank'),
+    ('t.pitch=i(MX.pitch,$.pitch);', 't.pitch=i(MX.pitch,$.pitch)+(CAB?$.dive??0:0);'),
+    # traffic: a vehicle that was hit is a body until it comes to rest; and drivers see a car, not a bike
+    ('step(){F8?.step()}', 'step(){CAB&&CABPHYS.step(Be),F8?.step()}'),
+    ('if(Ce(t,e,Be,a<3600?j8:M8,a),ve(t),!Oe(t)&&', 'if(CAB&&t.mover.hit?CABPHYS.runner(t,Be,()=>{me(t),t.fy+=$6(fe-t.fy,-.02,.02),t.by+=$6(pe-t.by,-.02,.02),ge(t)}):(Ce(t,e,Be,a<3600?j8:M8,a),ve(t)),!Oe(t)&&'),
+    ('E.speed=r.speed,s[d++]=E)', 'E.speed=r.speed,CAB&&(E.halfLength=DX.halfLength,E.halfWidth=DX.halfWidth,E.yaw=r.yaw),s[d++]=E)'),
+    ('v=r.kind!==`rider`&&r.kind!==`person`', 'v=(CAB||r.kind!==`rider`)&&r.kind!==`person`'),
+    ('if(r.kind===`parked`&&r.speed===0&&Math.abs(_)>', 'if(CAB&&r===E&&d>0){let n=Math.abs(Math.cos(r.yaw-e.yaw)),i=Math.abs(Math.sin(r.yaw-e.yaw));if(d<e.length/2+E.halfLength*n+E.halfWidth*i+1.5&&Math.abs(_)<m+E.halfWidth*n+E.halfLength*i)return D=!0,-4}if(r.kind===`parked`&&r.speed===0&&Math.abs(_)>'),
+    ('if(r.speed>1.5&&b<.7||n&&e.route.includes(n.route[0])||', 'if(!(CAB&&r===E)&&(r.speed>1.5&&b<.7||n&&e.route.includes(n.route[0])||'),
+    ('r.kind!==`parked`&&!(n&&n.parked>0))continue;', 'r.kind!==`parked`&&!(n&&n.parked>0)))continue;'),
+    # people
+    ('step(){UN?.step()}', 'step(){UN?.step(),CAB&&UN&&CABPHYS.people(UN.walkers)}'),
+    ('l.yaw=mL(e.pyaw,e.yaw,p),', 'l.yaw=mL(e.pyaw,e.yaw,p),CAB&&(l.pitch=e.fall?.pitch??0,l.lean=e.fall?.lean??0),'),
+    # parked cars: keep each street's list, so that one can be taken out when it is hit
+    ('h.push(()=>n.addSolids?.(e.tx,e.tz,o,s,c))', 'h.push(()=>{CAB?CABPHYS.walls(e.key,o,t=>n.addSolids?.(e.tx,e.tz,t,s,c)):n.addSolids?.(e.tx,e.tz,o,s,c)})'),
+    ('h.push(()=>r.tile(e.key,a))', 'h.push(()=>{CAB?CABPHYS.stood(e.key,a,(t,n)=>r.tile(e.key,t,n)):r.tile(e.key,a)})'),
+    ('tile:(e,t)=>{p.tile(e,t)}', 'tile:(e,t,n)=>{if(p.tile(e,t),n)for(let[e,t]of p.props)if(e.startsWith(`car.`))for(let e of t.patches)e.died<1e9&&(e.died=-1e9,t.dirty=!0)}'),
+    ('frame(e,t){let n=t.options.get(`parade`);', 'tile(e,t){CAB&&CABPHYS.tile(e,t)},frame(e,t){CAB&&CABPHYS.frame();let n=t.options.get(`parade`);'),
     ('step(e,t,n){if(this.walkOut(e,t,n))return;', 'step(e,t,n){if(CAB){this.forget();return}if(this.walkOut(e,t,n))return;'),
-    ('met:e=>EX.met(e)', 'met:e=>CAB?!1:EX.met(e)'),
     ('gX=-.13,', 'gX=CAB?0:-.13,'),
     ('xX=.9,SX=3.6,', 'xX=.9,SX=CAB?0:3.6,'),
     ('DX.halfLength=.9,DX.halfWidth=.32,DX.height=1.8;', 'DX.halfLength=.9,DX.halfWidth=.32,DX.height=1.8,CAB&&CABSET(CABX.spec());'),
@@ -57,7 +65,7 @@ edits = [
     ('t?(Q.waits=QX=!1,eZ=!0,tX(n)):nX(n)', 't&&!CAB?(Q.waits=QX=!1,eZ=!0,tX(n)):nX(n)'),
     ('function Rle(){', 'function Rle(){if(CAB){KX=qX=null;return}'),
     # draw the cab, not the bike and rider
-    ('gw[t]=Array.from({length:i},(e,t)=>i-1-t)}},', 'gw[t]=Array.from({length:i},(e,t)=>i-1-t)}if(CAB){let t=null,n=new we,i=new z(1,1,1),a=0;CABX.boxy=e=>{if(!t)return;t.count=+!!e;if(e)t.set(0,n.compose(Q.at,Q.turn,i),a,Q.wheelFront*Ex%1e3,Gte(CX.rider.braking>.1,0,!1,Q.steer,.12));t.commit()};CABX.rolls=Ex;CABX.start(e,n=>{a=Xte(n,.5);t=e.props.moving(`moving.mine`,lw(n,r.get(n),o),1)})}},'),
+    ('gw[t]=Array.from({length:i},(e,t)=>i-1-t)}},', 'gw[t]=Array.from({length:i},(e,t)=>i-1-t)}if(CAB){let t=null,n=new we,i=new z(1,1,1),a=0;CABX.boxy=e=>{if(!t)return;t.count=+!!e;if(e)t.set(0,n.compose(Q.at,Q.turn,i),a,Q.wheelFront*Ex%1e3,Gte(CX.rider.braking>.1,0,!1,Q.steer,.12));t.commit()};CABX.rolls=Ex;CABX.start(e,n=>{a=Xte(n,.5);t=e.props.moving(`moving.mine`,lw(n,r.get(n),o),1)});CABPHYS.picture={take(e){let t=$r.findIndex(t=>t.name===e),n=uw[t],r=gw[t]?.pop();if(r===void 0)return null;if(n.count<=r){for(let e=n.count;e<r;e++)n.set(e,Sw);n.count=r+1}return n.jump(r),{t,n,r}},give({t:e,n:t,r:n}){t.set(n,Sw),gw[e].push(n)},put({n:e,r:t},r,a,o,s,c,l){e.set(t,n.compose(vw.set(r,a,o),yw.setFromEuler(bw.set(s,-c,0)),i),l,0,Gte(!1,0,!1,0,.3))}}}},'),
     ('n=Q.leftOn;for(let e of AS)RS[e].count=+!!t;', 'n=Q.leftOn;if(CAB){CABX.frame(Q,t);t=!1}for(let e of AS)RS[e].count=+!!t;'),
     ('a=this.shown??(', 'a=CAB?`none`:this.shown??('),
     # cameras
@@ -85,6 +93,7 @@ edits = [
     ('!(t&&A.view===`bars`)', '!(t&&!CAB&&A.view===`bars`)'),
     # the loading picture plays, but nothing waits for it
     ('n=0,r=!1,i=!t,a=!1,o=()=>{t?.end()', 'n=0,r=!1,i=!t||CABX.plain,a=!1,o=()=>{t?.end()'),
+    ('t?.tell(n)))},ready()', 't?.tell(n),CABX.progress(n)))},ready()'),
     ('Promise.race([globalThis.__cover?.letters,', 'Promise.race([CABX.plain?0:globalThis.__cover?.letters,'),
     ('t(e.ui,()=>{i.style.visibility=``})', 't(e.ui,()=>{i.style.visibility=``,CAB&&x(n)})'),
     # the pause menu becomes the settings screen
@@ -106,7 +115,7 @@ edits = [
     ('c.arc(n.x,n.z,r,0,7)', 'c.arc(n.x,n.z,r*Math.max(1,.17/Q5),0,7)'),
     # hand the add-on what it needs from the game
     ('function Rle(){', 'globalThis.CABLIB=()=>({Group:m,Mesh:Ee,Geometry:te,Attribute:B,Physical:ss,Color:pe,uniform:X,attribute:Xo,vec3:J,float:H,cars:e=>e.files.bytes(nw).then(LC),look:e=>Xte(e,.5)}),'
-     'globalThis.CABSET=e=>{CABX.up=e.up,CABX.radius=e.turn,cW=e.back,XJ=e.rear,ZJ=e.front,QJ=XJ+ZJ,FJ&&Object.assign(FJ,e.drive),IJ&&Object.assign(IJ,e.steer),LJ&&Object.assign(LJ,e.body),OW&&Object.assign(OW,e.eye),[DX.halfLength,DX.halfWidth,DX.height]=e.half};function Rle(){'),
+     'globalThis.CABSET=e=>{CABX.up=e.up,cW=e.back,XJ=e.rear,ZJ=e.front,QJ=XJ+ZJ,LJ&&Object.assign(LJ,e.body),OW&&Object.assign(OW,e.eye),[DX.halfLength,DX.halfWidth,DX.height]=e.half};function Rle(){'),
     # render distance, memory and start-up
     ('C=Qy(r.tier??(', 'C=CABX.quality(Qy((CAB&&r.tier!==`phone`?CABX.tier():r.tier)??('),
     ('r.get(`hand`)===`1`?r.get:void 0,g);C.tier', 'r.get(`hand`)===`1`?r.get:void 0,g));C.tier'),
@@ -138,16 +147,26 @@ edits.append(('view:`bars`', 'view:CAB?CABX.view:`bars`'))
 (SITE / MAIN).write_text(patch(text, edits))
 
 HUD = """
+<link rel="preload" href="cab/figtree-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="cab/figtree-500.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="cab/cab.css">
+<script src="cab/physics.js"></script>
 <script src="cab/cab.js"></script>
 <script src="cab/cars.js"></script>
 </head>"""
 (SITE / 'cab').mkdir(exist_ok=True)
-for name in ('cab.js', 'cars.js', 'cab.css', 'concept.bin'):
+for name in ('physics.js', 'cab.js', 'cars.js', 'cab.css', 'concept.bin'):
     shutil.copy2(HERE / 'addon' / name, SITE / 'cab' / name)
 html = page.read_text()
 i = html.index('</head>')
 html = html[:i] + HUD.strip('\n') + html[i + 7:]
+html = patch(html, [('<div id="loading" aria-hidden="true"></div>', '<div id="loading" aria-hidden="true"></div><script>CABX.title()</script>')])
+# the game's typeface, there from the first moment for the loading screen
+for weight, crate, size, at in re.findall(r'"ui/figtree-(\d+)\.woff2":\["\./([^"]+)","[^"]*",(\d+),(\d+),\d+\]', html):
+    data = gzip_or_plain((SITE / crate).read_bytes())[int(at):int(at) + int(size)]
+    if data[:4] != b'wOF2':
+        sys.exit(f'figtree-{weight} is not where it should be')
+    (SITE / 'cab' / f'figtree-{weight}.woff2').write_bytes(data)
 html = html.replace('<title>Ride a bike through New York</title>', '<title>Drive through New York</title>')
 (SITE / 'index.html').write_text(html)
 print(f'patched: {len(edits)} edits')

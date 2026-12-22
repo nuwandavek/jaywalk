@@ -67,7 +67,10 @@ body { user-select: none; -webkit-user-select: none; }
 #loading.gone, #cover:has(> span:not(:empty)) ~ #loading, #cover:has(> button) ~ #loading { opacity: 0; }
 #cover.gone { opacity: 0; pointer-events: none; }
 </style>
+<link rel="preload" href="cab/figtree-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="cab/figtree-500.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="cab/cab.css">
+<script src="cab/physics.js"></script>
 <script src="cab/cab.js"></script>
 <script src="cab/cars.js"></script>
 </head>
@@ -81,7 +84,7 @@ body { user-select: none; -webkit-user-select: none; }
 <span></span>
 <p>Nothing moving? The city needs a browser from the last two or three years.</p>
 </div>
-<div id="loading" aria-hidden="true"></div>
+<div id="loading" aria-hidden="true"></div><script>CABX.title()</script>
 <script>
 // The game's script, or a part of it, did not come: said here, as nothing of it can.
 addEventListener('error', function (e) {

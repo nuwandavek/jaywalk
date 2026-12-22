@@ -18,16 +18,16 @@ const s = { ...DEFAULTS, ...read(KEY) };
 
 /* ---------- vehicles: [length, width, height, front axle, rear axle] in metres ---------- */
 const V = {
-  gt:       { label: 'Sports car', size: [4.36, 1.98, 1.15, 1.25, 1.55], eye: [0, .95, -.2], hood: [0, .98, -1.5], turn: 5.8, top: 33.5, shove: 6.2, power: 90, grip: 8.5, back: 6.1, up: 1.35 },
+  gt:       { label: 'Sports car', size: [4.36, 1.98, 1.15, 1.25, 1.55], eye: [0, .95, -.2], hood: [0, .98, -1.5], back: 6.1, up: 1.35 },
   cab:      { label: 'Yellow cab', size: [5.017, 1.917, 1.5, 1.495, 1.236] },
   sedan:    { label: 'Sedan', size: [4.803, 1.757, 1.45, 1.461, 1.426] },
   suv:      { label: 'SUV', size: [4.86, 1.846, 1.8, 1.506, 1.366] },
-  coupe:    { label: 'Coupe', size: [4.612, 1.693, 1.37, 1.292, 1.326], top: 27, shove: 4.6, power: 50 },
-  pickup:   { label: 'Pickup', size: [5.76, 1.889, 1.9, 1.905, 1.641], turn: 6.6 },
-  ambulance:{ label: 'Ambulance', size: [6.8, 2.411, 2.75, 2.524, 1.422], turn: 7.5, shove: 2.8 },
-  fire:     { label: 'Fire truck', size: [8.9, 2.345, 3.2, 2.351, 2.035], turn: 8.5, shove: 2.2 },
-  bus:      { label: 'City bus', size: [12.1, 2.408, 3.1, 3.719, 3.627], turn: 11, shove: 1.7, top: 20 },
-};
+  coupe:    { label: 'Coupe', size: [4.612, 1.693, 1.37, 1.292, 1.326] },
+  pickup:   { label: 'Pickup', size: [5.76, 1.889, 1.9, 1.905, 1.641] },
+  ambulance:{ label: 'Ambulance', size: [6.8, 2.411, 2.75, 2.524, 1.422] },
+  fire:     { label: 'Fire truck', size: [8.9, 2.345, 3.2, 2.351, 2.035] },
+  bus:      { label: 'City bus', size: [12.1, 2.408, 3.1, 3.719, 3.627] },
+};      // weight, power and grip: physics.js
 if (!V[s.vehicle]) s.vehicle = DEFAULTS.vehicle;
 const PAINTS = { yellow: [.86, .47, .012], red: [.55, .006, .008], blue: [.012, .07, .42], white: [.78, .78, .76], silver: [.36, .37, .39], black: [.012, .012, .014] };
 
@@ -37,10 +37,9 @@ function spec() {
   const hood = v.hood ?? (big ? [0, height * .72, -length / 2 - .1] : [0, height * .8 + .05, -.95]);
   const at = s.camera === 'hood' ? hood : eye;
   const far = s.camera === 'far';
+  globalThis.CABPHYS.fit(s.vehicle, v.size);
   return {
-    front, rear, turn: v.turn ?? 5.6,
-    drive: { top: v.top ?? 22.3, most: (v.top ?? 22.3) * 1.1, shove: v.shove ?? 3.6, power: v.power ?? 34 },
-    steer: { side: v.grip ?? (big ? 4.5 : 6.5) },
+    front, rear,
     body: { radius: width * .48, ends: length / 2 - width * .48 },
     half: [length / 2, width / 2, height],
     eye: { x: at[0], y: at[1], z: at[2] },
@@ -124,7 +123,7 @@ const X = globalThis.CABX = {
     globalThis.CABSET(spec()); choose();
     e.bus.on('mute', m => { if (s.sound === m) { s.sound = !m; write(KEY, s); draw(); } });
     e.bus.on('view', v => { if (v !== X.view) X.set('camera', v === 'bars' ? 'driver' : 'chase'); });
-    setInterval(() => { if (!document.hidden && e.rider.state === 'riding' && !e.clock.paused) write(WHERE, { x: e.rider.at.x, z: e.rider.at.z, yaw: e.rider.yaw }); }, 2000);
+    setInterval(() => { if (!document.hidden && e.rider.state === 'riding' && !e.clock.paused) remember(); }, 2000);
   },
   /* called every frame with the car's place */
   frame(Q, on) {
@@ -134,11 +133,30 @@ const X = globalThis.CABX = {
     if (!detailed || !on) return;
     const { root, wheels, uniforms } = gt;
     root.position.copy(Q.at); root.quaternion.copy(Q.turn);
-    for (const w of wheels) { w.mesh.rotation.set(-(Q.wheelFront * X.rolls / w.radius) % (Math.PI * 2), w.front ? -Q.steer : 0, 0); }
+    for (const w of wheels) { w.mesh.rotation.set(-((w.front ? Q.wheelFront : Q.wheelRear) * X.rolls / w.radius) % (Math.PI * 2), w.front ? -Q.steer : 0, 0); }
     uniforms.brake.value = ctx.rider.braking > .1 ? 1 : 0;
     uniforms.night.value = ctx.sky.night ?? 0;
   },
 };
+
+/* where you are, for the next start; the names are for the loading screen */
+function remember() {
+  const { at, yaw } = ctx.rider, { street, place } = ctx.world.whereabouts(at.x, at.z);
+  write(WHERE, { x: at.x, z: at.z, yaw, street, place });
+}
+
+/* ---------- the loading screen: where you are going, and how far along it is ---------- */
+let line = null;
+X.title = () => {
+  if (!CAB) return;
+  const at = s.intro ? { street: 'New York' } : read(WHERE) ?? { street: 'Perry Street', place: 'West Village' };
+  const title = at.street || at.place || 'New York', under = title === at.place ? '' : at.place ?? '';
+  const put = (tag, text) => { const n = document.createElement(tag); n.textContent = text; return n; };
+  const words = document.createElement('div'), track = put('i', ''); line = put('b', ''); track.append(line);
+  words.append(put('strong', title), put('span', under), track);
+  document.getElementById('loading').append(words);
+};
+X.progress = part => { if (line) line.style.transform = `scaleX(${Math.min(1, part)})`; };
 
 function choose() {
   if (!ctx) return;
@@ -223,7 +241,7 @@ async function load() {
 /* ---------- what is on screen ---------- */
 function dress() {
   const c = document.documentElement.classList;
-  c.toggle('cab-notext', CAB && !s.text); c.toggle('cab-nospeed', CAB && !s.speed);
+  c.toggle('cab', CAB); c.toggle('cab-notext', CAB && !s.text); c.toggle('cab-nospeed', CAB && !s.speed);
   c.toggle('cab-nomap', CAB && !s.minimap); c.toggle('cab-novoices', CAB && !s.voices);
 }
 dress();
@@ -258,7 +276,7 @@ X.menu = (box, theirs, keys) => {
   }
   const paint = make('div', 'row', make('span', '', 'Paint'), colours); redraw.push(() => { paint.hidden = s.vehicle !== 'gt'; });
   const again = make('button', 'go', 'Reload to apply'); again.type = 'button';
-  again.onclick = () => { write(WHERE, { x: ctx.rider.at.x, z: ctx.rider.at.z, yaw: ctx.rider.yaw }); location.reload(); };
+  again.onclick = () => { remember(); location.reload(); };
   redraw.push(() => { again.hidden = !Object.values(needsReload).some(Boolean); });
   const hours = theirs.find(n => n.querySelector('#hour'));
   const full = document.fullscreenEnabled ? [pick1('Full screen', ONOFF, () => !!document.fullscreenElement,
