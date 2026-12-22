@@ -1,0 +1,2 @@
+
+import{t as e}from"./rolldown-runtime-7wO0g93q.js";function t({data:e,width:t},n,r,i,a,o){let s=new Uint8ClampedArray(o*o*4),c=Math.max(1,Math.round(i/o)),l=Math.max(1,Math.round(a/o)),u=c*l;for(let d=0;d<o;d++)for(let f=0;f<o;f++){let p=((o-1-d)*o+f)*4,m=((r+Math.floor(d*a/o))*t+n+Math.floor(f*i/o))*4,h=0,g=0,_=0,v=0;for(let n=0;n<l;n++)for(let r=0,i=m+n*t*4;r<c;r++,i+=4){let t=e[i+3];h+=e[i]*t,g+=e[i+1]*t,_+=e[i+2]*t,v+=t}v?(s[p]=h/v,s[p+1]=g/v,s[p+2]=_/v,s[p+3]=v/u):(s[p]=e[m],s[p+1]=e[m+1],s[p+2]=e[m+2])}return s}function n(){return(n=e((()=>{})))()}export{n,t};

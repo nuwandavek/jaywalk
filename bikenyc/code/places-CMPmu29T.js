@@ -1,0 +1,2 @@
+
+import{t as e}from"./rolldown-runtime-7wO0g93q.js";import{a as t,i as n,o as r,r as i}from"./places-CTZh4W-g.js";function a(e){let t=s.get(e);if(t===void 0)throw Error(`No surface is called `+e);return t}function o(e,t,n,r){let[a,o,s]=i[e].rgb,c=t/a,l=n/o,u=r/s,d=255/Math.max(1,c,l,u);return[Math.round(c*d),Math.round(l*d),Math.round(u*d)]}var s;function c(){return(c=e((()=>{r(),n(),s=new Map(t.map((e,t)=>[e.replace(`*`,``),t]))})))()}export{a as n,o as r,c as t};

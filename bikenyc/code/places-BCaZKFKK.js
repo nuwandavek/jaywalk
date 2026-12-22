@@ -1,0 +1,2 @@
+
+import{t as e}from"./rolldown-runtime-7wO0g93q.js";var t;function n(){return(n=e((()=>{t=Math.hypot,Math.hypot=function(e,n,r){let i=arguments.length;return i===2?Math.sqrt(e*e+n*n):i===3?Math.sqrt(e*e+n*n+r*r):t.apply(Math,arguments)}})))()}export{n as t};

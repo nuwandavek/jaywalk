@@ -1,0 +1,2 @@
+
+import{n as e,t}from"./rolldown-runtime-7wO0g93q.js";var n=e({FAR:()=>s,FAR_UP:()=>c,farBlock:()=>r,farSize:()=>l});function r(e,t,n){let r=e%a*i*8,o=Math.floor(e/a)*i*1.5;return t?[r+(t-1)*i*4+n*i/2,o+i]:[r+n*i,o]}var i,a,o,s,c,l;function u(){return(u=t((()=>{i=192,a=2,o=20,s={side:i,across:a,down:Math.ceil(o/a),W:1536*a,H:i*1.5*Math.ceil(o/a)},c=[.05,.6,1.15],l=e=>Math.max(e.high*1.02,e.wide*2.04,Math.hypot(e.high,e.wide)*1.1)})))()}export{u as i,l as n,n as r,s as t};

@@ -1,0 +1,2 @@
+
+import{t as e}from"./rolldown-runtime-7wO0g93q.js";import{t}from"./places-BCaZKFKK.js";import{l as n,r,t as i}from"./packs-DleCmrzE.js";import{t as a}from"./places-B-9raX-0.js";function o(){return(o=e((()=>{t(),a(),r(),self.onmessage=async({data:e})=>{let t=self.postMessage;try{let r=await n(e.bytes);t({id:e.id,pack:r},[...i(r)])}catch(n){t({id:e.id,error:String(n)})}},typeof WorkerGlobalScope<`u`&&self.name.startsWith(`~`)&&self.postMessage(`\0here`)})))()}o();

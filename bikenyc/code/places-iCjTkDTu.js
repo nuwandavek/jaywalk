@@ -1,0 +1,2 @@
+
+import{t as e}from"./rolldown-runtime-7wO0g93q.js";async function t(e){let t=new Uint8Array(e,0,2);return t[0]===31&&t[1]===139?n(e,`gzip`):e}var n;function r(){return(r=e((()=>{n=(e,t)=>new Response(new Response(e).body.pipeThrough(new DecompressionStream(t))).arrayBuffer()})))()}export{n,r,t};

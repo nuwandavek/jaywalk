@@ -1,0 +1,2 @@
+
+import{t as e}from"./rolldown-runtime-7wO0g93q.js";import{A as t}from"./places-BT_HeIBS.js";import{i as n,n as r}from"./places-Y44kUWjW.js";var i,a,o,s,c,l,u;function d(){return(d=e((()=>{r(),t(),i=64,a=n()?2:4,o=i*a,s=128*a,c=.7,l=e=>c*(1+e*e),u=(e,t)=>(e%t+t)%t})))()}export{a,u as c,s as i,i as n,l as o,o as r,d as s,c as t};

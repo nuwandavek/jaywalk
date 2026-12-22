@@ -1,0 +1,2 @@
+
+import{t as e}from"./rolldown-runtime-7wO0g93q.js";import{t}from"./places-BCaZKFKK.js";import{i as n,n as r}from"./places-BXHHTXZm.js";var i;function a(){return(a=e((()=>{t(),n(),i=[`pigeon`,`pigeon.flies`,`rat`];for(let e of[...i,...Object.keys(r).filter(e=>!i.includes(e))]){let t=[!0,!1].map(t=>r[e].make(t));self.postMessage({name:e,levels:t},t.flatMap(e=>Object.values(e).map(e=>e.buffer)))}typeof WorkerGlobalScope<`u`&&self.name.startsWith(`~`)&&self.postMessage(`\0here`)})))()}a();

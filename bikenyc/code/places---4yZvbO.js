@@ -1,0 +1,2 @@
+
+import{t as e}from"./rolldown-runtime-7wO0g93q.js";function t(e,t,r,i,a,o){let{turn:c=0,...l}=a;return{id:`morningside.`+e,name:t,...s(r,i),yaw:n+c,...l,build:o}}var n,r,i,a,o,s,c,l;function u(){return(u=e((()=>{n=28.2*Math.PI/180,r=Math.cos(n),i=Math.sin(n),a=3136.72,o=-9464.73,s=(e,t)=>({x:Math.round((a+e*r-t*i)*100)/100,z:Math.round((o+e*i+t*r)*100)/100}),c=e=>(e+28.2)%360,l=e=>c(e)*Math.PI/180})))()}export{c as a,s as i,u as n,t as r,l as t};

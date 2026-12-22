@@ -1,0 +1,2 @@
+
+import{t as e}from"./rolldown-runtime-7wO0g93q.js";import{i as t,n}from"./places-Y44kUWjW.js";function r(...e){if(t())for(let t of e){let e=t&&(ArrayBuffer.isView(t)?t.byteLength===t.buffer.byteLength?t.buffer:null:t);if(e&&e.byteLength>4096&&e instanceof ArrayBuffer)try{e.transfer?.(0)}catch{}}}function i(e,...n){if(t())for(let t of Object.values(e))for(let e of Object.values(t))ArrayBuffer.isView(e)&&!n.includes(e)&&r(e)}function a(){return(a=e((()=>{n()})))()}export{i as n,a as r,r as t};
