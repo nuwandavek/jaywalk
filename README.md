@@ -47,7 +47,7 @@ It is one game. A change to the city, the traffic or the physics reaches both.
 | Time | real time | waits for your program, otherwise as fast as it can |
 | Same seed | a new drive each time | the same drive each time |
 | Streets still loading | the car slows down | the clock waits |
-| View | four cameras, minimap, plots | one camera on the car, set by you |
+| View | four cameras, minimap, plots | any number of cameras on the car, also fisheye, set by you |
 | What is left afterwards | nothing | video, log and score in `results/` |
 
 ## Is the physics real?

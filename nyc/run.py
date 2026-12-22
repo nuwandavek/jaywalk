@@ -16,6 +16,8 @@ from threading import Thread
 
 import numpy as np
 
+from .camera import rig
+from .camera import size as measure
 from .drivers import Control, find
 from .earth import latlon
 from .engine import die_with_us
@@ -61,23 +63,28 @@ class Film:
         self.hand.join()
         if self.pipe:
             self.pipe.stdin.close()
-            self.pipe.wait()
+            if self.pipe.wait() and not self.trouble:
+                self.trouble = RuntimeError(f'ffmpeg could not write {self.path.name}')
+        if self.trouble:
+            raise self.trouble
 
 
 def episode(scene, driver, folder, options, video):
     from .world import FINE, World
-    began, name = time.time(), f'{scene.name}-{scene.seed}'
+    began = time.time()
+    folder = folder / f'{scene.name}-{scene.seed}'
+    folder.mkdir(exist_ok=True)
     with World(scene, **options) as world:
         loaded = time.time()
-        film = Film(folder / f'{name}.mp4', options['size'], options['hz']) if video and options['images'] else None
+        films = {c['name']: Film(folder / f"{c['name']}.mp4", c['size'], options['hz']) for c in world.specs} if video and options['images'] else {}
         driver.reset(scene, world.vehicle)
-        with open(folder / f'{name}.jsonl', 'w') as log, open(folder / f'{name}.csv', 'w') as fine:
+        with open(folder / 'log.jsonl', 'w') as log, open(folder / 'log.csv', 'w') as fine:
             fine.write(','.join(('t', 'lat', 'lon', *FINE[1:], 'steer', 'gas', 'brake')) + '\n')
             while not world.done:
                 control = driver.act(world.state) or Control()
                 s = world.tick(control)
-                if film:
-                    film.add(s.image)
+                for name, film in films.items():
+                    film.add(s.images[name])
                 pedals = f'{control.steer:.5f},{control.gas:.4f},{control.brake:.4f}'
                 for row in world.fine:
                     lat, lon = latlon(row[1], row[3])
@@ -85,9 +92,9 @@ def episode(scene, driver, folder, options, video):
                 lat, lon = latlon(s.pose['x'], s.pose['z'])
                 log.write(json.dumps({'t': s.time, 'lat': round(lat, 8), 'lon': round(lon, 8), **s.pose, 'speed': s.speed, 'accel': s.accel, 'side': s.lateral_accel, 'yaw_rate': s.yaw_rate,
                                       'steering_angle': s.steering_angle, 'control': vars(control), 'speed_limit': s.speed_limit, 'route_offset': s.route_offset, 'progress': s.progress, 'light': s.light, 'events': s.events}) + '\n')
-        if film:
+        for film in films.values():
             film.close()
-        return {**world.score, 'load_seconds': round(loaded - began, 1), 'drive_seconds': round(time.time() - loaded, 1)}
+        return {**world.score, 'folder': folder.name, 'cameras': [{k: v for k, v in c.items() if k != 'views'} for c in world.specs] if films else [], 'load_seconds': round(loaded - began, 1), 'drive_seconds': round(time.time() - loaded, 1)}
 
 
 def worker(todo, done, driver_name, folder, options, video, feed):
@@ -110,6 +117,8 @@ def run(names, driver='rules', seeds=1, workers=4, folder=None, video=True, watc
     """Drive every scene with every seed. Returns the results, also saved as results.json."""
     options = {'hz': 20, 'size': (960, 600), 'images': True, **options}
     find(driver)
+    if options.get('cameras') is not None:
+        rig(options['cameras'])                     # a mistake in it shows now, not in every episode
     chosen = [load(n) for n in names]
     jobs = [s.with_seed(s.seed + k) for k in range(seeds) for s in chosen]
     for j in jobs:
@@ -170,7 +179,8 @@ def main():
     r.add_argument('--seeds', type=int, default=1, help='drive each scene this many times, each with other traffic')
     r.add_argument('--workers', type=int, default=4, help='how many at the same time')
     r.add_argument('--hz', type=int, default=20)
-    r.add_argument('--size', default='960x600', help='camera picture, for example 1928x1208')
+    r.add_argument('--size', default='960x600', help='camera picture, for example 1928x1208; cameras with a size of their own keep it')
+    r.add_argument('--cameras', help='use these cameras in every scene: a name from nyc/cameras, or a path to your own .yaml file')
     r.add_argument('--no-video', action='store_true')
     r.add_argument('--no-images', action='store_true', help='for drivers that do not look')
     r.add_argument('--watch', action='store_true', help='see the drives live, in a browser window on any of your computers')
@@ -193,7 +203,7 @@ def main():
         except ValueError as e:
             raise SystemExit(f'nyc: {e}') from None
     try:
-        total = run(a.scenes or scenes(), a.driver, a.seeds, a.workers, a.out, not a.no_video, a.watch, realtime=a.realtime, hz=a.hz, size=tuple(int(n) for n in a.size.split('x')), images=not a.no_images)
+        total = run(a.scenes or scenes(), a.driver, a.seeds, a.workers, a.out, not a.no_video, a.watch, realtime=a.realtime, hz=a.hz, size=measure(a.size), cameras=a.cameras, images=not a.no_images)
     except ValueError as e:
         raise SystemExit(f'nyc: {e}') from None
     except KeyboardInterrupt:

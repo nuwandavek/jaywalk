@@ -17,7 +17,7 @@ const streams = {};
 B.random = (name, make) => { streams[name] = { make, next: make() }; return () => streams[name].next(); };
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 const wait = ms => new Promise(r => setTimeout(r, ms));
-let ctx, P, car, socket, events = [], actors = [], route = null, camera = null, picture = null, canvas = null, pen = null, walkers = [];
+let ctx, P, car, socket, events = [], actors = [], route = null, picture = null, canvas = null, pen = null, walkers = [];
 
 /* ---------- the browser's clock is held between ticks, so nothing moves unless told to ---------- */
 const raf = window.requestAnimationFrame.bind(window), clock = performance.now.bind(performance);
@@ -33,30 +33,151 @@ async function draw(dt) {
   const t = clock(); stepping = true; performance.now = () => t;
   try { await globalThis.__fw.step(dt); } finally { stepping = false; delete performance.now; }
 }
-/* the picture has to be copied right after it is drawn, before the browser shows it */
-B.drawn = () => { if (picture === 'wanted') picture = direct ? direct() : createImageBitmap(canvas); };
 
-/* ---------- the picture's way to Python: a small program on the graphics card packs it as RGB, and it is written
-   into a file that Python reads. The file stays in memory; nothing is squeezed or sent through a connection. ---------- */
+/* ---------- the cameras: the world moves once per tick, then it is drawn once for every view.
+   A view is one flat picture; a normal camera is one view, a fisheye is put together from up to six. ---------- */
+let views = [], alone = true;           // alone: one camera in the usual place, then nothing special is needed
+/* the world (which streets, who walks where, where shadows are fine) follows this view, whatever cameras there are */
+const DRIVER = { forward: .55, right: 0, up: 1.32, pitch: -.02, fov: 50 };
+let eye = null;
+const angle = face => Math.round(2 * Math.atan(face.up) * 180 / Math.PI * 1e9) / 1e9;
+B.eye = real => eye ??= new real.constructor();
+const usual = c => c.lens === 'pinhole' && !c.yaw && !c.roll && c.forward === DRIVER.forward && c.right === DRIVER.right && c.up === DRIVER.up && c.pitch === DRIVER.pitch;
+function mount(cameras) {
+  views = cameras.flatMap((camera, n) => camera.views.map((face, i) => ({ camera, n, i, last: i === camera.views.length - 1, face, memory: null })));
+  alone = views.length === 1 && usual(cameras[0]); B.around = !alone;
+  DRIVER.fov = Math.min(...views.map(v => angle(v.face)));      // how fine things in the distance are
+}
+function place_at(c, { forward, right, up }) {
+  const { at, yaw, pitch } = ctx.rider, s = Math.sin(yaw), k = Math.cos(yaw);
+  c.position.set(at.x + s * forward + k * right, at.y + up * Math.cos(pitch) + forward * Math.sin(pitch), at.z - k * forward + s * right);
+}
+function lens(c, fov, aspect) { if (c.fov !== fov || c.aspect !== aspect) { c.fov = fov; c.aspect = aspect; c.updateProjectionMatrix(); } }
+globalThis.__director = { frame() {
+  if (!views.length || !car) return;
+  for (const c of eye ? [ctx.camera, eye] : [ctx.camera]) {
+    place_at(c, DRIVER); c.rotation.set(ctx.rider.pitch + DRIVER.pitch, -ctx.rider.yaw, 0, 'YXZ');
+    lens(c, DRIVER.fov, canvas.width / canvas.height); c.updateMatrixWorld();
+  }
+} };
+let turn = null;
+function aim({ camera, face }) {
+  const c = ctx.camera, q = turn ??= [0, 1, 2].map(() => [new c.quaternion.constructor(), new c.rotation.constructor()]);
+  place_at(c, camera); lens(c, angle(face), face.side / face.up);
+  [[ctx.rider.pitch, -ctx.rider.yaw, 0], [camera.pitch, -camera.yaw, -camera.roll], [face.pitch, -face.yaw, 0]].forEach((a, i) => q[i][0].setFromEuler(q[i][1].set(...a, 'YXZ')));
+  c.quaternion.copy(q[0][0]).multiply(q[1][0]).multiply(q[2][0]); c.updateMatrixWorld();
+}
+/* what was seen last, for smoothing edges, for telling what moves, and for the exposure */
+function remember() {
+  const p = ctx.picture, { gather: g, meter: m } = p, a = B.motion, near = g.near;
+  return { pictures: g.pictures, turn: g.turn, known: g.sizes.known.value, squares: near?.squares, nturn: near?.turn, cells: m.cells, mturn: m.turn, settle: m.settle, clock: p.clock,
+    now: a.now, was: a.was, past: a.past, frame: a.frame, view: B.mirror.view.value };
+}
+function recall(o) {
+  const p = ctx.picture, { gather: g, meter: m } = p, a = B.motion, near = g.near;
+  g.pictures = o.pictures; g.turn = o.turn; g.sizes.known.value = o.known; if (near) { near.squares = o.squares; near.turn = o.nturn; }
+  m.cells = o.cells; m.turn = o.mturn; m.settle = o.settle; m.now.value = o.cells[o.mturn].texture; p.clock = o.clock;
+  a.now = o.now; a.was = o.was; a.past = o.past; a.frame = o.frame; B.mirror.view.value = o.view;
+}
+function blank() {
+  const o = remember(), M = o.now.constructor, twin = t => t.clone();
+  return { ...o, pictures: o.pictures.map(twin), turn: 0, known: 0, squares: o.squares?.map(twin), nturn: 0, cells: o.cells.map(twin), mturn: 0, settle: 5, clock: -1,
+    now: new M(), was: new M(), past: new WeakMap(), frame: 0, view: new M(), fresh: true };
+}
+/* mirrors show parts of the last picture: keep that picture too */
+function mirrors(o, back) {
+  if (!ctx.quality.reflections) return;
+  const { device } = ctx.renderer.backend, real = ctx.renderer.backend.get(B.mirrored.texture).texture; if (!real) return;
+  const size = [real.width, real.height];
+  if (back && !o.mirror) return;
+  o.mirror ??= device.createTexture({ size, format: real.format, usage: GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST });
+  const work = device.createCommandEncoder(); work.copyTextureToTexture({ texture: back ? o.mirror : real }, { texture: back ? real : o.mirror }, size); device.queue.submit([work.finish()]);
+}
+B.look = paint => {
+  const wanted = picture === 'wanted';
+  if (alone) { paint(); if (wanted) picture = direct ? (direct.take(views[0]), direct.send()) : createImageBitmap(canvas); return; }
+  const p = ctx.picture, { clock } = ctx, frame = clock.frame, dark = p.finish?.vignette, shade = dark?.value, { yaw, pitch } = ctx.rider;
+  for (const v of views) {
+    aim(v); B.trees?.(ctx.camera); B.city?.ready();
+    v.memory ??= blank(); recall(v.memory); mirrors(v.memory, true);
+    /* the parts of one fisheye picture: the first one sets the exposure for all, and the corners are not darkened */
+    const lead = views.find(o => o.n === v.n);
+    if (v !== lead) { p.meter.cells = lead.memory.cells; p.meter.turn = lead.memory.mturn; p.meter.now.value = p.meter.cells[p.meter.turn].texture; p.meter.draw = () => {}; }
+    if (dark && v.camera.lens === 'fisheye') dark.value = 0;
+    if (v.memory.fresh) p.cutting = true;
+    clock.frame = frame;
+    try { paint(); } finally { delete p.meter.draw; if (dark) dark.value = shade; }
+    v.memory = { ...remember(), mirror: v.memory.mirror }; mirrors(v.memory, false);
+    if (wanted) direct.take(v);
+  }
+  globalThis.__director.frame();
+  if (wanted) picture = direct.send();
+};
+
+/* ---------- the pictures' way to Python: a small program on the graphics card brings each into the shape of its camera and packs
+   it as RGB; they are written into a file that Python reads. The file stays in memory; nothing is squeezed or sent. ---------- */
 let direct = null;
 const configure = globalThis.GPUCanvasContext?.prototype.configure;
-if (configure) GPUCanvasContext.prototype.configure = function (o) { return configure.call(this, { ...o, usage: (o.usage ?? GPUTextureUsage.RENDER_ATTACHMENT) | GPUTextureUsage.TEXTURE_BINDING }); };
-async function shortcut([w, h]) {
+if (configure) GPUCanvasContext.prototype.configure = function (o) { return configure.call(this, { ...o, usage: (o.usage ?? GPUTextureUsage.RENDER_ATTACHMENT) | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC }); };
+const triple = v => `vec3f(${v.map(x => x.toFixed(9)).join(', ')})`;
+/* where a point of the picture is found in what was drawn: three kinds of camera */
+function reading(camera, W, H) {
+  const [w, h] = camera.size, count = camera.views.length;
+  if (camera.lens === 'pinhole' && w === W && h === H) return `fn colour(p: vec2u) -> vec3f { return textureLoad(seen, p, 0).rgb; }`;
+  if (camera.lens === 'pinhole') { const n = Math.min(4, Math.max(1, Math.ceil(Math.max(W / w, H / h) - .01)));
+    return `fn colour(p: vec2u) -> vec3f { var sum = vec3f(0); for (var i = 0u; i < ${n * n}u; i++) { sum += textureSampleLevel(seen, smooth_, (vec2f(p) + (vec2f(f32(i % ${n}u), f32(i / ${n}u)) + .5) / ${n}.) / vec2f(${w}, ${h}), 0).rgb; } return sum / ${n * n}.; }`; }
+  /* fisheye: the distance from the middle grows with the angle; k1..k4 as in OpenCV */
+  const [k1, k2, k3, k4] = camera.distortion, basis = camera.views.map(({ yaw, pitch }) => { const s = Math.sin(yaw), c = Math.cos(yaw), S = Math.sin(pitch), C = Math.cos(pitch); return [[c, 0, s], [-s * S, C, c * S], [s * C, S, -c * C]]; });
+  const reach = camera.views[0].side;
+  return `
+    const R = array<vec3f, ${count}>(${basis.map(b => triple(b[0]))}); const U = array<vec3f, ${count}>(${basis.map(b => triple(b[1]))}); const F = array<vec3f, ${count}>(${basis.map(b => triple(b[2]))});
+    fn ray(p: vec2f) -> vec3f {
+      let d = (p - vec2f(${w / 2}, ${h / 2})) / ${camera.focal.toFixed(6)}; let r = length(d); if (r < 1e-7) { return vec3f(0, 0, -1); }
+      var a = r; for (var i = 0; i < 8; i++) { let q = a * a; a -= (a * (1 + q * (${k1} + q * (${k2} + q * (${k3} + q * ${k4})))) - r) / max(.05, 1 + q * (3 * ${k1} + q * (5 * ${k2} + q * (7 * ${k3} + q * 9 * ${k4})))); }
+      if (a > ${camera.edge.toFixed(6)} || a < 0) { return vec3f(0); }
+      return vec3f(sin(a) * d.x / r, -sin(a) * d.y / r, -cos(a));
+    }
+    fn colour(p: vec2u) -> vec3f {
+      var sum = vec3f(0);
+      for (var i = 0u; i < 4u; i++) {
+        let v = ray(vec2f(p) + vec2f(f32(i % 2u), f32(i / 2u)) * .5 + .25); if (dot(v, v) < .5) { continue; }
+        var part = vec3f(0); var all = 0.;
+        for (var n = 0u; n < ${count}u; n++) {
+          let z = dot(v, F[n]); if (z < .05) { continue; }
+          let at = vec2f(dot(v, R[n]), dot(v, U[n])) / z / ${reach.toFixed(9)}; let m = max(abs(at.x), abs(at.y)); if (m >= 1) { continue; }
+          let weight = ${count > 1 ? `clamp((1 - m) * ${(reach / (2 * (reach - 1))).toFixed(6)}, 1e-4, 1)` : '1.'};       // where two parts meet, one fades into the other
+          part += weight * textureSampleLevel(seen, smooth_, vec2f(.5 + .5 * at.x, .5 - .5 * at.y), n, 0).rgb; all += weight;
+        }
+        sum += part / max(all, 1e-4);
+      }
+      return sum / 4;
+    }`;
+}
+async function shortcut(cameras) {
   const device = ctx.renderer.backend?.device, gpu = device && canvas.getContext('webgpu');
   if (!gpu || !navigator.storage?.getDirectory) return null;
-  const bytes = w * h * 3, room = Math.ceil(w * h / 4) * 12;
-  const packed = device.createBuffer({ size: room, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+  const { width: W, height: H } = canvas, STORE = GPUBufferUsage.STORAGE;
+  let room = 0; const starts = cameras.map(({ size: [w, h] }) => { const at = room; room += Math.ceil(w * h / 4) * 12; return at; });
+  const packed = device.createBuffer({ size: room, usage: STORE | GPUBufferUsage.COPY_SRC });
   const near = device.createBuffer({ size: room, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
-  const module = device.createShaderModule({ code: `
-    @group(0) @binding(0) var seen: texture_2d<f32>;
+  const smooth = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
+  const lines = await Promise.all(cameras.map(async (camera, n) => {
+    const [w, h] = camera.size, fish = camera.lens === 'fisheye', code = reading(camera, W, H), quads = Math.ceil(w * h / 4);
+    const module = device.createShaderModule({ code: `
+    @group(0) @binding(0) var seen: texture_2d${fish ? '_array' : ''}<f32>;
     @group(0) @binding(1) var<storage, read_write> packed: array<u32>;
-    fn rgb(i: u32) -> u32 { return pack4x8unorm(vec4f(textureLoad(seen, vec2u(i % ${w}u, min(i / ${w}u, ${h - 1}u)), 0).rgb, 0)); }
-    @compute @workgroup_size(64) fn main(@builtin(global_invocation_id) id: vec3u) {
-      let i = id.x; if (i >= ${room / 12}u) { return; }
-      let a = rgb(i * 4u); let b = rgb(i * 4u + 1u); let c = rgb(i * 4u + 2u); let d = rgb(i * 4u + 3u);
-      packed[i * 3u] = a | (b << 24u); packed[i * 3u + 1u] = (b >> 8u) | (c << 16u); packed[i * 3u + 2u] = (c >> 16u) | (d << 8u);
+    ${code.includes('smooth_') ? '@group(0) @binding(2) var smooth_: sampler;' : ''}
+    ${code}
+    fn rgb(i: u32) -> u32 { return pack4x8unorm(vec4f(colour(vec2u(i % ${w}u, min(i / ${w}u, ${h - 1}u))), 0)); }
+    @compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) id: vec3u) {
+      let i = id.y * ${Math.ceil(w / 4)}u + id.x; if (id.x >= ${Math.ceil(w / 4)}u || i >= ${quads}u) { return; }
+      let a = rgb(i * 4u); let b = rgb(i * 4u + 1u); let c = rgb(i * 4u + 2u); let d = rgb(i * 4u + 3u); let o = ${starts[n] / 4}u + i * 3u;
+      packed[o] = a | (b << 24u); packed[o + 1u] = (b >> 8u) | (c << 16u); packed[o + 2u] = (c >> 16u) | (d << 8u);
     }` });
-  const pipeline = await device.createComputePipelineAsync({ layout: 'auto', compute: { module, entryPoint: 'main' } });
+    const pipeline = await device.createComputePipelineAsync({ layout: 'auto', compute: { module, entryPoint: 'main' } });
+    const sheets = fish ? device.createTexture({ size: [W, H, camera.views.length], format: gpu.getCurrentTexture().format, usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING }) : null;
+    return { pipeline, sheets, sampled: code.includes('smooth_'), groups: [Math.ceil(Math.ceil(w / 4) / 8), Math.ceil(Math.ceil(quads / Math.ceil(w / 4)) / 8)] };
+  }));
   const clerk = new Worker(URL.createObjectURL(new Blob([`let file;
     onmessage = async ({ data }) => {
       try {
@@ -68,18 +189,26 @@ async function shortcut([w, h]) {
     clerk.onmessage = ({ data }) => data?.error ? no(Error(data.error)) : yes(data);
     clerk.onerror = e => no(Error(e.message)); clerk.postMessage(what, move);
   });
-  await ask({ open: bytes });
-  let sheet = new ArrayBuffer(bytes);
-  return () => {
-    const work = device.createCommandEncoder(), pass = work.beginComputePass();
-    pass.setPipeline(pipeline);
-    pass.setBindGroup(0, device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [{ binding: 0, resource: gpu.getCurrentTexture().createView() }, { binding: 1, resource: { buffer: packed } }] }));
-    pass.dispatchWorkgroups(Math.ceil(room / 12 / 64)); pass.end();
-    work.copyBufferToBuffer(packed, 0, near, 0, room); device.queue.submit([work.finish()]);
-    return (async () => {
-      await near.mapAsync(GPUMapMode.READ); new Uint8Array(sheet).set(new Uint8Array(near.getMappedRange(), 0, bytes)); near.unmap();
+  await ask({ open: room });
+  let sheet = new ArrayBuffer(room);
+  return {
+    /* straight after a view is drawn, while it is still on the canvas */
+    take(v) {
+      const line = lines[v.n], work = device.createCommandEncoder(), shown = gpu.getCurrentTexture();
+      if (line.sheets) work.copyTextureToTexture({ texture: shown }, { texture: line.sheets, origin: [0, 0, v.i] }, [W, H]);
+      if (v.last) {
+        const pass = work.beginComputePass(), seen = line.sheets ? line.sheets.createView({ dimension: '2d-array' }) : shown.createView();
+        pass.setPipeline(line.pipeline);
+        pass.setBindGroup(0, device.createBindGroup({ layout: line.pipeline.getBindGroupLayout(0), entries: [{ binding: 0, resource: seen }, { binding: 1, resource: { buffer: packed } }, ...line.sampled ? [{ binding: 2, resource: smooth }] : []] }));
+        pass.dispatchWorkgroups(...line.groups); pass.end();
+      }
+      device.queue.submit([work.finish()]);
+    },
+    async send() {
+      const work = device.createCommandEncoder(); work.copyBufferToBuffer(packed, 0, near, 0, room); device.queue.submit([work.finish()]);
+      await near.mapAsync(GPUMapMode.READ); new Uint8Array(sheet).set(new Uint8Array(near.getMappedRange())); near.unmap();
       sheet = await ask(sheet, [sheet]); return 'file';
-    })();
+    },
   };
 }
 /* streets still on their way: wait, or the car could drive into an empty block */
@@ -97,17 +226,6 @@ async function streets(full) {
   }
   throw Error('the streets around the car did not load');
 }
-
-/* ---------- the camera on the car ---------- */
-globalThis.__director = { frame() {
-  if (!camera || !car) return;
-  const { at, yaw, pitch } = ctx.rider, c = ctx.camera, { forward, right, up } = camera;
-  const s = Math.sin(yaw), k = Math.cos(yaw), y = at.y + up * Math.cos(pitch) + forward * Math.sin(pitch);
-  c.position.set(at.x + s * forward + k * right, y, at.z - k * forward + s * right);
-  c.rotation.set(pitch + camera.pitch, -(yaw + camera.yaw), 0, 'YXZ');
-  if (c.fov !== camera.fov) { c.fov = camera.fov; c.updateProjectionMatrix(); }
-  c.updateMatrixWorld();
-} };
 
 /* ---------- the route: a line of points, one per metre, through the game's own traffic lanes ---------- */
 function plan({ metres, turns = [] }) {
@@ -305,11 +423,13 @@ function look() {
 /* ---------- what Python can ask for ---------- */
 const orders = {
   async begin(o) {
-    route = null; camera = { forward: .55, right: 0, up: 1.32, yaw: 0, pitch: -.02, fov: 50, ...o.camera }; actors = []; events = []; B.time = 0; rode = null;
+    route = null; actors = []; events = []; B.time = 0; rode = null;
     ctx.clock.paused = false; P.pilot = { go: 0, brake: 1, stand: false, steer: 0, wheel: 0, reverse: false };
     canvas = [...document.querySelectorAll('canvas')].reduce((a, b) => b.width * b.height > a.width * a.height ? b : a);
+    mount(o.cameras);
     if (canvas.width !== o.size[0] || canvas.height !== o.size[1]) throw Error(`the picture is ${canvas.width} x ${canvas.height}, not ${o.size.join(' x ')}`);
-    if (!B.slow) direct ??= await shortcut(o.size).catch(e => (console.warn(e), null));
+    if (!B.slow) direct ??= await shortcut(o.cameras).catch(e => (console.warn(e), null));
+    if (!direct && (!alone || String(o.cameras[0].size) !== String(o.size))) throw Error('several cameras, or another lens, need WebGPU');
     pen = direct ? null : new OffscreenCanvas(...o.size).getContext('2d', { willReadFrequently: true });
     if (o.hour !== undefined && o.hour !== null) { ctx.sky.hour = o.hour; ctx.bus.send('hour', o.hour); }
     plan(o.route);
@@ -321,9 +441,9 @@ const orders = {
     const crowd = B.crowd; if (crowd) { crowd.again(); crowd.sorted(); streams.crowd.next = streams.crowd.make(); }
     for (let i = 0; i < 60 && !(i > 3 && (!crowd || crowd.ready())); i++) { await draw(0); await wait(3); }
     /* and the picture: forget what was seen while loading, then look at the same view for a while */
-    B.smooth?.forget?.(); B.frame = 0;
+    B.smooth?.forget?.(); for (const v of views) v.memory = null; B.frame = 0;
     for (let i = 0; i < 16; i++) { if (o.image && i < 15) picture = null; if (o.image && i === 15) picture = 'wanted'; await draw(0); B.frame++; }
-    return { actors: ids, vehicle: { length: 2 * P.me.hl, width: 2 * P.me.hw, height: P.me.tall, wheelbase: P.me.front + P.me.rear, mass: P.me.m, max_steer: P.MOST_STEER, max_speed: P.me.spec.top }, camera };
+    return { actors: ids, vehicle: { length: 2 * P.me.hl, width: 2 * P.me.hw, height: P.me.tall, wheelbase: P.me.front + P.me.rear, mass: P.me.m, max_steer: P.MOST_STEER, max_speed: P.me.spec.top } };
   },
   async tick({ dt, control }) {
     if (control) Object.assign(P.pilot, { go: clamp(control.gas, 0, 1), brake: clamp(control.brake, 0, 1), stand: !!control.handbrake, wheel: clamp(control.steer, -1, 1), reverse: !!control.reverse });

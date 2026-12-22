@@ -4,6 +4,8 @@ from dataclasses import dataclass, field, fields, replace
 from functools import lru_cache
 from pathlib import Path
 
+from .camera import rig
+
 HERE = Path(__file__).resolve().parent
 DOING = {'person': {'cross', 'stand'}, 'car': {'drive', 'stop', 'brake_hard', 'cut_in', 'parked'}}
 
@@ -23,6 +25,7 @@ class Scene:
     vehicle: str = 'sedan'
     time_limit: float = None                        # seconds; default: enough for 3 m/s on average
     actors: list = field(default_factory=list)      # {type, ahead, lane, side, speed, do, when, hold}
+    cameras: object = None                          # a list of {name, forward, up, yaw, lens, fov, ...}, or the name of a file; see camera.py
     about: str = ''
 
     def __post_init__(self):
@@ -30,6 +33,10 @@ class Scene:
             self.time_limit = 20 + self.metres / 3
         for a in self.actors:
             check(a, self.name)
+        try:
+            self.cameras = rig(self.cameras)
+        except ValueError as e:
+            raise ValueError(f'{self.name}: {e}') from None
 
     def with_seed(self, seed):
         return replace(self, seed=seed)

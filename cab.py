@@ -72,7 +72,15 @@ edits = [
     ('a=this.shown??(', 'a=CAB?`none`:this.shown??('),
     ('`here soft`,p.box,f.line)', '`here soft`,p.box,...(CAB?[CABX.plots()]:[]),f.line)'),
     # the test bench (addon/bench.js): only when the page is opened by nyc/
-    ('se(e),ce(),ln(8),await zm(h)', 'se(e),ce(),globalThis.CABBENCH?.drawn(),ln(8),await zm(h)'),
+    ('se(e),ce(),ln(8),await zm(h)', 'se(e),globalThis.CABBENCH?CABBENCH.look(()=>ce()):ce(),ln(8),await zm(h)'),
+    # several cameras: what the game remembers about the last picture is kept for each of them; the world itself follows one fixed view
+    ('SR=new xR,', 'SR=new xR,globalThis.CABBENCH&&(CABBENCH.motion=SR),'),
+    ('LR={picture:W(FR.texture),view:X(new we)},', 'LR={picture:W(FR.texture),view:X(new we)},globalThis.CABBENCH&&(CABBENCH.mirror=LR,CABBENCH.mirrored=FR),'),
+    ('frame(e,t){vO(t.camera),', 'frame(e,t){globalThis.CABBENCH&&(CABBENCH.trees=vO),vO(t.camera),'),
+    ('e.here=this;', 'e.here=this,globalThis.CABBENCH&&(CABBENCH.city=this);'),
+    ('yse(e.quality,e.options.get(`squares`)),e.camera,t)', 'yse(e.quality,e.options.get(`squares`)),globalThis.CABBENCH?CABBENCH.eye(e.camera):e.camera,t)'),
+    ('r.lengthSq()>1e-6&&r.normalize(),this.on.value', 'globalThis.CABBENCH?.around&&r.set(0,0,0),r.lengthSq()>1e-6&&r.normalize(),this.on.value'),      # shadows on all sides
+    ('ae=e.ball(L,ne,re,ie)&&!jg.hidesRound(L,re,ie,ne+ie)', 'ae=globalThis.CABBENCH?.around||e.ball(L,ne,re,ie)&&!jg.hidesRound(L,re,ie,ne+ie)'),      # cars and people on all sides
     # the picture's edges are smoothed over several frames, each shifted a little: in the bench the shifts start afresh with every drive
     ('let r=this.frame++%eB', 'let r=(globalThis.CABBENCH?(CABBENCH.smooth=this,CABBENCH.frame):this.frame++)%eB'),
     (':this.frame++%Math.round(', ':(globalThis.CABBENCH?(CABBENCH.smooth=this,CABBENCH.frame):this.frame++)%Math.round('),

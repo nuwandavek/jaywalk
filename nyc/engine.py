@@ -71,7 +71,9 @@ def die_with_us():
 
 
 class Engine:
-    def __init__(self, options, size, timeout=90):
+    def __init__(self, options, size, cameras, timeout=90):
+        """size: how large the game draws; cameras: a list of Camera.spec()"""
+        self.cameras = {c['name']: (c['size'][1], c['size'][0], 3) for c in cameras}
         self.size, self.replies, self.line, self.trouble, self.file = size, Queue(), None, [], None
         connected, self.closing = Event(), False
 
@@ -124,22 +126,27 @@ class Engine:
             raise EngineError(head['error'])
         width, height = self.size
         if head.get('picture'):
-            return head, self._picture((height, width, 3))
+            return head, self._pictures()
         if len(message) == 4 + n:
             return head, None
-        return head, np.frombuffer(message, np.uint8, offset=4 + n).reshape(height, width, 4)[:, :, :3]
+        return head, {next(iter(self.cameras)): np.frombuffer(message, np.uint8, offset=4 + n).reshape(height, width, 4)[:, :, :3]}
 
-    def _picture(self, shape):
-        """The page wrote it into a file of its own profile; the file is in memory, so this is only a copy."""
+    def _pictures(self):
+        """The page wrote it into a file of its own profile; the file is in memory, so this is only a copy.
+        One camera after the other, each filled up to whole groups of four pixels."""
+        room = sum(-(-h * w // 4) * 12 for h, w, _ in self.cameras.values())
         if self.file is None:
-            found = [p for p in Path(self.home).glob('*/File System/**/*') if p.is_file() and p.stat().st_size == shape[0] * shape[1] * 3]
+            found = [p for p in Path(self.home).glob('*/File System/**/*') if p.is_file() and p.stat().st_size == room]
             if len(found) != 1:
                 raise EngineError(f'cannot find the picture ({len(found)} candidates)')
             self.file = os.open(found[0], os.O_RDONLY)
-        image = np.empty(shape, np.uint8)
-        if os.preadv(self.file, [image], 0) != image.nbytes:
+        sheet, at, out = np.empty(room, np.uint8), 0, {}
+        if os.preadv(self.file, [sheet], 0) != room:
             raise EngineError('the picture is incomplete')
-        return image
+        for name, (h, w, _) in self.cameras.items():
+            out[name] = sheet[at:at + h * w * 3].reshape(h, w, 3)
+            at += -(-h * w // 4) * 12
+        return out
 
     def ask(self, op, image=False, timeout=60, **what):
         self.line.send(json.dumps({'op': op, 'image': image, **what}))

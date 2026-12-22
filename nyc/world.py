@@ -2,6 +2,8 @@
 import time
 from dataclasses import dataclass, field
 
+from .camera import rig, sheet
+from .camera import size as measure
 from .drivers import Control
 from .engine import Engine
 from .live import Live
@@ -12,7 +14,8 @@ from .score import Judge
 @dataclass
 class State:
     """What is known after a tick. In the car's frame: x = metres ahead, y = metres to the right, angles grow to the right."""
-    image: object                 # the camera's picture: height x width x 3, RGB; None if not asked for
+    image: object                 # the first camera's picture: height x width x 3, RGB; None if not asked for
+    images: dict                  # the pictures of all cameras, by name
     time: float                   # s
     speed: float                  # m/s
     accel: float                  # m/s2
@@ -52,13 +55,18 @@ class Actor:
 class World:
     """with World(scene) as world:  state = world.state;  while not world.done:  state = world.tick(Control(gas=.4))"""
 
-    def __init__(self, scene=None, *, hz=20, size=(960, 600), camera=None, images=True, graphics='fast', watch=False, realtime=False, **scene_options):
+    def __init__(self, scene=None, *, hz=20, size=(960, 600), cameras=None, images=True, graphics='fast', watch=False, realtime=False, **scene_options):
         if 120 % hz or hz < 10:
             raise ValueError('hz must be 10, 12, 15, 20, 24, 30, 40, 60 or 120')
         self.scene = scene or Scene(**scene_options)
         self.hz, self.images, self.done, self.control = hz, images, None, Control()
         self.realtime, self.next = realtime, 0
         s = self.scene
+        self.cameras = rig(cameras) if cameras is not None else s.cameras        # cameras given here go before those of the scene
+        if not images:
+            self.cameras = self.cameras[:1]                  # only for watching
+        specs = [c.spec(measure(size)) for c in self.cameras]
+        size = sheet(specs)
         self.live, self.feed = None, watch or None          # watch: True, or the runner's feed
         if watch is True:
             self.live = Live(title=s.name)
@@ -66,18 +74,21 @@ class World:
             print('watch: ' + self.live.url, flush=True)
         self.engine = None
         try:
-            self.engine = Engine({'seed': s.seed, 'start': s.place(), 'vehicle': s.vehicle, 'cars': s.cars, 'people': s.people, 'graphics': graphics}, size)
-            head, image = self.engine.ask('begin', images, size=size, camera=camera or {}, hour=s.hour, speed=s.speed,
+            self.engine = Engine({'seed': s.seed, 'start': s.place(), 'vehicle': s.vehicle, 'cars': s.cars, 'people': s.people, 'graphics': graphics}, size, specs)
+            head, pictures = self.engine.ask('begin', images, size=size, cameras=specs, hour=s.hour, speed=s.speed,
                                           route={'metres': s.metres, 'turns': s.turns}, actors=s.actors)
         except BaseException:
             self.close()
             raise
-        self.vehicle, self.camera = head['vehicle'], head['camera']
+        self.vehicle, self.specs = head['vehicle'], specs
         self.actors = [Actor(self, i) for i in head['actors']]
-        self.state, self.fine = State(image, **head['state']), []        # fine: the car at every 1/120 s of the last tick, see FINE
+        self.state, self.fine = self._state(pictures, head), []        # fine: the car at every 1/120 s of the last tick, see FINE
         self.judge = Judge(s, hz)
         if self.feed:
             self.feed.start(s)
+
+    def _state(self, pictures, head):
+        return State(pictures and pictures[self.cameras[0].name], pictures or {}, **head['state'])
 
     def tick(self, control=None, image=None):
         """Apply the control, let 1/hz seconds pass, and return the new State."""
@@ -87,13 +98,13 @@ class World:
             time.sleep(max(0, self.next - time.time()))
             self.next = max(self.next, time.time()) + 1 / self.hz
         seen = bool(self.feed and self.feed.wants())
-        head, picture = self.engine.ask('tick', wanted or seen, dt=1 / self.hz, control=vars(self.control))
-        self.state, self.fine = State(picture, **head['state']), head['fine']
+        head, pictures = self.engine.ask('tick', wanted or seen, dt=1 / self.hz, control=vars(self.control))
+        self.state, self.fine = self._state(pictures, head), head['fine']
         self.done = self.judge.watch(self.state) or self.done
         if self.feed:
             self.feed.show(self.state, self.control, self.done, seen)
             if not wanted:
-                self.state.image = None                     # the driver did not ask for it
+                self.state.image, self.state.images = None, {}                     # the driver did not ask for it
         return self.state
 
     def spawn(self, type, ahead=30, **more):

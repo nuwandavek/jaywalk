@@ -1,0 +1,46 @@
+# How the results page is arranged: one layout for each number of cameras. With more cameras than here, the rest is added by itself.
+# grid: columns, rows.  at: column, row of the top left corner, from 1.  size: columns, rows.
+# show: camera 1, camera 2, ... or a camera's name; map; or one or more plots, with commas between them:
+#       light, speed, pedals, steering, lateral, accel, yaw-rate, limit, offset, progress, height
+# "Save as default" on the page writes this file.
+layouts:
+- cameras: 1
+  grid: [12, 24]
+  panels:
+  - {show: camera 1, at: [1, 1], size: [8, 15]}
+  - {show: map, at: [9, 1], size: [4, 15]}
+  - {show: 'light, speed, pedals, steering, lateral', at: [1, 16], size: [12, 9]}
+- cameras: 2
+  grid: [12, 24]
+  panels:
+  - {show: camera 1, at: [1, 1], size: [6, 12]}
+  - {show: camera 2, at: [7, 1], size: [6, 12]}
+  - {show: map, at: [1, 13], size: [3, 12]}
+  - {show: 'light, speed, pedals, steering, lateral', at: [4, 13], size: [9, 12]}
+- cameras: 3
+  grid: [12, 24]
+  panels:
+  - {show: camera 1, at: [1, 1], size: [6, 12]}
+  - {show: camera 2, at: [7, 1], size: [3, 6]}
+  - {show: camera 3, at: [7, 7], size: [3, 6]}
+  - {show: map, at: [10, 1], size: [3, 12]}
+  - {show: 'light, speed, pedals, steering, lateral', at: [1, 13], size: [12, 12]}
+- cameras: 4
+  grid: [12, 24]
+  panels:
+  - {show: camera 1, at: [1, 1], size: [6, 12]}
+  - {show: camera 2, at: [7, 1], size: [3, 6]}
+  - {show: camera 3, at: [10, 1], size: [3, 6]}
+  - {show: camera 4, at: [7, 7], size: [3, 6]}
+  - {show: map, at: [10, 7], size: [3, 6]}
+  - {show: 'light, speed, pedals, steering, lateral', at: [1, 13], size: [12, 12]}
+- cameras: 5
+  grid: [12, 24]
+  panels:
+  - {show: camera 1, at: [1, 1], size: [6, 12]}
+  - {show: camera 2, at: [7, 1], size: [3, 6]}
+  - {show: camera 3, at: [10, 1], size: [3, 6]}
+  - {show: camera 4, at: [7, 7], size: [3, 6]}
+  - {show: camera 5, at: [10, 7], size: [3, 6]}
+  - {show: map, at: [1, 13], size: [3, 12]}
+  - {show: 'light, speed, pedals, steering, lateral', at: [4, 13], size: [9, 12]}
