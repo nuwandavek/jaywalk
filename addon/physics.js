@@ -132,6 +132,7 @@ function drive(car, dt, t) {
   const [share, soft] = surface(car.rear.under.surface), ground = !car.away && (car.rear.clear < .04 || car.front.clear < .04);
   const k = me.spec, s = Math.abs(me.u), hand = !!t.stand, brake = hand ? 0 : t.brake;
 
+  let side = 0;                                                        // sideways push of the tyres, m/s2
   // pedals move quickly but not instantly
   car.effort += ((t.brake > .05 ? 0 : t.go) - car.effort) * ease(.12, dt);
   if (car.effort < .003) car.effort = 0;
@@ -158,6 +159,7 @@ function drive(car, dt, t) {
     pedals.brake = me.m * Math.max(hand ? 0 : car.braking * 11, gas && me.u < -.3 ? 6 : 0, hold);
     pedals.hand = hand;
     const f = tyres(me, pedals, share, dt);
+    side = f.across / me.m;
     apply(me, f.along + roll + (hold || (hand && s < .4) ? 0 : slope * me.m), f.across, f.turn, dt);
     if (!gas && !reverse && Math.hypot(me.vx, me.vz) < .03 && Math.abs(me.w) < .02) me.vx = me.vz = me.w = 0;
     if (gas || reverse || t.brake > .1) me.still = 0;
@@ -180,6 +182,19 @@ function drive(car, dt, t) {
   car.dive = (car.dive ?? 0) + (clamp((ground ? me.push : 0) * .0035, -.035, .02) - (car.dive ?? 0)) * ease(.15, dt);
   car.accel += ((car.speed - before) / dt - car.accel) * ease(.09, dt);
   car.skid = hand && s > 1 ? 1 : 0;
+  record(reverse ? brake : car.effort, hand ? 1 : car.braking, side, dt);
+}
+/* the last 10 seconds of driving, 30 times a second, for the plots on screen: gas and brake 0..1,
+   front wheel angle in radians and sideways acceleration in m/s2 (both + = right), speed in m/s */
+const trace = { size: 300, next: 0, count: 0, gas: new Float32Array(300), brake: new Float32Array(300), steer: new Float32Array(300), side: new Float32Array(300), speed: new Float32Array(300) };
+let sideNow = 0, waited = 0;
+function record(gas, brake, side, dt) {
+  sideNow += (side - sideNow) * ease(.05, dt); waited += dt;
+  if (waited < 1 / 30 - 1e-6) return;
+  waited = 0;
+  const i = trace.next;
+  trace.gas[i] = gas; trace.brake[i] = brake; trace.steer[i] = pedals.steer; trace.side[i] = sideNow; trace.speed[i] = me.u;
+  trace.next = (i + 1) % trace.size; trace.count++;
 }
 const WHEEL = .34;
 function settle(car) {                                                  // back from world velocity to forward / sideways
@@ -505,7 +520,7 @@ function frame() {
 }
 
 const P = globalThis.CABPHYS = {
-  CARS, me, bodies, loose, tiles, fit, drive, step, runner, people, frame,
+  CARS, me, trace, bodies, loose, tiles, fit, drive, step, runner, people, frame,
   /* for tests */ tyres, resistance, apply, move, collide, overlap, steering, inertia, surface, as,
   start(c, bikes, vector) { ctx = c; posts = bikes; probe = vector; },
   velocity: v => v.set(me.vx, v.y, me.vz),

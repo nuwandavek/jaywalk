@@ -1,5 +1,14 @@
 .ride .here { left: auto; right: var(--edge); top: var(--edge); bottom: auto; flex-direction: column; align-items: flex-end; gap: 10px; }
 .ride .here .dial { width: 210px; height: 210px; }
+/* the instrument column: minimap and plots together on the settings' dark gradient */
+.ride .cab-plots { display: none; width: 384px; pointer-events: none; }
+@media (min-height: 640px) and (min-width: 900px) {
+  .cab-withplots .ride:not(.touching) .cab-plots { display: block; }
+  .cab-withplots .ride:not(.touching) .here { align-items: center; gap: 14px; }
+  .cab-withplots .ride:not(.touching) .here .line { text-align: center; }
+  .cab-withplots .ride:not(.touching) .here::before { inset: calc(-1 * var(--edge)) calc(-1 * var(--edge)) auto auto; width: 640px; height: 100vh; background: linear-gradient(270deg, #0c0f11e0 0, #0c0f11cc 45%, #0c0f118c 68%, #0c0f1138 86%, #0c0f1100 100%); }
+  .cab-withplots .ride:not(.touching) .pace { display: none; }      /* the column shows the speed */
+}
 .ride .here .line { text-align: right; }
 .ride .dial svg { width: 24px; height: 27px; left: calc(50% - 12px); top: calc(60% - 14px); }
 .ride .dial svg path { fill: #ffc400; }

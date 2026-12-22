@@ -68,6 +68,7 @@ edits = [
     ('gw[t]=Array.from({length:i},(e,t)=>i-1-t)}},', 'gw[t]=Array.from({length:i},(e,t)=>i-1-t)}if(CAB){let t=null,n=new we,i=new z(1,1,1),a=0;CABX.boxy=e=>{if(!t)return;t.count=+!!e;if(e)t.set(0,n.compose(Q.at,Q.turn,i),a,Q.wheelFront*Ex%1e3,Gte(CX.rider.braking>.1,0,!1,Q.steer,.12));t.commit()};CABX.rolls=Ex;CABX.start(e,n=>{a=Xte(n,.5);t=e.props.moving(`moving.mine`,lw(n,r.get(n),o),1)});CABPHYS.picture={take(e){let t=$r.findIndex(t=>t.name===e),n=uw[t],r=gw[t]?.pop();if(r===void 0)return null;if(n.count<=r){for(let e=n.count;e<r;e++)n.set(e,Sw);n.count=r+1}return n.jump(r),{t,n,r}},give({t:e,n:t,r:n}){t.set(n,Sw),gw[e].push(n)},put({n:e,r:t},r,a,o,s,c,l){e.set(t,n.compose(vw.set(r,a,o),yw.setFromEuler(bw.set(s,-c,0)),i),l,0,Gte(!1,0,!1,0,.3))}}}},'),
     ('n=Q.leftOn;for(let e of AS)RS[e].count=+!!t;', 'n=Q.leftOn;if(CAB){CABX.frame(Q,t);t=!1}for(let e of AS)RS[e].count=+!!t;'),
     ('a=this.shown??(', 'a=CAB?`none`:this.shown??('),
+    ('`here soft`,p.box,f.line)', '`here soft`,p.box,...(CAB?[CABX.plots()]:[]),f.line)'),
     # cameras
     ('OW={x:.05,y:1.475,z:.295}', 'OW=CAB?CABX.spec().eye:{x:.05,y:1.475,z:.295}'),
     ('this.tip=r-Math.max(0,(AW-this.fov)/2)*RW*.95}', 'this.tip=r-Math.max(0,(AW-this.fov)/2)*RW*.95,CAB&&(this.fov=70,this.tip=-.05)}'),
