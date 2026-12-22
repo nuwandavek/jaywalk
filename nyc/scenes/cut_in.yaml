@@ -1,0 +1,6 @@
+about: A car moves into your lane close in front
+start: 6th Avenue
+metres: 300
+speed: 9
+actors:
+  - {type: suv, ahead: 20, lane: left, speed: 7, do: cut_in, when: {after: 1.5}}

@@ -13,6 +13,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SITE, KEEP = HERE / 'bikenyc', HERE / 'original'
 MAIN = 'code/main-CGLIIyFK.js'
+CROWD = 'code/places-Daiy7iih.js'
 
 CLIMB = .3      # metres of step a wheel can climb; all other physics: addon/physics.js
 
@@ -35,7 +36,7 @@ edits = [
     ('pivot:1.25},RJ=', f'pivot:1.25}},CAB&&(LJ.climb={CLIMB}),RJ='),
     ('XJ=Ox[2],ZJ=-Dx[2],', 'XJ=CAB?CABX.spec().rear:Ox[2],ZJ=CAB?CABX.spec().front:-Dx[2],'),
     ('step(e,t,n){let{moves:r,at:i}=this,a=this.speed;', 'step(e,t,n){if(CAB){this.ground=VJ(this.rear.under.surface);return CABPHYS.drive(this,e,t)}let{moves:r,at:i}=this,a=this.speed;'),
-    ('EX=jU(CX,$),$.bumped=', 'EX=jU(CX,$),CAB&&CABPHYS.start(CX,t,new z),$.bumped='),
+    ('EX=jU(CX,$),$.bumped=', 'EX=jU(CX,$),CAB&&(CABPHYS.start(CX,t,new z),CABPHYS.car=$),$.bumped='),
     ('$.away?EX.up:$.rise,-Math.cos($.yaw)*$.speed),t.crank', '$.away?EX.up:$.rise,-Math.cos($.yaw)*$.speed),CAB&&CABPHYS.velocity(t.velocity),t.crank'),
     ('t.pitch=i(MX.pitch,$.pitch);', 't.pitch=i(MX.pitch,$.pitch)+(CAB?$.dive??0:0);'),
     # traffic: a vehicle that was hit is a body until it comes to rest; and drivers see a car, not a bike
@@ -47,6 +48,7 @@ edits = [
     ('if(r.speed>1.5&&b<.7||n&&e.route.includes(n.route[0])||', 'if(!(CAB&&r===E)&&(r.speed>1.5&&b<.7||n&&e.route.includes(n.route[0])||'),
     ('r.kind!==`parked`&&!(n&&n.parked>0))continue;', 'r.kind!==`parked`&&!(n&&n.parked>0)))continue;'),
     # people
+    ('UN=await fa(e),', 'UN=await fa(e),globalThis.CABBENCH&&(CABBENCH.crowd=UN),'),
     ('step(){UN?.step()}', 'step(){UN?.step(),CAB&&UN&&CABPHYS.people(UN.walkers)}'),
     ('l.yaw=mL(e.pyaw,e.yaw,p),', 'l.yaw=mL(e.pyaw,e.yaw,p),CAB&&(l.pitch=e.fall?.pitch??0,l.lean=e.fall?.lean??0),'),
     # parked cars: keep each street's list, so that one can be taken out when it is hit
@@ -69,6 +71,19 @@ edits = [
     ('n=Q.leftOn;for(let e of AS)RS[e].count=+!!t;', 'n=Q.leftOn;if(CAB){CABX.frame(Q,t);t=!1}for(let e of AS)RS[e].count=+!!t;'),
     ('a=this.shown??(', 'a=CAB?`none`:this.shown??('),
     ('`here soft`,p.box,f.line)', '`here soft`,p.box,...(CAB?[CABX.plots()]:[]),f.line)'),
+    # the test bench (addon/bench.js): only when the page is opened by nyc/
+    ('se(e),ce(),ln(8),await zm(h)', 'se(e),ce(),globalThis.CABBENCH?.drawn(),ln(8),await zm(h)'),
+    # the picture's edges are smoothed over several frames, each shifted a little: in the bench the shifts start afresh with every drive
+    ('let r=this.frame++%eB', 'let r=(globalThis.CABBENCH?(CABBENCH.smooth=this,CABBENCH.frame):this.frame++)%eB'),
+    (':this.frame++%Math.round(', ':(globalThis.CABBENCH?(CABBENCH.smooth=this,CABBENCH.frame):this.frame++)%Math.round('),
+    ('window.__fw=R;', 'window.__fw=R;globalThis.CABBENCH&&(j.clock.paused=!0);'),
+    ('Dm=()=>Em()?Tm:', 'Dm=()=>Em()?Tm:globalThis.CABBENCH?{...Sm,vertices:26e6,triangles:21e6,shapes:4e6,words:24e6,standing:9e5}:'),      # room for more detailed blocks
+    ('let Ee={liveTile(e,t)', 'let Ee=globalThis.CABBENCH_STREETS={missing(e,n){if(h.length)return`news`;for(let t of o.values())if(t.state!==`empty`&&t.distance<=e&&!t.tile.leaving&&!n.has(t.key)&&(t.tile.told<0||t.tile.wantsClose&&t.tile.told!==0))return t.key;return``},liveTile(e,t)'),
+    ('random:e=>Bc(e,r.seed)', 'random:e=>globalThis.CABBENCH?CABBENCH.random(e,()=>Bc(e,r.seed+CABBENCH.seed)):Bc(e,r.seed)'),
+    ('this.scaled=this.paced?rh.share:1;let n=Math.max(this.share*this.scaled,Math.min(this.share,o', 'this.scaled=this.paced&&!globalThis.CABBENCH?rh.share:1;let n=Math.max(this.share*this.scaled,Math.min(this.share,o'),
+    ('this.scaled=this.paced?rh.share:1;let n=Math.max(this.share*this.scaled,Math.min(this.share,t', 'this.scaled=this.paced&&!globalThis.CABBENCH?rh.share:1;let n=Math.max(this.share*this.scaled,Math.min(this.share,t'),
+    ('return{runners:h,restart:Te,', 'globalThis.CABBENCH&&(CABBENCH.traffic={lanes:f,graph:c,signals:l,models:$r,put:ne,remove:re,runners:()=>h,ground(e,t,n){for(let r of h)r.live&&r.x>e-8&&r.x<e+n+8&&r.z>t-8&&r.z<t+n+8&&(he(r),r.keep())}});return{runners:h,restart:Te,'),
+    ('(m.think(e,i*r),e.speed>0)', '(m.think(e,i*r),e.script&&CABBENCH.think(e,i*r),e.speed>0)'),
     # cameras
     ('OW={x:.05,y:1.475,z:.295}', 'OW=CAB?CABX.spec().eye:{x:.05,y:1.475,z:.295}'),
     ('this.tip=r-Math.max(0,(AW-this.fov)/2)*RW*.95}', 'this.tip=r-Math.max(0,(AW-this.fov)/2)*RW*.95,CAB&&(this.fov=70,this.tip=-.05)}'),
@@ -146,17 +161,26 @@ if start != 1:
     sys.exit(f'start view: {start} matches')
 edits.append(('view:`bars`', 'view:CAB?CABX.view:`bars`'))
 (SITE / MAIN).write_text(patch(text, edits))
+# the crowd: one more way in for the test bench. Browsers may keep the old copy of this file: the playable game does not need the change.
+crowd = KEEP / 'crowd.js'
+if not crowd.exists():
+    crowd.write_bytes((SITE / CROWD).read_bytes())
+(SITE / CROWD).write_text(patch(crowd.read_text(), [
+    ('spots:o,doors:a,', 'spots:globalThis.CABBENCH?CABBENCH.spots=[]:o,doors:globalThis.CABBENCH?CABBENCH.doors=[]:a,'),     # only what is near, in a fixed order
+    ('return Object.assign(d,{blend:', 'return Object.assign(d,{again(){d.empty();for(let e of d.walkers)Object.assign(e,new mc(e.row,e.mover));b=!1,C=-1,n.up.fill(NaN),r.changed(g,_,330,p)},idle:()=>!te&&!l.length&&!w&&C>=0,sorted(){C=-1;let e=(e,t)=>e.x-t.x||e.z-t.z||e.yaw-t.yaw||e.doing-t.doing;for(let[t,n]of[[o,CABBENCH.spots],[a,CABBENCH.doors]]){n.length=0;for(let e of t)Math.hypot(e.x-g,e.z-_)<CABBENCH.sure&&e.live!==!1&&n.push(e);n.sort(e)}u.sort((t,n)=>e(t.spot,n.spot))},blend:'),
+]))
 
 HUD = """
 <link rel="preload" href="cab/figtree-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="cab/figtree-500.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="cab/cab.css">
 <script src="cab/physics.js"></script>
+<script src="cab/bench.js"></script>
 <script src="cab/cab.js"></script>
 <script src="cab/cars.js"></script>
 </head>"""
 (SITE / 'cab').mkdir(exist_ok=True)
-for name in ('physics.js', 'cab.js', 'cars.js', 'cab.css', 'concept.bin'):
+for name in ('physics.js', 'bench.js', 'cab.js', 'cars.js', 'cab.css', 'concept.bin'):
     shutil.copy2(HERE / 'addon' / name, SITE / 'cab' / name)
 html = page.read_text()
 i = html.index('</head>')

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>NYC drives</title>
+<style>
+:root { --ink:#f3f1ea; --soft:#a9adb3; --road:#1d2126; --tile:#2a2f36; --line:#3a4049; --taxi:#f7c331; --go:#4fc38a; --stop:#ff6a55; color-scheme:dark }
+* { box-sizing:border-box }
+body { margin:0; height:100vh; display:grid; grid-template-columns:270px minmax(0,1fr); background:var(--road); color:var(--ink); font:14px/1.4 "Avenir Next","Segoe UI",system-ui,sans-serif; font-variant-numeric:tabular-nums }
+nav { overflow:auto; border-right:1px solid var(--line); padding:12px }
+select { width:100%; padding:7px; background:var(--tile); color:var(--ink); border:1px solid var(--line); font:inherit }
+#sum { color:var(--soft); margin:10px 2px }
+nav button { display:grid; grid-template-columns:1fr auto; gap:0 8px; width:100%; padding:7px 9px; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer }
+nav button:hover { background:var(--tile) } nav button[aria-current=true] { background:var(--tile); box-shadow:inset 3px 0 var(--taxi) }
+nav small { grid-column:1/-1; color:var(--soft) } .bad { color:var(--stop) } .ok { color:var(--go) }
+button:focus-visible, select:focus-visible, canvas:focus-visible { outline:2px solid var(--taxi); outline-offset:-2px }
+main { display:grid; grid-template-rows:auto minmax(0,1fr) auto auto; min-width:0; height:100vh; padding:10px 14px; gap:8px }
+h1 { font-size:18px; margin:0; font-weight:600 } h1 span { font-weight:400; color:var(--soft); font-size:14px; margin-left:10px }
+video { width:100%; height:100%; min-height:0; object-fit:contain; background:#000 }
+#bar { display:flex; flex-wrap:wrap; gap:6px 18px; align-items:center } #bar b { font-weight:600 }
+#bar button { background:var(--tile); color:var(--ink); border:1px solid var(--line); font:inherit; padding:3px 9px; cursor:pointer }
+#plots { width:100%; height:250px; display:block; cursor:crosshair }
+#none { color:var(--soft); padding:30px }
+@media (max-width:800px) { body { grid-template-columns:1fr; height:auto } main { height:auto } nav { border:0 } }
+</style>
+<nav><select id="run" aria-label="Run"></select><div id="sum"></div><div id="list"></div></nav>
+<main><h1 id="title"></h1><video id="film" controls playsinline></video><div id="bar"></div><canvas id="plots" tabindex="0" aria-label="Speed, pedals, steering and sideways acceleration over time. Click to jump, arrow keys step."></canvas></main>
+<script>
+const $ = id => document.getElementById(id), film = $('film'), plots = $('plots'); let all = [], run, drive, log = [], hz = 20, base = null;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), nice = s => s.replaceAll('_', ' ');
+const make = (tag, text, name) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (name) e.className = name; return e; };
+const END = { goal: 'reached the goal', crash: 'crashed', stuck: 'got stuck', lost: 'lost the route', time: 'ran out of time' };
+const said = e => e.type === 'collision' ? `Hit: ${e.with}` : e.type === 'red_light' ? 'Red light' : e.type === 'actor' ? nice(e.do) : nice(e.type);
+/* four plots under each other, one time axis */
+const ROWS = [
+  { name: 'Speed, km/h', lines: [['--taxi', r => r.speed * 3.6]], low: 0, least: 30 },
+  { name: 'Gas and brake, %', lines: [['--go', r => r.control.gas * 100, 'gas'], ['--stop', r => r.control.brake * 100, 'brake']], low: 0, least: 100 },
+  { name: 'Wheel angle, degrees', lines: [['--ink', r => (r.steering_angle ?? r.control.steer * .62) * 57.3]], both: true, least: 5 },
+  { name: 'Sideways, m/s²', lines: [['--ink', r => r.side]], both: true, least: 2 }];
+const LEFT = 150, RIGHT = 8, row = () => log[Math.max(0, Math.min(log.length - 1, Math.round(film.currentTime * hz)))];
+const end = () => log.length / hz || 1, at = t => LEFT + (plots.clientWidth - LEFT - RIGHT) * t / end();
+function draw() {                                            // the lines, once; the cursor is put over them
+  const w = plots.clientWidth, h = plots.clientHeight, k = devicePixelRatio; base = null; if (!w || !log.length) { plots.width = plots.width; return; }
+  base = document.createElement('canvas'); base.width = plots.width = w * k; base.height = plots.height = h * k; const c = base.getContext('2d'); c.scale(k, k); c.font = '12px "Avenir Next","Segoe UI",system-ui,sans-serif';
+  const tall = (h - 20) / ROWS.length;
+  ROWS.forEach((r, i) => {
+    const top = i * tall + 6, high = tall - 12; let most = r.least; for (const [, f] of r.lines) for (const x of log) most = Math.max(most, Math.abs(f(x)));
+    const low = r.both ? -most : 0, y = v => top + high * (1 - (v - low) / (most - low));
+    c.strokeStyle = css('--line'); c.lineWidth = 1; for (const v of [low, r.both ? 0 : most / 2, most]) { c.beginPath(); c.moveTo(LEFT, y(v)); c.lineTo(w - RIGHT, y(v)); c.stroke(); }
+    c.textAlign = 'right'; c.fillStyle = css('--soft'); c.fillText(Math.round(most), LEFT - 6, y(most) + 8); c.fillText(Math.round(low), LEFT - 6, y(low) + 2);
+    c.lineWidth = 1.6; c.lineJoin = 'round'; for (const [color, f] of r.lines) { c.strokeStyle = css(color); c.beginPath(); log.forEach((x, j) => c.lineTo(at(j / hz), y(f(x)))); c.stroke(); }
+    c.textAlign = 'left'; c.fillStyle = css('--ink'); c.fillText(r.name, 0, top + high / 2 - (r.lines[1] ? 3 : -4));
+    if (r.lines[1]) { let x = 0; for (const [color, , n] of r.lines) { c.fillStyle = css(color); c.fillRect(x, top + high / 2 + 9, 9, 3); c.fillStyle = css('--soft'); c.fillText(n, x + 13, top + high / 2 + 14); x += 48; } }
+  });
+  const step = [1, 2, 5, 10, 20, 30, 60].find(s => end() / s < 13) ?? 120; c.fillStyle = css('--soft'); c.textAlign = 'center'; for (let t = 0; t <= end() - step * .3; t += step) c.fillText(`${t} s`, at(t), h - 4);
+  c.strokeStyle = css('--stop'); c.setLineDash([3, 3]); for (const e of drive.events ?? []) if (e.type !== 'actor') { c.beginPath(); c.moveTo(at(e.t), 0); c.lineTo(at(e.t), h - 18); c.stroke(); }
+  cursor();
+}
+function cursor() {
+  if (!base) return; const c = plots.getContext('2d'), k = devicePixelRatio, x = at(film.currentTime) * k; c.clearRect(0, 0, plots.width, plots.height); c.drawImage(base, 0, 0); c.fillStyle = css('--ink'); c.fillRect(x - k / 2, 0, k, plots.height - 18 * k);
+  const r = row(); if (!r) return; $('now').textContent = `${r.t.toFixed(1)} s   ${Math.round(r.speed * 3.6)} km/h   gas ${Math.round(r.control.gas * 100)}%   brake ${Math.round(r.control.brake * 100)}%` + (r.light ? `   light ${r.light.colour}, ${Math.max(0, Math.round(r.light.distance))} m` : '') + (r.lat ? `   ${r.lat.toFixed(6)}, ${r.lon.toFixed(6)}` : '');
+}
+(function tick() { if (!film.paused) cursor(); requestAnimationFrame(tick); })();
+film.onseeked = film.onloadeddata = cursor; addEventListener('resize', draw);
+const jump = e => { const b = plots.getBoundingClientRect(); film.currentTime = Math.max(0, Math.min(end() - .05, (e.clientX - b.left - LEFT) / (b.width - LEFT - RIGHT) * end())); };
+plots.onpointerdown = e => { plots.setPointerCapture(e.pointerId); jump(e); }; plots.onpointermove = e => e.buttons && jump(e);
+plots.onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { film.pause(); film.currentTime += d / hz; e.preventDefault(); } };
+async function open(d) {
+  drive = d; log = []; for (const b of $('list').children) b.setAttribute('aria-current', b.drive === d);
+  history.replaceState(null, '', '#' + encodeURIComponent(run.name) + '/' + d.scene + '-' + d.seed);
+  $('title').replaceChildren(nice(d.scene), make('span', d.error ? 'failed to run: ' + d.error : `seed ${d.seed}, score ${Math.round(d.score)}, ${END[d.end] ?? d.end}${d.crash ? ': ' + d.crash : ''}`));
+  const at = `files/${encodeURIComponent(run.name)}/${d.scene}-${d.seed}`; $('bar').replaceChildren(Object.assign(make('span'), { id: 'now', style: 'white-space:pre' }));
+  if (d.video) film.src = at + '.mp4'; else { film.removeAttribute('src'); film.load(); }
+  for (const e of d.events ?? []) { const b = make('button', `${said(e)}, ${e.t.toFixed(1)} s`); b.onclick = () => { film.currentTime = Math.max(0, e.t - 2); film.play().catch(() => {}); }; $('bar').append(b); }
+  if (!d.video && !d.error) $('bar').append(make('span', 'This run was made without video.'));
+  const r = await fetch(at + '.jsonl'); if (drive !== d) return; log = r.ok ? (await r.text()).trim().split('\n').map(l => JSON.parse(l)) : []; draw();
+}
+function choose(name, which) {
+  run = all.find(r => r.name === name) ?? all[0]; hz = run.options?.hz ?? 20; $('run').value = run.name; $('sum').textContent = `Driver ${run.driver}. Score ${run.score ?? '-'}, passed ${run.passed} of ${run.episodes}.`;
+  $('list').replaceChildren(...run.results.map(d => { const b = make('button', nice(d.scene)); b.drive = d; b.append(make('span', d.error ? '-' : Math.round(d.score), d.passed ? 'ok' : 'bad'), make('small', `seed ${d.seed}, ${d.error ? 'failed to run' : END[d.end] ?? d.end}`)); b.onclick = () => open(d); return b; }));
+  const d = run.results.find(d => `${d.scene}-${d.seed}` === which) ?? run.results.find(d => !d.passed && d.video) ?? run.results[0]; if (d) open(d);
+}
+$('run').onchange = () => choose($('run').value);
+(async () => {
+  all = await (await fetch('runs')).json();
+  if (!all.length) return document.querySelector('main').replaceChildren(Object.assign(make('div', 'No runs yet. Make one with: uv run nyc run'), { id: 'none' }));
+  $('run').append(...all.map(r => Object.assign(make('option', `${r.name} (${r.passed}/${r.episodes})`), { value: r.name })));
+  const [name, which] = location.hash.slice(1).split('/').map(decodeURIComponent); choose(name, which);
+})();
+</script></html>

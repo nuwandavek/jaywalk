@@ -1,0 +1,7 @@
+about: After dark, with a turn and a person crossing
+start: Bleecker Street
+metres: 300
+hour: 21
+turns: [right]
+actors:
+  - {type: person, ahead: 60, side: left, do: cross, when: {ego_within: 24}}

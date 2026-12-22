@@ -12,15 +12,16 @@
 const G = 9.81;
 
 /* ================= 1 numbers ================= */
-/* mass kg; grip = tyre friction coefficient on dry asphalt; cg = height of the centre of gravity;
+/* Set so that the cars do what real ones did on the test track: tests/physics.py has the measurements and compares.
+   mass kg; grip = tyre friction coefficient on dry asphalt; cg = height of the centre of gravity;
    shove = strongest push m/s2; power = engine power per kg (W/kg); top = m/s; turn = tightest radius m */
 const CARS = {
-  gt:        { mass: 1450,  grip: 1.15, cg: .45, shove: 6.2, power: 90, top: 33.5, turn: 5.8 },
-  cab:       { mass: 1700,  grip: .9,   cg: .56, shove: 3.6, power: 34, top: 22.3, turn: 5.6 },
-  sedan:     { mass: 1500,  grip: .92,  cg: .55, shove: 3.6, power: 34, top: 22.3, turn: 5.6 },
-  suv:       { mass: 2050,  grip: .87,  cg: .68, shove: 3.6, power: 34, top: 22.3, turn: 5.6 },
-  coupe:     { mass: 1450,  grip: 1,    cg: .5,  shove: 4.6, power: 50, top: 27,   turn: 5.6 },
-  pickup:    { mass: 2250,  grip: .84,  cg: .7,  shove: 3.6, power: 34, top: 22.3, turn: 6.6 },
+  gt:        { mass: 1450,  grip: 1.17, cg: .45, shove: 6.2, power: 90, top: 33.5, turn: 5.8 },
+  cab:       { mass: 1700,  grip: .85,  cg: .56, shove: 4.2, power: 55, top: 29,   turn: 5.6 },
+  sedan:     { mass: 1545,  grip: .95,  cg: .55, shove: 4.4, power: 65, top: 29,   turn: 5.6 },
+  suv:       { mass: 2050,  grip: .92,  cg: .68, shove: 4.2, power: 62, top: 29,   turn: 5.6 },
+  coupe:     { mass: 1450,  grip: 1.04, cg: .5,  shove: 5,   power: 80, top: 30,   turn: 5.6 },
+  pickup:    { mass: 2250,  grip: .9,   cg: .7,  shove: 4.2, power: 62, top: 29,   turn: 6.6 },
   ambulance: { mass: 5000,  grip: .76,  cg: 1,   shove: 2.8, power: 34, top: 22.3, turn: 7.5 },
   fire:      { mass: 17000, grip: .7,   cg: 1.2, shove: 2.2, power: 34, top: 22.3, turn: 8.5 },
   bus:       { mass: 13000, grip: .68,  cg: 1.1, shove: 1.7, power: 34, top: 20,   turn: 11 },
@@ -42,10 +43,13 @@ const ENGINE_BRAKE = .85;       // m/s2 when you let go of the gas
 const AIR = 1.2;                // kg/m3
 const PEAK = 1.5, STIFF = 10;   // tyre curve: grip x sin(PEAK atan(STIFF x slip angle)); strongest at about 10 degrees
 const SLOWEST = 3;              // m/s below which slip angles are measured as if at this speed (keeps a parked car still)
-const ABS = .92;                // brakes use at most this share of the grip, so the wheels keep rolling and steering
+const ABS = .97;                // brakes use at most this share of the grip, so the wheels keep rolling and steering
+const BRAKES = 14;              // m/s2 the brakes could do if the tyres held
+const across = cg => 1 - .2 * cg;       // in a corner the weight moves to the outer wheels, which grip a little less per kg: more so in tall cars
 const LOCKED = .8;              // a wheel that slides has this share of its grip
 const REAR_GRIP = 1.08;         // a little more at the back, as real cars are set up: pushes wide instead of spinning
 const MOST_STEER = .62;         // front wheel angle at full lock
+const SLOWLY = 7;               // m/s while the street ahead is still loading
 const BACKWARDS = 4.5;          // m/s in reverse
 
 const BOUNCE = .3, BOUNCE_FADES = 7;       // crashes: speed given back = .3 at a touch, less the harder (bent metal)
@@ -65,7 +69,7 @@ const inertia = (m, length, width) => .8 * m * (length * length + width * width)
      load      N  = share of the weight, shifted by speeding up or braking: m g b/L -+ m a h/L
      slip      s  = angle between where the wheel points and where it goes
      sideways  Fy = -mu N sin(PEAK atan(STIFF s))       grows with slip, then lets go
-     circle    Fx2 + Fy2 <= (mu N)2                     braking and turning share the same grip
+     circle    Fx2 + (Fy / across)2 <= (mu N)2          braking and turning share the same grip
    b = body (needs front, rear = axle distances, cg, grip); c = { steer, drive N, brake N, hand } */
 function tyres(b, c, share, dt) {
   const sin = Math.sin(b.yaw), cos = Math.cos(b.yaw), L = b.front + b.rear;
@@ -86,7 +90,7 @@ function tyres(b, c, share, dt) {
     } else {
       const part = load / weight, stop = Math.min(c.brake * part, most * ABS, Math.abs(roll) * b.m * part / dt);
       fx = clamp(c.drive * part, -most * ABS, most * ABS) - Math.sign(roll) * stop;
-      fy = -Math.sqrt(Math.max(0, most * most - fx * fx)) * Math.sin(PEAK * Math.atan(STIFF * Math.atan(slide / Math.max(Math.abs(roll), SLOWEST))));
+      fy = -(b.across ?? .86) * Math.sqrt(Math.max(0, most * most - fx * fx)) * Math.sin(PEAK * Math.atan(STIFF * Math.atan(slide / Math.max(Math.abs(roll), SLOWEST))));
     }
     along += fx * ca - fy * sa; const f = fx * sa + fy * ca; across += f; turn += at * f;
   }
@@ -110,20 +114,22 @@ function move(b, dt) { b.x += b.vx * dt; b.z += b.vz * dt; b.yaw = wrap(b.yaw + 
 const me = { x: 0, z: 0, yaw: 0, vx: 0, vz: 0, w: 0, u: 0, v: 0, own: true };
 function fit(name, size) {                                             // size = [length, width, height, front axle, rear axle]
   const [length, width, height, front, rear] = size, k = CARS[name], big = length > 6;
-  Object.assign(me, { front, rear, m: k.mass, I: inertia(k.mass, length, width), grip: k.grip, cg: k.cg, hl: length / 2, hw: width / 2, tall: height,
+  Object.assign(me, { front, rear, m: k.mass, I: inertia(k.mass, length, width), grip: k.grip, cg: k.cg, across: across(k.cg), hl: length / 2, hw: width / 2, tall: height,
     drag: (big ? .7 : .32) * .85 * width * height, spec: k });
   me.im = 1 / me.m; me.iI = 1 / me.I;
 }
 /* front wheel angle for a wanted turn: tan(angle) = wheelbase / radius, and no tighter than the grip allows: v2 / radius <= mu g */
 function steering(want, u, share) {
-  const s = Math.abs(u), most = 1.02 * me.grip * share * G;
+  const s = Math.abs(u), most = 1.02 * me.grip * me.across * share * G;
   const bend = Math.min(1 / me.spec.turn, most / Math.max(s * s, .01));
   return want * (Math.atan((me.front + me.rear) * bend) + .035 * clamp((s - 6) / 8, 0, 1));
 }
 const pedals = { steer: 0, drive: 0, brake: 0, hand: false };
 /* one step of our car. car = the game's vehicle, t = keys { go, brake, stand (handbrake), steer } */
 function drive(car, dt, t) {
-  const { at, moves } = car, before = car.speed;
+  if (P.pilot) t = P.pilot;                                             // a program drives (bench.js): wheel = -1..1 of full lock, no driving aids
+  const program = t.wheel !== undefined, { at, moves } = car, before = car.speed;
+  if (!program && globalThis.CABX?.late?.(dt) && Math.abs(car.speed) > SLOWLY) t = { ...t, go: 0, brake: Math.max(t.brake, .5) };
   moves.before(dt, t);
   if (car.speed !== me.u) { me.u = car.speed; me.v = me.w = 0; }         // the game put us somewhere else
   me.x = at.x; me.z = at.z; me.yaw = car.yaw;
@@ -137,26 +143,27 @@ function drive(car, dt, t) {
   car.effort += ((t.brake > .05 ? 0 : t.go) - car.effort) * ease(.12, dt);
   if (car.effort < .003) car.effort = 0;
   car.standstill = brake > .3 && (s < .12 || me.u < 0) ? car.standstill + dt : 0;
-  const reverse = car.standstill > .2;
-  car.braking += ((reverse ? 0 : t.brake) - car.braking) * ease(.08, dt);
-  const gas = car.effort > .01;
+  const back = program ? t.go : brake, reverse = program ? t.reverse && me.u < .5 && !hand : car.standstill > .2;
+  car.braking += ((reverse && !program ? 0 : t.brake) - car.braking) * ease(.08, dt);
+  const gas = car.effort > .01 && !(program && reverse);
 
   // steering wheel, then a driver's reflex: when the car slides, turn the wheels toward where it is going
   const over = t.steer * car.steer < 0 || Math.abs(t.steer) < Math.abs(car.steer) ? 5 : 2.6;
   car.steer = toward(car.steer, t.steer, over * dt);
   const slip = me.u > 3 ? Math.atan2(me.v, me.u) : 0, sliding = Math.sign(slip) * Math.max(0, Math.abs(slip) - .1);
-  pedals.steer = clamp(steering(car.steer, me.u, share) + .8 * sliding, -MOST_STEER, MOST_STEER);
+  if (program) { pedals.steer = toward(pedals.steer, t.wheel * MOST_STEER, 1.3 * dt); car.steer = pedals.steer / MOST_STEER; }
+  else pedals.steer = clamp(steering(car.steer, me.u, share) + .8 * sliding, -MOST_STEER, MOST_STEER);
 
   if (ground) {
     // engine: constant push at low speed, constant power above: a = min(shove, power / speed); eased off at top speed
     const slope = -G * Math.sin(clamp(car.slope, -.3, .3)), roll = resistance(me, me.u, soft, !gas && !reverse && t.brake < .05, dt);
     let a = 0;
-    if (reverse) a = clamp((-BACKWARDS * brake - me.u) * 3, -2.2, 2.2);
+    if (reverse) a = program && back < .02 ? 0 : clamp((-BACKWARDS * back - me.u) * 3, -2.2, 2.2);
     else if (gas) a = car.effort * Math.max(0, Math.min(k.shove, k.power / Math.max(s, 1), (k.top - me.u) / .6 - roll / me.m - slope));
     pedals.drive = a * me.m;
     // brakes; on their own when changing from reverse to forward, and to hold the car once it has stopped
     const hold = !gas && !reverse && s < .4 ? 3 : 0;
-    pedals.brake = me.m * Math.max(hand ? 0 : car.braking * 11, gas && me.u < -.3 ? 6 : 0, hold);
+    pedals.brake = me.m * Math.max(hand ? 0 : car.braking * BRAKES, gas && me.u < -.3 ? 6 : 0, hold);
     pedals.hand = hand;
     const f = tyres(me, pedals, share, dt);
     side = f.across / me.m;
@@ -166,6 +173,7 @@ function drive(car, dt, t) {
   }
   Object.assign(car.safe, { x: at.x, z: at.z, yaw: car.yaw });
   move(me, dt);
+  if (globalThis.CABBENCH) CABBENCH.before = me.u;
   crash(car, dt);
   at.x = me.x; at.z = me.z; car.yaw = me.yaw;
   settle(car);
@@ -182,7 +190,7 @@ function drive(car, dt, t) {
   car.dive = (car.dive ?? 0) + (clamp((ground ? me.push : 0) * .0035, -.035, .02) - (car.dive ?? 0)) * ease(.15, dt);
   car.accel += ((car.speed - before) / dt - car.accel) * ease(.09, dt);
   car.skid = hand && s > 1 ? 1 : 0;
-  record(reverse ? brake : car.effort, hand ? 1 : car.braking, side, dt);
+  record(reverse ? back : car.effort, hand ? 1 : car.braking, side, dt);
 }
 /* the last 10 seconds of driving, 30 times a second, for the plots on screen: gas and brake 0..1,
    front wheel angle in radians and sideways acceleration in m/s2 (both + = right), speed in m/s */
@@ -384,6 +392,7 @@ const free_wheel = { steer: 0, drive: 0, brake: 0, hand: false };
 /* called once per step of the game, for all bodies but our own */
 function step(dt) {
   if (!ctx) return;
+  globalThis.CABBENCH?.step(dt);
   for (let i = bodies.length - 1; i >= 0; i--) {
     const b = bodies[i], { mover } = b;
     if (mover.row < 0) { bodies.splice(i, 1); mover.hit = null; continue; }      // taken away by the game
@@ -448,6 +457,7 @@ function runner(e, dt, feel) {
 }
 /* people on foot who were hit; walkers = the game's list */
 function people(walkers) {
+  globalThis.CABBENCH?.people(walkers);
   for (const b of [...bodies]) {
     if (b.kind !== 'person') continue;
     const r = b.walker ??= walkers.find(r => r.mover === b.mover);
@@ -523,6 +533,7 @@ const P = globalThis.CABPHYS = {
   CARS, me, trace, bodies, loose, tiles, fit, drive, step, runner, people, frame,
   /* for tests */ tyres, resistance, apply, move, collide, overlap, steering, inertia, surface, as,
   start(c, bikes, vector) { ctx = c; posts = bikes; probe = vector; },
+  MOST_STEER, steering_angle: () => pedals.steer, side: () => sideNow,
   velocity: v => v.set(me.vx, v.y, me.vz),
   /* the street arrives, piece by piece: its walls, its drawings, its list of parked cars */
   walls(key, list, put) { const t = tileOf(key); t.solid = list; t.wall = put; put(sift(list, 7, middle)); },

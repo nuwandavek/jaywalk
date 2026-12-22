@@ -1,2 +1,4 @@
 serve.log
 __pycache__/
+results/
+.venv/

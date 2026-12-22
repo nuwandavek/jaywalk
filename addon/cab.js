@@ -14,7 +14,8 @@ const DEFAULTS = {
 const KEY = 'cab.settings', WHERE = 'cab.where';
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private window */ } };
-const s = { ...DEFAULTS, ...read(KEY) };
+const BENCH = globalThis.CABBENCH;                      // set when a program drives: bench.js
+const s = { ...DEFAULTS, ...read(KEY), ...BENCH?.settings };
 
 /* ---------- vehicles: [length, width, height, front axle, rear axle] in metres ---------- */
 const V = {
@@ -55,7 +56,7 @@ const SEEN = 125;                                       // cones, crates, benche
 const TINY = /^(warm|shop\.steps|litter|falling)/;
 const CROWD = { light: { cars: 30, people: 70 }, normal: { cars: 70, people: 200 }, busy: { cars: 140, people: 400 } };
 const TIER = { fast: 'low', balanced: 'standard', best: 'high' };
-const ROOM = { near: .5, medium: .7, far: 1 };
+const ROOM = { near: .7, medium: .8, far: 1 };
 const pick = (table, key, fallback) => table[key] ?? table[fallback];
 
 /* walk-in shop interiors are no use to a driver (about 400 MB); with Near, the distant city (about 250 MB) waits until the big map is first opened */
@@ -68,6 +69,7 @@ const CAMERAS = { chase: 'Behind', far: 'Far behind', driver: "Driver's seat", h
 let ctx = null, lib = null, gt = null, wanted = null, needsReload = {};
 const booted = { ...s };
 
+const NONE = new Set();
 const X = globalThis.CABX = {
   s, V,
   get px() { return CAB ? pick(ZOOM, s.zoom, 'medium') : ZOOM.close; },
@@ -77,14 +79,24 @@ const X = globalThis.CABX = {
   tier: () => query.get('q') ?? pick(TIER, booted.graphics, 'fast'),
   quality(q) {
     if (!CAB || q.tier === 'phone') return q;
-    return Object.assign(q, pick(REACH, s.distance, 'near'), pick(CROWD, booted.traffic, 'normal'));
+    return Object.assign(q, pick(REACH, s.distance, 'near'), pick(CROWD, booted.traffic, 'normal'), BENCH?.amount);
   },
   /* the game reserves its city memory once, up front: reserve less when less is shown */
   room(full) {
     if (!CAB) return full;
     const k = pick(ROOM, booted.distance, 'near'), out = { ...full };
-    for (const n of ['vertices', 'triangles', 'shapes', 'words', 'view', 'shadow']) out[n] = Math.round(full[n] * k);
+    /* shapes and words stay whole: they fill up while driving, and enlarging them on the way costs a hiccup */
+    for (const n of ['vertices', 'triangles', 'view', 'shadow']) out[n] = Math.round(full[n] * k);
     return out;
+  },
+  /* true while a street close ahead is not there yet: the car then goes slowly instead of driving into nothing */
+  late(dt) {
+    if (BENCH || (X.asked = (X.asked ?? 0) + dt) < .1) return X.lateNow;
+    X.asked = 0;
+    const block = globalThis.CABBENCH_STREETS?.missing(35, NONE), now = !!block && block !== 'news';
+    X.lateFor = now ? (X.lateFor ?? 0) + .1 : 0;
+    if (X.lateFor > .95 && X.lateFor < 1.05) console.warn('late street', block, JSON.stringify(globalThis.CABBENCH_STREETS.stats()));
+    return X.lateNow = X.lateFor > .25;
   },
   workers: n => CAB && booted.distance === 'near' ? Math.min(n, 4) : n,
   /* keep the simplest version of a street object until SEEN, instead of dropping it at 25-55 m */
@@ -95,7 +107,7 @@ const X = globalThis.CABX = {
   },
   /* start where you left off, without the flight over the city */
   options(t) {
-    const at = read(WHERE), ok = at && [at.x, at.z, at.yaw].every(Number.isFinite);
+    const at = BENCH?.start ?? read(WHERE), ok = at && [at.x, at.z, at.yaw].every(Number.isFinite);
     const n = s.intro ? null : ok ? { x: at.x, z: at.z, yaw: at.yaw } : { x: -386.8, z: -1332.2, yaw: 1.37 };   // Perry Street
     return [n, { ...t, get: k => {
       if (k === 'ride' && !s.intro) return 'back';

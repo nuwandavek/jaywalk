@@ -1,0 +1,6 @@
+about: A bus stands in your lane for a while
+start: 8th Avenue, Chelsea
+metres: 300
+speed: 8
+actors:
+  - {type: bus, ahead: 60, speed: 7, do: stop, when: {ego_within: 50}, hold: 10}

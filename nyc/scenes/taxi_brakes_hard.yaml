@@ -1,0 +1,6 @@
+about: The taxi in front brakes to a stop
+start: 6th Avenue
+metres: 250
+speed: 8
+actors:
+  - {type: cab, ahead: 22, speed: 8, do: brake_hard, when: {after: 4}, hold: 4}
