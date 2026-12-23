@@ -1,6 +1,8 @@
 /* The cars of every city: what there is to drive, and how to draw it. The models are in shared/cars/ (who made them: shared/cars/CREDITS.md).
      GARAGE.VEHICLES   name: { label, size: [length, width, height, front axle, rear axle] in metres, drives: its line in physics.js, paint: may be repainted }
      GARAGE.PAINTS     name: colour
+     GARAGE.traffic(often)   all of them as models for brain.js; often: { name: how often it is met }, 0 for the rest
+     GARAGE.tint(look)       the paint of a car in the traffic; look = 0..1
      GARAGE.fit(name)  tell physics.js which car we drive
      GARAGE.picker(colour)   the loader for picker.js; colour() = the paint chosen
      await GARAGE.open(kit, names)   load models and give { car(name), row(names) }
@@ -136,7 +138,7 @@ async function open(kit, names) {
   function row() {
     const spare = {}; let out = [];
     return { begin() { for (const c of out) { c.root.visible = false; (spare[c.name + c.far] ??= []).push(c); } out = []; },
-      add(name, state, away) { const far = away > NEAR && name !== 'gt', c = spare[name + far]?.pop() ?? build(name, far); c.set(state); out.push(c); } };
+      add(name, state, away) { if (!kinds[name]) { learn(name).catch(e => console.error(e)); return; } const far = away > NEAR && name !== 'gt', c = spare[name + far]?.pop() ?? build(name, far); c.set(state); out.push(c); } };
   }
   return { learn, car: name => build(name, false), row };
 }
@@ -165,5 +167,9 @@ const picker = colour => async ({ gl, mesh, models, sheet }, names) => {
     })().catch(failed),
   ]);
 };
-globalThis.GARAGE = { VEHICLES, PAINTS, open, picker, fit(name) { const v = VEHICLES[name]; if (!v) throw Error(`no vehicle "${name}"; there are: ${Object.keys(VEHICLES).join(', ')}`); globalThis.CABPHYS.fit(v.drives, v.size); } };
+/* what people paint their cars, the commonest first */
+const COMMON = [[.8, .8, .79], [.8, .8, .79], [.02, .02, .022], [.02, .02, .022], [.13, .135, .14], [.13, .135, .14], [.4, .41, .42], [.4, .41, .42], [.03, .07, .2], [.3, .012, .014], [.05, .1, .07], [.28, .22, .15]];
+const KIND = { cab: 'taxi', bus: 'bus', coach: 'bus', truck: 'truck', van: 'van', police: 'emergency', ambulance: 'emergency', fire: 'emergency' };
+const traffic = (often = {}) => Object.entries(VEHICLES).map(([name, { size: [length, width, height, front, rear] }]) => ({ name, kind: KIND[name] ?? 'car', length, width, height, front, rear: -rear, often: often[name] ?? 0, shared: true }));
+globalThis.GARAGE = { VEHICLES, PAINTS, open, picker, traffic, tint: look => COMMON[Math.floor(look * 997) % COMMON.length], fit(name) { const v = VEHICLES[name]; if (!v) throw Error(`no vehicle "${name}"; there are: ${Object.keys(VEHICLES).join(', ')}`); globalThis.CABPHYS.fit(v.drives, v.size); } };
 })();

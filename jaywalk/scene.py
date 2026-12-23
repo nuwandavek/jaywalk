@@ -22,14 +22,14 @@ class Scene:
     people: int = 70
     hour: float = None                              # time of day, 0-24
     vehicle: str = 'sedan'
-    time_limit: float = None                        # seconds; default: enough for 3 m/s on average
+    time_limit: float = None                        # seconds; default: 3 m/s on average, and one whole round of a traffic light
     actors: list = field(default_factory=list)      # {type, ahead, lane, side, speed, do, when, hold}
     cameras: object = None                          # a list of {name, forward, up, yaw, lens, fov, ...}, or the name of a file; see camera.py
     about: str = ''
 
     def __post_init__(self):
         if self.time_limit is None:
-            self.time_limit = 20 + self.metres / 3
+            self.time_limit = 90 + self.metres / 3
         for a in self.actors:
             check(a, self.name)
         try:

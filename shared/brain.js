@@ -2,13 +2,16 @@
    A city only says what its streets are and draws what is decided here. Everything follows from the seed and the clock,
    never from how fast something loads or is drawn, so the same drive always goes the same way.
 
-   BRAIN({ streets, footing, seed, cars, people, models, cruise }) -> { traffic, movers, walkers, lights, start(x, z), step(dt) }
+   BRAIN({ streets, footing, seed, cars, bikes, people, models, movers, reach, seen }) -> { traffic, movers, walkers, lights, start(x, z), step(dt) }
      streets   { edges, nodes }: edges = [{ a, b, name, bridge, pts: [x, z, ...], left, right, walk, trim: [at a, at b], speed, rank, y, line,
                  strips: [{ kind, dir, at, width }] }], nodes = [{ x, z, control: 'signal' | 'stop' | null, edges: [...] }]
                  left, right: metres from the middle line to the kerb; line: metres from the stop line to the end of the lane; walk: width of the pavements (0: none); strips: what lies across the
                  street, at = metres to the right of the middle line, kind = 0 pavement, 1 parking, 2 bikes, 3 buffer, 4 traffic, 5 bus
      footing   (x, z, y, out) -> fills out.y with the height of the ground there
      models    [{ name, kind, length, width, height, front, rear, often }]: front, rear = axles, metres ahead of the middle
+
+     movers    everything that can be bumped into, when the city keeps that list itself
+     reach     how far around us there is traffic, 1 = 175 m; seen(x, y, z): can we see that place? No car appears there
 
    Lanes and corners are "pieces": { length, path: { at(s, beside, out) }, ... }; a corner (bend) leads into the lane `after` it. */
 (() => {
@@ -82,12 +85,14 @@ function network({ edges, nodes }, footing) {
     const key = 2 * i + bike; let list = made.get(key); if (list) return list;
     const e = edges[i]; made.set(key, list = []);
     for (const dir of [1, -1]) {
-      const strips = e.strips.filter(s => bike ? s.kind === BIKE && (s.dir === dir || !s.dir) : s.dir === dir && (s.kind === TRAVEL || s.kind === BUS)).sort((a, b) => (b.at - a.at) * dir);
+      let strips = e.strips.filter(s => bike ? s.kind === BIKE && (s.dir === dir || !s.dir) : s.dir === dir && (s.kind === TRAVEL || s.kind === BUS)).sort((a, b) => (b.at - a.at) * dir);
+      if (bike && strips.length) strips = [strips[0]];
+      else if (bike) { const [s] = e.strips.filter(s => s.dir === dir && s.kind === TRAVEL).sort((a, b) => (b.at - a.at) * dir); if (s && e.rank < 5) strips = [{ ...s, at: s.at + dir * (s.width / 2 - .65), width: 1.3 }]; }      // no bike lane: along the right edge
       const from = dir > 0 ? e.trim[0] : e.length - e.trim[1], to = dir > 0 ? e.length - e.trim[1] : e.trim[0];
       strips.forEach((s, rank) => {
         const path = beside(e.pts, s.at, from, to, high(i)), to_ = dir > 0 ? e.b : e.a;
         if (path.length < .5) return;
-        list.push({ use: bike ? 'bike' : s.kind === BUS ? 'bus' : 'car', path, length: path.length, stop: Math.max(.1, path.length - (nodes[to_].control ? e.line ?? .6 : .6)), width: s.width, speed: Math.min(e.speed, calm(path)), edge: e, dir, rank, of: strips.length, to: to_, from: dir > 0 ? e.a : e.b, leaves: false });
+        list.push({ use: bike ? 'bike' : s.kind === BUS ? 'bus' : 'car', path, length: path.length, stop: Math.max(.1, path.length - (nodes[to_].control ? e.line ?? .6 : .6)), width: s.width, speed: Math.min(bike ? 5.6 : e.speed, calm(path)), edge: e, dir, rank, of: strips.length, to: to_, from: dir > 0 ? e.a : e.b, leaves: false });
       });
     }
     return list;
@@ -95,10 +100,10 @@ function network({ edges, nodes }, footing) {
   /* where one can go from a lane: right from the right lane, left from the left one, ahead from all */
   function onward(lane) {
     if (lane.ways) return lane.ways;
-    const all = [], a = lane.path.at(lane.length, 0, spot());
+    const all = [], a = lane.path.at(lane.length, 0, spot()), bike = lane.use === 'bike';
     for (const i of nodes[lane.to].edges) {
       if (i === lane.edge.index) continue;
-      const lanes = of(i).filter(l => l.from === lane.to && l.use === 'car'); if (!lanes.length) continue;
+      const lanes = of(i, bike).filter(l => l.from === lane.to && l.use === (bike ? 'bike' : 'car')); if (!lanes.length) continue;
       const b = lanes[0].path.at(0, 0, spot()), turn = wrap(b.yaw - a.yaw); if (Math.abs(turn) > 2.45) continue;
       const side = Math.abs(turn) > .5 ? Math.sign(turn) : 0, k = side > 0 ? 0 : side ? lanes.length - 1 : Math.min(lane.rank, lanes.length - 1);
       all.push({ after: lanes.find(l => l.rank === k) ?? lanes[0], turn, side });
@@ -179,8 +184,8 @@ function crowd() {
 
 /* ================= the city's life ================= */
 globalThis.LIGHTS = (streets, clock) => signals(streets, clock);
-globalThis.BRAIN = ({ streets, footing, seed, cars, people, models, clock = { time: 0 }, lights = signals(streets, clock) }) => {
-  const P = globalThis.CABPHYS, movers = crowd(), feet = { y: 0 };
+globalThis.BRAIN = ({ streets, footing, seed, cars, people, models, clock = { time: 0 }, lights = signals(streets, clock), movers = crowd(), bikes = 0, reach: wide = 1, seen }) => {
+  const P = globalThis.CABPHYS, feet = { y: 0 };
   const { graph, lanes, cross } = network(streets, footing), { nodes, edges } = graph;
   let chance = dice(seed), me = null, count = 0; const near = [], pick = list => list[Math.floor(chance() * list.length)];
 
@@ -189,11 +194,13 @@ globalThis.BRAIN = ({ streets, footing, seed, cars, people, models, clock = { ti
   const PUSH = 1.8, EASY = 2.4, GAP = 2.2, HEADWAY = 1.25, THINK = 6, runners = [], inside = new Map();      // inside: who is in a junction, and which way
   const total = models.reduce((s, m) => s + (m.often ?? 0), 0);
   function model() { let r = chance() * total; return Math.max(0, models.findIndex(m => (r -= m.often ?? 0) < 0)); }
+  const CYCLIST = { kind: 'cyclist', length: 1.75, width: .55, height: 1.75, front: .62, rear: -.43 };
   class Runner {
     constructor(piece, s, m) {
-      Object.assign(this, { model: m, look: chance(), id: ++count, live: true, route: [piece], s, speed: 0, accel: 0, accelTo: 0, off: 0, offTo: 0, offSpeed: 0, front: models[m].front, rear: models[m].rear, haste: .82 + chance() * .22,
+      const own = m < 0 ? CYCLIST : models[m];
+      Object.assign(this, { model: m, look: chance(), id: ++count, live: true, route: [piece], s, speed: 0, accel: 0, accelTo: 0, off: 0, offTo: 0, offSpeed: 0, front: own.front, rear: own.rear, bike: m < 0, crank: 0, foot: 0, haste: .82 + chance() * .22,
         changed: 5, parked: 0, waited: 0, rolled: 0, steer: 0, lean: 0, braking: false, harsh: false, signal: 0, holds: [], halted: 0, at: spot(), x: 0, y: 0, z: 0, yaw: 0, fx: 0, fz: 0, bx: 0, bz: 0, fy: 0, by: 0 });
-      const { kind, length, width, height } = models[m]; this.mover = Object.assign(movers.add(kind), { halfLength: length / 2, halfWidth: width / 2, height });
+      const { kind, length, width, height } = own; this.mover = Object.assign(movers.add(kind), { solid: true, engine: m >= 0, halfLength: length / 2, halfWidth: width / 2, height });
       this.settle(); this.keep();
     }
     /* stand straight in the lane */
@@ -227,6 +234,7 @@ globalThis.BRAIN = ({ streets, footing, seed, cars, people, models, clock = { ti
       /* whatever is in the way, now or in a moment */
       const reach = clamp(v * v / 5 + v * 1.6 + 7, 10, 62), n = movers.near(this.x, this.z, reach + 8, near), ahead = [];
       for (let k = 0; k < n; k++) { const m = near[k]; if (m !== this.mover && m.solid && Math.abs(m.y - this.y) < 4) { const dx = m.x - this.x, dz = m.z - this.z; if (dx * Math.sin(this.yaw) - dz * Math.cos(this.yaw) > -2) ahead.push(m); } }
+      this.offTo = this.bike || this.script ? this.offTo : 0;
       if (ahead.length) {
         const at = spot(), hl = this.mover.halfLength; let i = 0, s = this.nose(), hit = null, gap = 0;
         for (let d = 0; d < reach && !hit; d += 1.2) {
@@ -235,6 +243,8 @@ globalThis.BRAIN = ({ streets, footing, seed, cars, people, models, clock = { ti
           for (const m of ahead) {
             const soon = m.kind === 'person' ? clamp(d / Math.max(v, 2), .8, 1.5) : 0, sin = Math.sin(m.yaw), cos = Math.cos(m.yaw), way = Math.cos(at.yaw - m.yaw);
             const dx = at.x - m.x, dz = at.z - m.z, l = dx * sin - dz * cos, c = dx * cos + dz * sin, extra = wide * Math.sqrt(1 - Math.min(1, way * way));
+            /* a cyclist at the edge of the lane: pass with some room */
+            if (m.kind === 'cyclist' && !this.bike && !this.script && way > .8 && Math.abs(l) < m.halfLength + 14 && c < -.3 && c > -2.2) { this.offTo = Math.max(-1.1, Math.min(this.offTo, (k ? 0 : this.off) - c - m.halfWidth - wide - .3)); if (d < 12) goal = Math.min(goal, Math.max(3, m.speed + 3.5)); }
             if (Math.abs(c) < m.halfWidth + wide && (Math.abs(l) < m.halfLength + extra || soon && l > 0 && l < m.speed * soon + .5)) { hit = m; gap = d; const u = m.speed * way; heed(gap, m.kind === 'person' ? 0 : Math.max(0, u)); break; }
           }
         }
@@ -271,7 +281,9 @@ globalThis.BRAIN = ({ streets, footing, seed, cars, people, models, clock = { ti
       this.accel += (this.accelTo - this.accel) * (1 - Math.exp(-dt / .14)); this.speed = Math.max(0, this.speed + this.accel * dt); if (!this.speed && this.accelTo <= 0) this.accel = 0;
       if (this.parked) this.speed = 0;
       const most = Math.min(1.3, this.speed * .25) * dt, side = clamp(this.offTo - this.off, -most, most); this.off += side; this.changed += dt;
-      const gone = this.speed * dt; if (!gone) return;
+      const gone = this.speed * dt;
+      if (this.bike) { this.lean = clamp(this.steer * this.speed * .1, -.25, .25); this.foot += (+(this.speed < .4) - this.foot) * Math.min(1, dt * 5); if (this.accelTo > -.4) this.crank += gone / .9; }
+      if (!gone) return;
       this.s += gone; this.rolled += gone;
       while (this.s > this.route[0].length) {
         if (this.route.length < 2) { this.s = this.route[0].length; this.speed = 0; break; }
@@ -283,22 +295,22 @@ globalThis.BRAIN = ({ streets, footing, seed, cars, people, models, clock = { ti
     }
   }
   function choose(ways) { if (!ways.length) return null; let sum = 0; const w = ways.map(o => { const k = o.side ? 1 : 3; sum += k * (1 + o.after.edge.rank); return k * (1 + o.after.edge.rank); }); let r = chance() * sum; return ways[Math.max(0, w.findIndex(k => (r -= k) < 0))]; }
-  const free = (x, z, r) => { const n = movers.near(x, z, r, near); for (let i = 0; i < n; i++) if (Math.hypot(near[i].x - x, near[i].z - z) < r + near[i].halfLength) return false; return true; };
+  const free = (x, z, r) => { const n = movers.near(x, z, r, near); for (let i = 0; i < n; i++) if (near[i].kind !== 'person' && Math.hypot(near[i].x - x, near[i].z - z) < r + near[i].halfLength) return false; return true; };
   function put(piece, s, m) {
-    const at = piece.path.at(s - models[m].front, 0, spot()); if (!free(at.x, at.z, models[m].length / 2 + 1)) return null;
-    const r = new Runner(piece, s, m); runners.push(r); return r;
+    const own = m < 0 ? CYCLIST : models[m], at = piece.path.at(s - own.front, 0, spot()); if (!free(at.x, at.z, own.length / 2 + 1)) return null;
+    const r = new Runner(piece, s, m); runners.push(r); movers.index?.(); return r;
   }
   function remove(r) { r.live = false; for (const w of r.holds) inside.get(w.node)?.delete(r); if (r.mover.hit) { const i = P.bodies.indexOf(r.mover.hit); if (i >= 0) P.bodies.splice(i, 1); r.mover.hit = null; } movers.remove(r.mover); const i = runners.indexOf(r); if (i >= 0) runners.splice(i, 1); }
   const behind = (x, z) => (x - me.x) * Math.sin(me.yaw) - (z - me.z) * Math.cos(me.yaw) < -10;
   const list = [];
   function somewhere(r) { const n = graph.within(me.x, me.z, r, list); return n ? edges[list[Math.floor(chance() * n)]] : null; }
   function fill(first) {
-    for (const r of [...runners]) { if (r.script) continue; const d = Math.hypot(r.x - me.x, r.z - me.z); if (d > 190 || r.waited > 45 && d > 60 && behind(r.x, r.z) || r.route.length < 2 && r.speed < .1 && d > 60) remove(r); }
-    for (let tries = first ? cars * 12 : 6; tries > 0 && runners.filter(r => !r.script).length < cars; tries--) {
-      const e = somewhere(165); if (!e || chance() * 12 > (1 + e.rank) * Math.min(1, e.length / 60) * 2.4) continue;
-      const lane = pick(lanes.of(e.index).filter(l => l.use === 'car')); if (!lane || lane.length < 14 || !lanes.onward(lane).length) continue;
-      const m = model(), s = 7 + chance() * (lane.length - 12), at = lane.path.at(s, 0, spot()), d = Math.hypot(at.x - me.x, at.z - me.z);
-      if (d > 175 || d < (first ? 16 : behind(at.x, at.z) ? 60 : 125) || models[m].length > 8 && e.rank < 2 || !free(at.x, at.z, 7)) continue;
+    for (const r of [...runners]) { if (r.script) continue; const d = Math.hypot(r.x - me.x, r.z - me.z); if (d > 190 * wide || r.waited > 45 && d > 60 && behind(r.x, r.z) || r.route.length < 2 && r.speed < .1 && d > 60) remove(r); }
+    for (const bike of bikes ? [false, true] : [false]) for (let tries = first ? (bike ? bikes : cars) * 12 : 6; tries > 0 && runners.filter(r => !r.script && r.bike === bike).length < (bike ? bikes : cars); tries--) {
+      const e = somewhere(165 * wide); if (!e || chance() * 12 > (1 + e.rank) * Math.min(1, e.length / 60) * 2.4) continue;
+      const lane = pick(lanes.of(e.index, bike).filter(l => l.use === (bike ? 'bike' : 'car'))); if (!lane || lane.length < 14 || !lanes.onward(lane).length) continue;
+      const m = bike ? -1 : model(), s = 7 + chance() * (lane.length - 12), at = lane.path.at(s, 0, spot()), d = Math.hypot(at.x - me.x, at.z - me.z);
+      if (d > 175 * wide || d < (first ? 16 : behind(at.x, at.z) ? 60 : 125) || !first && seen?.(at.x, e.y ? e.y(at.x, at.z) : 0, at.z) || models[m]?.length > 8 && e.rank < 2 || !free(at.x, at.z, 7)) continue;
       const r = put(lane, s, m); if (r) r.speed = Math.min(.8 * lane.speed * r.haste, Math.sqrt(2 * Math.max(0, lane.stop - r.nose() - 1)));
     }
   }
@@ -383,7 +395,7 @@ globalThis.BRAIN = ({ streets, footing, seed, cars, people, models, clock = { ti
     clock, movers, walkers, lights, graph, lanes,
     traffic: { graph, lanes, signals: lights, models, put, remove, runners: () => runners, ground() {} },
     /* our own car: who the others look out for */
-    ego: Object.assign(movers.add('rider'), { solid: true }),
+    ego: Object.assign(movers.all.find(m => m.kind === 'rider') ?? movers.add('rider'), { solid: true }),
     follow(car) { Object.assign(this.ego, { x: car.at.x, y: car.at.y, z: car.at.z, yaw: car.yaw, speed: car.speed, halfLength: P.me.hl, halfWidth: P.me.hw, height: P.me.tall }); me = this.ego; },
     somebody() { for (let i = 0; i < 400; i++) { const w = somebody(true); if (w) return w; } return null; },
     /* begin at our car, always the same way */
@@ -397,7 +409,7 @@ globalThis.BRAIN = ({ streets, footing, seed, cars, people, models, clock = { ti
       for (const r of [...runners]) r.move(dt);
       if (think) for (const r of runners) { r.feel(); r.mover.y = r.y; }
       for (const w of walkers) { w.away = Math.hypot(w.x - me.x, w.z - me.z); if (!w.script && !w.mover.hit) { w.step(dt); if (think) w.stand(); w.keep(); } }
-      P.people(walkers);
+      if (people) P.people(walkers);
     },
   };
   return brain;

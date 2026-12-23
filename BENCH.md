@@ -234,7 +234,7 @@ Person or cyclist x 0.5, vehicle x 0.6, object x 0.65, red light x 0.7. Metres o
 A crash ends the drive. Being hit while standing still is not a mistake.
 Hardest braking, hardest turn and jerk are listed but do not change the score.
 
-An episode ends with `goal`, `crash`, `stuck` (40 s without moving), `lost` (15 m beside the route) or `time`.
+An episode ends with `goal`, `crash`, `stuck` (90 s without moving, longer than any red light), `lost` (15 m beside the route) or `time`.
 
 ## San Francisco: what differs
 

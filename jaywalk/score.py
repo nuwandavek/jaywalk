@@ -2,7 +2,7 @@
 import math
 
 PENALTY = {'person': .5, 'cyclist': .5, 'vehicle': .6, 'object': .65, 'red_light': .7}
-STUCK = 40          # seconds without moving, longer than any red light
+STUCK = 90          # seconds without moving, longer than any red light
 LOST = 15           # metres beside the route
 
 

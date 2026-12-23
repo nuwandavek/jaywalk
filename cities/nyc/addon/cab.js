@@ -53,7 +53,7 @@ const unused = () => ['rooms', 'rider.body', 'rider.motion', ...(skyline() ? [] 
 const ZOOM = { close: .42, medium: .2, wide: .1 };      // minimap pixels per metre
 const CAMERAS = { chase: 'Behind', far: 'Far behind', driver: "Driver's seat", hood: 'Hood' };
 
-let ctx = null, garage = null, mine = null, needsReload = {};
+let ctx = null, garage = null, mine = null, rows = null, needsReload = {};
 const booted = { ...s };
 
 const NONE = new Set();
@@ -62,6 +62,7 @@ const X = globalThis.CABX = {
   get px() { return CAB ? pick(ZOOM, s.zoom, 'medium') : ZOOM.close; },
   get view() { return s.camera === 'driver' || s.camera === 'hood' ? 'bars' : 'chase'; },
   spec, get car() { return mine; },
+  row: () => rows,                                        // draws the garage's cars in the traffic
   plain: CAB && !s.intro,                                 // go straight to the street, without waiting for the loading picture
   tier: () => query.get('q') ?? pick(TIER, booted.graphics, 'fast'),
   quality(q) {
@@ -157,7 +158,7 @@ async function choose() {
     const layers = (mesh, casts) => { mesh.layers.disableAll(); mesh.layers.enable(0); if (casts) { mesh.layers.enable(1); mesh.layers.enable(2); } };
     garage ??= globalThis.GARAGE.open({ ...globalThis.CABLIB(), scene, layers }, [name]);
     await (await garage).learn(name); if (s.vehicle !== name) return;
-    if (mine) scene.remove(mine.root); mine = (await garage).car(name); mine.root.visible = false;
+    if (mine) scene.remove(mine.root); mine = (await garage).car(name); mine.root.visible = false; rows ??= (await garage).row();
   } catch (e) { console.error('the car did not load', e); }
 }
 X.picker = globalThis.PICKER(globalThis.GARAGE.picker(X.colour));

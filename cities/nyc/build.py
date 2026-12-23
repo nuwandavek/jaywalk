@@ -40,14 +40,9 @@ edits = [
     ('EX=jU(CX,$),$.bumped=', 'EX=jU(CX,$),CAB&&(CABPHYS.start(CX,t,new z),CABPHYS.car=$),$.bumped='),
     ('$.away?EX.up:$.rise,-Math.cos($.yaw)*$.speed),t.crank', '$.away?EX.up:$.rise,-Math.cos($.yaw)*$.speed),CAB&&CABPHYS.velocity(t.velocity),t.crank'),
     ('t.pitch=i(MX.pitch,$.pitch);', 't.pitch=i(MX.pitch,$.pitch)+(CAB?$.dive??0:0);'),
-    # traffic: a vehicle that was hit is a body until it comes to rest; and drivers see a car, not a bike
-    ('step(){F8?.step()}', 'step(){CAB&&CABPHYS.step(Be),F8?.step()}'),
-    ('if(Ce(t,e,Be,a<3600?j8:M8,a),ve(t),!Oe(t)&&', 'if(CAB&&t.mover.hit?CABPHYS.runner(t,Be,()=>{me(t),t.fy+=$6(fe-t.fy,-.02,.02),t.by+=$6(pe-t.by,-.02,.02),ge(t)}):(Ce(t,e,Be,a<3600?j8:M8,a),ve(t)),!Oe(t)&&'),
-    ('E.speed=r.speed,s[d++]=E)', 'E.speed=r.speed,CAB&&(E.halfLength=DX.halfLength,E.halfWidth=DX.halfWidth,E.yaw=r.yaw),s[d++]=E)'),
-    ('v=r.kind!==`rider`&&r.kind!==`person`', 'v=(CAB||r.kind!==`rider`)&&r.kind!==`person`'),
-    ('if(r.kind===`parked`&&r.speed===0&&Math.abs(_)>', 'if(CAB&&r===E&&d>0){let n=Math.abs(Math.cos(r.yaw-e.yaw)),i=Math.abs(Math.sin(r.yaw-e.yaw));if(d<e.length/2+E.halfLength*n+E.halfWidth*i+1.5&&Math.abs(_)<m+E.halfWidth*n+E.halfLength*i)return D=!0,-4}if(r.kind===`parked`&&r.speed===0&&Math.abs(_)>'),
-    ('if(r.speed>1.5&&b<.7||n&&e.route.includes(n.route[0])||', 'if(!(CAB&&r===E)&&(r.speed>1.5&&b<.7||n&&e.route.includes(n.route[0])||'),
-    ('r.kind!==`parked`&&!(n&&n.parked>0))continue;', 'r.kind!==`parked`&&!(n&&n.parked>0)))continue;'),
+    # traffic and its lights: shared/brain.js, by way of traffic.js
+    ('step(){F8?.step()}', 'step(){CAB&&CABPHYS.step(Be),F8?.step(Be)}'),
+    ('F8=Yue(e,()=>Wi(e)!==void 0);', 'F8=CAB?CABTRAFFIC({game:e,lanes:que(e.world.graph,e.world.data.city.t.nodes.flags,e.world.groundY),models:$r,cars:PC,bikes:FC}):Yue(e,()=>Wi(e)!==void 0);'),
     # people
     ('UN=await fa(e),', 'UN=await fa(e),globalThis.CABBENCH&&(CABBENCH.crowd=UN),'),
     ('step(){UN?.step()}', 'step(){UN?.step(),CAB&&UN&&CABPHYS.people(UN.walkers)}'),
@@ -68,7 +63,7 @@ edits = [
     ('t?(Q.waits=QX=!1,eZ=!0,tX(n)):nX(n)', 't&&!CAB?(Q.waits=QX=!1,eZ=!0,tX(n)):nX(n)'),
     ('function Rle(){', 'function Rle(){if(CAB){KX=qX=null;return}'),
     # draw the cab, not the bike and rider
-    ('gw[t]=Array.from({length:i},(e,t)=>i-1-t)}},', 'gw[t]=Array.from({length:i},(e,t)=>i-1-t)}if(CAB){let i=new z(1,1,1);CABX.rolls=Ex;CABX.start(e);CABPHYS.picture={take(e){let t=$r.findIndex(t=>t.name===e),n=uw[t],r=gw[t]?.pop();if(r===void 0)return null;if(n.count<=r){for(let e=n.count;e<r;e++)n.set(e,Sw);n.count=r+1}return n.jump(r),{t,n,r}},give({t:e,n:t,r:n}){t.set(n,Sw),gw[e].push(n)},put({n:e,r:t},r,a,o,s,c,l){e.set(t,n.compose(vw.set(r,a,o),yw.setFromEuler(bw.set(s,-c,0)),i),l,0,Gte(!1,0,!1,0,.3))}}}},'),
+    ('gw[t]=Array.from({length:i},(e,t)=>i-1-t)}},', 'gw[t]=Array.from({length:i},(e,t)=>i-1-t)}if(CAB){let n=new we,i=new z(1,1,1);CABX.rolls=Ex;CABX.start(e);CABPHYS.picture={take(e){let t=$r.findIndex(t=>t.name===e),n=uw[t],r=gw[t]?.pop();if(r===void 0)return null;if(n.count<=r){for(let e=n.count;e<r;e++)n.set(e,Sw);n.count=r+1}return n.jump(r),{t,n,r}},give({t:e,n:t,r:n}){t.set(n,Sw),gw[e].push(n)},put({n:e,r:t},r,a,o,s,c,l){e.set(t,n.compose(vw.set(r,a,o),yw.setFromEuler(bw.set(s,-c,0)),i),l,0,Gte(!1,0,!1,0,.3))}}}},'),
     ('n=Q.leftOn;for(let e of AS)RS[e].count=+!!t;', 'n=Q.leftOn;if(CAB){CABX.frame(Q,t);t=!1}for(let e of AS)RS[e].count=+!!t;'),
     ('a=this.shown??(', 'a=CAB?`none`:this.shown??('),
     ('`here soft`,p.box,f.line)', '`here soft`,p.box,...(CAB?[CABX.plots()]:[]),f.line)'),
@@ -92,8 +87,6 @@ edits = [
     ('random:e=>Bc(e,r.seed)', 'random:e=>globalThis.CABBENCH?CABBENCH.random(e,()=>Bc(e,r.seed+CABBENCH.seed)):Bc(e,r.seed)'),
     ('this.scaled=this.paced?rh.share:1;let n=Math.max(this.share*this.scaled,Math.min(this.share,o', 'this.scaled=this.paced&&!globalThis.CABBENCH?rh.share:1;let n=Math.max(this.share*this.scaled,Math.min(this.share,o'),
     ('this.scaled=this.paced?rh.share:1;let n=Math.max(this.share*this.scaled,Math.min(this.share,t', 'this.scaled=this.paced&&!globalThis.CABBENCH?rh.share:1;let n=Math.max(this.share*this.scaled,Math.min(this.share,t'),
-    ('return{runners:h,restart:Te,', 'globalThis.CABBENCH&&(CABBENCH.traffic={lanes:f,graph:c,signals:l,models:$r,put:ne,remove:re,runners:()=>h,ground(e,t,n){for(let r of h)r.live&&r.x>e-8&&r.x<e+n+8&&r.z>t-8&&r.z<t+n+8&&(he(r),r.keep())}});return{runners:h,restart:Te,'),
-    ('(m.think(e,i*r),e.speed>0)', '(m.think(e,i*r),e.script&&CABBENCH.think(e,i*r),e.speed>0)'),
     # cameras
     ('OW={x:.05,y:1.475,z:.295}', 'OW=CAB?CABX.spec().eye:{x:.05,y:1.475,z:.295}'),
     ('this.tip=r-Math.max(0,(AW-this.fov)/2)*RW*.95}', 'this.tip=r-Math.max(0,(AW-this.fov)/2)*RW*.95,CAB&&(this.fov=70,this.tip=-.05)}'),
@@ -176,6 +169,10 @@ crowd = KEEP / 'crowd.js'
 if not crowd.exists():
     crowd.write_bytes((SITE / CROWD).read_bytes())
 (SITE / CROWD).write_text(patch(crowd.read_text(), [
+    # someone in the road with a parked car between them and the pavement: they walk round it, sideways for a few seconds, the other way if that did not help
+    ('leaving=!1;constructor(e,t){this.row=e', 'leaving=!1;round=0;roundBy=1;constructor(e,t){this.row=e'),
+    ('r.stuck>2.5&&(r.stuck=0,', 'r.stuck>2.5&&(r.stuck=0,e.footing(r.x,r.z,r.y+.05,p).kind===`road`?(r.round=S+3.5,r.roundBy=-r.roundBy):'),
+    ('if(r.steer+=($(se,-1,1)-r.steer)*.22,', 'if(S<r.round){let e=L;L=-R*r.roundBy,R=e*r.roundBy,se=0}if(r.steer+=($(se,-1,1)-r.steer)*.22,'),
     ('spots:o,doors:a,', 'spots:globalThis.CABBENCH?CABBENCH.spots=[]:o,doors:globalThis.CABBENCH?CABBENCH.doors=[]:a,'),     # only what is near, in a fixed order
     ('return Object.assign(d,{blend:', 'return Object.assign(d,{again(){d.empty();for(let e of d.walkers)Object.assign(e,new mc(e.row,e.mover));b=!1,C=-1,n.up.fill(NaN),r.changed(g,_,330,p)},idle:()=>!te&&!l.length&&!w&&C>=0,sorted(){C=-1;let e=(e,t)=>e.x-t.x||e.z-t.z||e.yaw-t.yaw||e.doing-t.doing;for(let[t,n]of[[o,CABBENCH.spots],[a,CABBENCH.doors]]){n.length=0;for(let e of t)Math.hypot(e.x-g,e.z-_)<CABBENCH.sure&&e.live!==!1&&n.push(e);n.sort(e)}u.sort((t,n)=>e(t.spot,n.spot))},blend:'),
 ]))
@@ -190,10 +187,12 @@ HUD = """
 <script src="cab/plots.js"></script>
 <script src="cab/picker.js"></script>
 <script src="cab/garage.js"></script>
+<script src="cab/brain.js"></script>
+<script src="cab/traffic.js"></script>
 <script src="cab/cab.js"></script>
 </head>"""
 (SITE / 'cab').mkdir(exist_ok=True)
-for file in (*(SHARED / n for n in ('physics.js', 'bench.js', 'plots.js', 'picker.js', 'garage.js')), HERE / 'city.js', *(HERE / 'addon' / n for n in ('cab.js', 'cab.css')), *(SHARED / 'cars' / n for n in ('cars.bin', 'sheet_a.webp', 'sheet_b.webp', 'sports.bin'))):
+for file in (*(SHARED / n for n in ('physics.js', 'bench.js', 'plots.js', 'picker.js', 'garage.js', 'brain.js')), HERE / 'city.js', HERE / 'traffic.js', *(HERE / 'addon' / n for n in ('cab.js', 'cab.css')), *(SHARED / 'cars' / n for n in ('cars.bin', 'sheet_a.webp', 'sheet_b.webp', 'sports.bin'))):
     shutil.copy2(file, SITE / 'cab' / file.name)
 html = page.read_text()
 i = html.index('</head>')
