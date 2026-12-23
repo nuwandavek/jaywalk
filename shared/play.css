@@ -1,0 +1,46 @@
+/* The playable game's screen: minimap, street, plots, speed, settings. For cities that use shared/play.js. */
+@font-face { font-family: Figtree; font-weight: 500; src: url(figtree-500.woff2); font-display: block; }
+@font-face { font-family: Figtree; font-weight: 700; src: url(figtree-700.woff2); font-display: block; }
+.drive, .cover { --edge: 26px; --ink: #f5f3ee; --faint: #ffffffa3; position: fixed; inset: 0; z-index: 5; pointer-events: none; font: 500 15px/1.4 Figtree, system-ui, sans-serif; color: var(--ink); }
+.drive button { font: inherit; color: inherit; border: 0; background: none; margin: 0; padding: 0; cursor: pointer; text-align: inherit; }
+.drive :focus-visible { outline: 2px solid #ffc400; outline-offset: 2px; }
+.drive [hidden] { display: none !important; }
+.drive .here { position: absolute; isolation: isolate; right: var(--edge); top: var(--edge); display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.drive .dial { position: relative; width: 210px; height: 210px; border-radius: 50%; }
+.drive .dial canvas { width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 0 0 2px #ffffff2e; }
+.drive .dial svg { position: absolute; left: calc(50% - 12px); top: calc(60% - 14px); width: 24px; height: 27px; filter: drop-shadow(0 1px 2px #000a); } .drive .dial path { fill: #ffc400; }
+.drive .line { text-align: right; text-shadow: 0 1px 6px #000a; } .drive .line strong { display: block; font-size: 19px; line-height: 1.2; } .drive .line span { font-size: 14px; }
+.cab-plots { display: none; width: 384px; }
+.drive .pace { position: absolute; right: var(--edge); bottom: var(--edge); text-shadow: 0 1px 8px #000a; } .drive .pace b { font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.03em; } .drive .pace span { margin-left: 5px; font-size: 14px; }
+@media (min-height: 640px) and (min-width: 900px) {
+  .drive:not(.no-plots) .cab-plots { display: block; }
+  .drive:not(.no-plots) .here { align-items: center; gap: 14px; } .drive:not(.no-plots) .line { text-align: center; } .drive:not(.no-plots) .pace { display: none; }
+  .drive:not(.no-plots) .here::before { content: ''; position: absolute; z-index: -1; right: calc(-1 * var(--edge)); top: calc(-1 * var(--edge)); width: 640px; height: 100vh; background: linear-gradient(270deg, #0c0f11e0 0, #0c0f11cc 45%, #0c0f118c 68%, #0c0f1138 86%, #0c0f1100 100%); }
+}
+.drive .menu { pointer-events: auto; position: absolute; left: var(--edge); top: var(--edge); padding: 9px 15px; border-radius: 9px; background: #0c0f1199; font-weight: 700; } .drive .menu:hover { background: #0c0f11d9; }
+.drive .tell { position: absolute; left: 50%; bottom: 9vh; transform: translateX(-50%); padding: 10px 18px; border-radius: 10px; background: #0c0f11cc; font-size: 17px; opacity: 0; transition: opacity .3s; } .drive .tell.on { opacity: 1; }
+.drive.open > :not(.pause) { visibility: hidden; }
+.no-text .line, .no-speed .pace, .no-minimap .dial { display: none !important; }
+
+.cover { z-index: 9; transition: opacity .6s; background: linear-gradient(90deg, #0c0f11 0, #0c0f11f2 40%, #17242bf2 100%); } .cover.gone { opacity: 0; }
+.cover div { position: absolute; left: 44px; right: 44px; bottom: max(48px, 9vh); } .cover :is(strong, span) { display: block; text-wrap: balance; }
+.cover strong { font-size: clamp(36px, 5vw, 72px); line-height: 1.05; letter-spacing: -.025em; } .cover span { min-height: 1.3em; margin-top: 10px; font-size: 20px; color: #ffffffb8; }
+.cover i { display: block; width: min(320px, 70vw); height: 3px; margin-top: 28px; border-radius: 2px; background: #ffffff2e; overflow: hidden; } .cover b { display: block; height: 100%; background: #f5f3ee; transform: scaleX(0); transform-origin: 0 0; transition: transform .5s ease-out; }
+
+.drive .pause { pointer-events: auto; position: absolute; inset: 0; z-index: 3; display: none; overflow: auto; background: linear-gradient(90deg, #0c0f11f5, #0c0f11e8 60%, #0c0f11d9); } .drive .pause.open { display: flex; }
+.drive nav { flex: none; box-sizing: border-box; width: 216px; padding: 44px 12px 30px 44px; } .drive nav h2 { margin: 0 0 22px; font-size: 22px; line-height: 1.15; letter-spacing: -.015em; }
+.drive nav button { box-sizing: border-box; width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 14px; margin-left: -14px; border-radius: 8px; background: #ffffff1c; font-size: 18px; } .drive nav button:hover { background: #ffffff2e; } .drive nav small { font-size: 14px; color: var(--faint); }
+.cab-page { flex: 1 1 auto; max-width: 1480px; box-sizing: border-box; padding: 44px 32px 40px 20px; display: grid; grid-template-columns: 1.4fr 1fr .62fr; gap: 0 44px; align-items: start; align-content: start; }
+.cab-page section + section { margin-top: 26px; } .cab-page h3 { margin: 0 0 6px; padding: 8px 0; font-size: 18px; }
+.cab-cars { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 10px; } .cab-cars canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.drive .cab-cars button { height: 124px; display: flex; align-items: flex-end; justify-content: center; padding: 0 4px 6px; border-radius: 10px; background: #ffffff12; font-size: 14px; line-height: 18px; cursor: grab; touch-action: pan-y; } .cab-cars button span { position: relative; z-index: 1; text-shadow: 0 0 4px #000c; }
+.drive .cab-cars button:hover { background: #ffffff1f; } .drive .cab-cars button:active { cursor: grabbing; } .drive .cab-cars button[aria-checked=true] { background: #ffffff2e; box-shadow: inset 0 0 0 2px #f5f3ee; font-weight: 700; }
+.cab-page .row { display: grid; grid-template-columns: 112px 1fr; gap: 4px 14px; align-items: center; padding: 7px 0; }
+.picks { display: inline-flex; flex-wrap: wrap; gap: 4px; justify-self: start; padding: 3px; border-radius: 10px; background: #ffffff17; } .drive .picks button { padding: 5px 11px; border-radius: 7px; font-size: 14px; } .drive .picks button:hover { background: #ffffff17; } .drive .picks button[aria-checked=true] { background: #f5f3ee; color: #14181b; }
+.places { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .drive .places button { padding: 9px 12px; border-radius: 8px; background: #ffffff12; font-size: 14px; } .drive .places button:hover { background: #ffffff2e; }
+.drive .go { margin: 10px 0 0; padding: 8px 16px; border-radius: 9px; background: #f5f3ee; color: #14181b; font-weight: 700; }
+.time { display: flex; gap: 12px; align-items: center; } .time input { flex: 1; min-width: 0; accent-color: #ffc400; } .time output { width: 72px; font-variant-numeric: tabular-nums; }
+.deeds { display: grid; grid-template-columns: auto 1fr; gap: 9px 18px; align-items: center; margin: 6px 0 0; } .deeds dt { display: flex; gap: 5px; } .deeds dd { margin: 0; } .deeds kbd { font: 700 13px/1 Figtree, sans-serif; padding: 6px 8px; border-radius: 6px; background: #ffffff1f; }
+@media (max-width: 1280px) { .cab-page { grid-template-columns: 1fr 1fr; } .cab-page > div:first-child { grid-row: 1 / span 2; } .cab-page > div:last-child { margin-top: 26px; } }
+@media (max-width: 960px) { .drive .pause.open { display: block; } .drive nav { width: 100%; padding: 26px 26px 0; } .cab-page { grid-template-columns: 1fr; padding: 16px 26px 40px; } .cab-page > div:first-child { grid-row: auto; } .cab-page > div + div { margin-top: 26px; } }
+@media (prefers-reduced-motion: reduce) { .cover, .cover b, .drive .tell { transition: none; } }

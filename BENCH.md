@@ -240,7 +240,6 @@ An episode ends with `goal`, `crash`, `stuck` (40 s without moving), `lost` (15 
 - No moving cyclists, cable cars or streetcars.
 - Parked cars are fixed: hitting one is like hitting a wall.
 - Bus lanes are not in its street data, so ordinary cars use them too.
-- It cannot be played with the keys yet.
 
 ## Another city
 

@@ -187,11 +187,12 @@ HUD = """
 <script src="cab/physics.js"></script>
 <script src="cab/bench.js"></script>
 <script src="cab/city.js"></script>
+<script src="cab/plots.js"></script>
+<script src="cab/picker.js"></script>
 <script src="cab/cab.js"></script>
-<script src="cab/cars.js"></script>
 </head>"""
 (SITE / 'cab').mkdir(exist_ok=True)
-for file in (SHARED / 'physics.js', SHARED / 'bench.js', HERE / 'city.js', *(HERE / 'addon' / n for n in ('cab.js', 'cars.js', 'cab.css', 'concept.bin'))):
+for file in (*(SHARED / n for n in ('physics.js', 'bench.js', 'plots.js', 'picker.js')), HERE / 'city.js', *(HERE / 'addon' / n for n in ('cab.js', 'cab.css', 'concept.bin'))):
     shutil.copy2(file, SITE / 'cab' / file.name)
 html = page.read_text()
 i = html.index('</head>')

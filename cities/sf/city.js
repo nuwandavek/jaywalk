@@ -1,14 +1,16 @@
-/* San Francisco for the test bench: what shared/bench.js and shared/brain.js need to know about this game.
+/* San Francisco: what shared/bench.js (a program drives), shared/play.js (a person drives) and shared/brain.js need to know about this game.
    Its own scooter, cars and people stay at home; the streets, hills, houses and light are its own, and it draws our cars and people. */
 (() => {
 'use strict';
-const B = globalThis.CABBENCH; if (!B) return;
+const B = globalThis.CABBENCH ?? globalThis.CABPLAY; if (!B) return;
 const P = globalThis.CABPHYS, wait = B.wait, DT = 1 / 120;
 const HOUR = 14, NEAR = 260;                                           // metres around the car where everything must be there before the world moves on
 let ctx, city, brain, car, cars, people;
 
 /* ask the game for the start, and to leave out what moves on its own or belongs to a visit in the browser */
-{ const { x, z, yaw } = B.start, q = new URLSearchParams({ at: [x, z, yaw * 180 / Math.PI], traffic: 0, q: { fast: 'high', low: 'low' }[B.graphics] ?? 'high', hour: HOUR, unseen: 0,
+B.home = { x: 1458.4, z: -3529.4, yaw: 1.41 };                         // the top of the crooked block of Lombard Street
+const address = location.pathname + location.search;
+{ const { x, z, yaw } = B.start, q = new URLSearchParams({ at: [x, z, yaw * 180 / Math.PI], traffic: 0, q: B.live ? B.graphics : { fast: 'high', low: 'low' }[B.graphics] ?? 'high', hour: HOUR, unseen: 0,
     skip: 'journey,guide,rider,wheels,phone,sound,cab,cablecar,streetcar,life,trail' });
   history.replaceState(null, '', location.pathname + '?' + q); }
 
@@ -133,6 +135,12 @@ function draw_people() {
 
 /* ---------- once a tick ---------- */
 function moved(n, features) {
+  if (B.live) {                                                        // a person drives: real time, in steps of at most 1/120 s
+    if (B.paused) return;
+    const k = Math.max(1, Math.ceil(n * 120 - .01)), dt = n / k, keys = B.keys();
+    for (let i = 0; i < k; i++) { brain.follow(car); P.step(dt); brain.step(dt); P.drive(car, dt, keys); features(dt); }
+    return ride();
+  }
   for (; left > 0; left--) {
     brain.follow(car); P.step(DT); brain.step(DT); P.drive(car, DT, P.pilot); features(DT);
   }
@@ -149,21 +157,58 @@ async function open() {
   models = sizes.map((k, index) => { const name = k.id === 'robo' ? 'robotaxi' : k.id; return { name: name === 'taxi' ? 'cab' : name, index, kind: name === 'bus' || name === 'coach' ? 'bus' : name === 'truck' ? 'truck' : name === 'van' ? 'van' : name === 'taxi' ? 'taxi' : 'car', length: k.len, width: k.wide, height: k.high, front: k.front, rear: k.rear, often: OFTEN[name] }; });
   names = Object.keys(people.herd.figures)
     .filter(n => !n.includes('+')).filter(n => { const c = people.herd.figures[n].rig?.clips; return c?.walk && c.idle; });
-  hold();
+  for (const m of models) if (B.city.vehicles[m.name]) B.city.vehicles[m.name].size = [m.length, m.width, m.height];
+  if (B.live) history.replaceState(null, '', address); else hold();
   brain = BRAIN({ streets: (B.timetable(city.graph), map), lights: B.lights, clock, footing, seed: B.seed, cars: B.amount.cars, people: B.amount.people, models });
   car = P.car = CAR(footing); B.own = models.findIndex(m => m.name === B.vehicle); if (B.own < 0) throw Error(`no vehicle "${B.vehicle}" in this city; there are: ${models.map(m => m.name).join(', ')}`);
-  const m = models[B.own]; P.fit(DRIVES[m.name], [m.length, m.width, m.height, m.front, -m.rear]);
+  B.city.choose(B.vehicle);
   const rider = { at: car.at, get yaw() { return car.yaw; }, get pitch() { return car.pitch; } }, bench = { camera: city.camera, renderer: city.renderer, rider, world, movers: brain.movers };
   P.start(bench, () => {}, { x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; } });
-  car.place(B.start.x, B.start.z, B.start.yaw); brain.start(car); B.traffic = brain.traffic;
+  car.place(B.start.x, B.start.z, B.start.yaw); brain.start(car); B.traffic = brain.traffic; bench.canvas = city.canvas;
   cars.guests.add(draw_cars);
-  city.ride.advance = moved; city.eyes.frame = () => { draw_people(); B.follow(); };
+  city.ride.advance = moved;
+  if (B.live) { city.input.enabled = false; city.eyes.frame = n => { draw_people(); outside = B.outside; B.camera(city.camera, n); B.frame(n); }; outside = B.outside; return { ctx: bench, P }; }
+  city.eyes.frame = () => { draw_people(); B.follow(); };
   const paint = city.render, { render } = city.renderer;
   city.renderer.render = function (scene, camera) { if (scene === city.scene && camera === city.camera) shot = this.getRenderTarget()?.depthTexture ?? null; return render.call(this, scene, camera); };
   city.render = () => B.look(paint);
   return { ctx: bench, P };
 }
+/* ---------- for the playable game ---------- */
+const NAMES = { sedan: 'Old sedan', hybrid: 'Hybrid', electric: 'Electric', hatch: 'Hatchback', wagon: 'Station wagon', cuv: 'Compact SUV', suv: 'Large SUV', pickup: 'Pickup', minivan: 'Minivan', cab: 'Taxi', robotaxi: 'Robotaxi', van: 'Van', truck: 'Box truck', bus: 'City bus', coach: 'Coach' };
+const PLACES = {
+  'Lombard Street': B.home,
+  'Painted Ladies': { x: 420.0, z: -606.2, yaw: 2.981 },
+  'Castro': { x: 255.7, z: 1349.0, yaw: -0.065 },
+  'Columbus Avenue': { x: 2217.7, z: -3530.5, yaw: 2.290 },
+  'Geary Boulevard': { x: 1115.4, z: -1715.5, yaw: -1.641 },
+  'Filbert Street hill': { x: 1453.0, z: -3317.6, yaw: -1.728 },
+  'Haight Street': { x: 609.9, z: -232.2, yaw: -1.714 },
+  'Market Street': { x: 3524.3, z: -2478.4, yaw: -2.352 },
+  'Embarcadero': { x: 4363.1, z: -1323.6, yaw: 0.059 },
+  'Great Highway': { x: -6365.6, z: 687.0, yaw: 3.043 },
+  'Chinatown': { x: 2803.5, z: -2406.1, yaw: -0.160 },
+  'Twin Peaks': { x: -873.3, z: 2276.5, yaw: 1.892 },
+};
+/* the shared picker draws the game's own models: the near ones, turned to look along -z, with the sheet's paint mask as the picker wants it */
+async function picker_models({ mesh, models: out, linear, sheet, gl }, wanted) {
+  const image = await createImageBitmap(await (await fetch('cars/atlas.webp')).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), w = Math.min(2048, image.width), h = Math.round(image.height * w / image.width);
+  const pen = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true }); pen.drawImage(image, 0, 0, w, h); const pixels = pen.getImageData(0, 0, w, h), d = pixels.data;
+  for (let i = 3; i < d.length; i += 4) d[i] = 255 - Math.max(0, d[i] - 128);
+  sheet(w, h, 1); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, 0, w, h, 1, gl.RGBA, gl.UNSIGNED_BYTE, d); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  for (const name of wanted) {
+    const m = models.find(m => m.name === name), body = cars.fleet.bodies[m.index], g = body.sets[0].g, of = k => g.attributes[k].array, turned = (a, n) => { const b = a.slice(); for (let i = 0; i < b.length; i += n) { b[i] = -b[i]; b[i + 2] = -b[i + 2]; } return b; };
+    const mat = of('mat'), fin = new Uint8Array(mat.length); for (let i = 0; i < mat.length; i += 4) { const k = mat[i] & 15; fin[i + 1] = k === 2 || k === 12 ? 1 : k === 3 || k === 4 ? 2 : 0; fin[i + 2] = mat[i + 3]; }
+    const columns = [[turned(of('position'), 3), 3], [turned(of('normal'), 4), 4], [Float32Array.from(of('uv'), v => v / 65535), 2], [fin, 4]], { start: from, count } = body.pane.g.drawRange, all = g.index.array;
+    out[name] = { kind: 0, paint: () => [200, 202, 204].map(linear), parts: [mesh(new Uint32Array(all.subarray(0, g.drawRange.count)), ...columns), { ...mesh(new Uint32Array(all.subarray(from, from + count)), ...columns), clear: true }] };
+  }
+}
 B.city = {
+  title: 'San Francisco', places: PLACES, vehicles: Object.fromEntries(Object.entries(NAMES).map(([k, label]) => [k, { label, size: [4.8, 1.9, 1.5] }])),
+  models: picker_models,
+  choose(name) { B.own = models.findIndex(m => m.name === name); const m = models[B.own]; P.fit(DRIVES[m.name], [m.length, m.width, m.height, m.front, -m.rear]); if (car.at.x || car.at.z) car.height(0); },
+  there: (x, z, r) => city.world.settled(x, z, r),
+  road(x, z, yaw) { const e = ctx.graph.street(x, z); if (!e) return null; const s = e.edge, i = map.edges[s.i ?? ctx.graph.edges.indexOf(s)], own = i.strips.filter(k => k.kind === 4), dx = e.dx, dz = e.dz; let on = own.filter(k => k.dir === (Math.sin(yaw) * dx - Math.cos(yaw) * dz >= 0 ? 1 : -1)); if (!on.length) on = own; if (!on.length) return null; const k = on[0]; return { x: e.x - dz * k.at, z: e.z + dx * k.at, yaw: Math.atan2(dx * k.dir, -dz * k.dir) }; },
   open, parked, step: async dt => step(dt),
   async ready(full) {
     const w = city.world, far = full ? 420 : NEAR;

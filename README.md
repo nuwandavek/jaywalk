@@ -5,7 +5,7 @@ A driving simulator with real cities in 3D, traffic, people and working traffic 
 | | Made from | Run episodes | Play |
 |---|---|---|---|
 | `nyc`, New York | [bikenyc.netlify.app](https://bikenyc.netlify.app/) | 10 scenes | yes |
-| `sf`, San Francisco | [ridearoundsf.com](https://ridearoundsf.com/) | 8 scenes | not yet |
+| `sf`, San Francisco | [ridearoundsf.com](https://ridearoundsf.com/) | 8 scenes | yes |
 
 There are two ways in:
 
@@ -18,7 +18,11 @@ There are two ways in:
 uv run serve.py
 ```
 
-Then open http://localhost:8770, or port 8770 on the Tailscale address it prints. W/S are gas and brake, A/D steer, space is the handbrake, Esc opens the settings (vehicle, camera, traffic, sound and more).
+```bash
+uv run serve.py sf
+```
+
+New York is on http://localhost:8770, San Francisco on http://localhost:8773; or use the same port on the Tailscale address it prints. W/S are gas and brake, A/D steer, space is the handbrake, Esc opens the settings (vehicle, camera, traffic, sound and more; in San Francisco also a list of places to jump to).
 
 Browsers only allow WebGPU on secure pages: `https://` or `localhost`. Over plain `http://` on a Tailscale address the game falls back to WebGL 2, which loads streets more slowly. From another computer, a tunnel gives you the fast version at http://localhost:8770 (close any game server on that computer first):
 
@@ -63,7 +67,8 @@ Between the cities:
 | | |
 |---|---|
 | Shared by both | physics, scenes, actors, agents, cameras, depth, score, log, results page |
-| Shared code, used by San Francisco only so far | the logic of traffic lights, cars and people (`shared/brain.js`) |
+| Also shared | the driving plots and the vehicle picker of the playable game |
+| Shared code, used by San Francisco only so far | the logic of traffic lights, cars and people (`shared/brain.js`); keys, cameras, minimap and settings (`shared/play.js`) |
 | Each city's own | map, buildings, how things are drawn, scene files; New York still has its own traffic and lights |
 
 ## Is the physics real?
@@ -78,7 +83,7 @@ uv run python tests/physics.py
 
 | | |
 |---|---|
-| `shared/` | the same for every city: `physics.js`, `car.js` (our car), `brain.js` (lights, traffic, people), `bench.js` (lets a program drive) |
+| `shared/` | the same for every city: `physics.js`, `car.js` (our car), `brain.js` (lights, traffic, people), `bench.js` (lets a program drive), `play.js` (lets you drive), `plots.js`, `picker.js` |
 | `cities/<city>/city.js` | connects a city's game to the shared part |
 | `cities/<city>/original/` | the downloaded game, untouched |
 | `cities/<city>/build.py` | puts everything together into `game/`; run `python3 cities/sf/build.py` after a change in `shared/` or the city |

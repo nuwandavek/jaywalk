@@ -129,7 +129,7 @@ const pedals = { steer: 0, drive: 0, brake: 0, hand: false };
 function drive(car, dt, t) {
   if (P.pilot) t = P.pilot;                                             // a program drives (bench.js): wheel = -1..1 of full lock, no driving aids
   const program = t.wheel !== undefined, { at, moves } = car, before = car.speed;
-  if (!program && globalThis.CABX?.late?.(dt) && Math.abs(car.speed) > SLOWLY) t = { ...t, go: 0, brake: Math.max(t.brake, .5) };
+  if (!program && P.late?.(dt) && Math.abs(car.speed) > SLOWLY) t = { ...t, go: 0, brake: Math.max(t.brake, .5) };
   moves.before(dt, t);
   if (car.speed !== me.u) { me.u = car.speed; me.v = me.w = 0; }         // the game put us somewhere else
   me.x = at.x; me.z = at.z; me.yaw = car.yaw;

@@ -1,8 +1,10 @@
-/* The vehicle picker: nine small 3D models, each can be turned by dragging and picked with a click.
-   One canvas lies over the whole grid and draws only while the settings are open. It uses the game's own car models and skins
-   (loaded the first time the settings open) and the detailed car from concept.bin. */
+/* The vehicle picker: a grid of small 3D models, each can be turned by dragging and picked with a click.
+   One canvas lies over the whole grid and draws only while it is on screen.
+     PICKER(load)(vehicles, chosen, pick, redraw)   vehicles: { name: { label, size } }; gives the grid to put on the page
+     load({ gl, mesh, models, linear, sheet }, names)   once, the first time: puts models[name] = { kind, paint(), parts } there
+       kind 0: columns place, normal, uv, [layer of the sheet, finish, shade, 0]; 1: place, normal, colour, finish
+       sheet(width, height, layers)   makes the texture sheet and binds it; alpha .5 to 1 = how little of it is paint */
 (() => {
-if (!globalThis.CAB) return;
 const VERT = `#version 300 es
 layout(location=0) in vec3 at; layout(location=1) in vec4 up; layout(location=2) in vec4 a; layout(location=3) in vec4 b;
 uniform mat3 turn; uniform vec3 move, lens; uniform float back;   // lens: x scale, y scale, unused
@@ -84,34 +86,9 @@ function mesh(index, ...columns) {
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, gl.STATIC_DRAW);
   return { vao, count: index.length, move: [0, 0, 0] };
 }
-async function gameCars(ctx, lib, names) {
-  const [cars, sheet] = await Promise.all([lib.cars(ctx), ctx.files.bytes('cars/skins.avif')]);
-  const raw = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
-  const all = await createImageBitmap(new Blob([sheet], { type: 'image/avif' }), raw), side = all.width, high = all.height / 21;
-  const used = [...new Set(names.flatMap(n => { const k = cars.get(n)[0].getAttribute('kind').array, s = new Set(); for (let i = 0; i < k.length; i += 4) s.add(k[i]); return [...s]; }))];
-  const w = Math.min(512, side), h = Math.min(512, high);
+function sheet(w, h, layers) {
   gl.bindTexture(gl.TEXTURE_2D_ARRAY, skins = gl.createTexture());
-  gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1 + Math.floor(Math.log2(Math.max(w, h))), gl.SRGB8_ALPHA8, w, h, used.length);
-  for (const [i, layer] of used.entries()) {
-    const one = await createImageBitmap(all, 0, layer * high, side, high, { ...raw, resizeWidth: w, resizeHeight: h, resizeQuality: 'high' });
-    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, w, h, 1, gl.RGBA, gl.UNSIGNED_BYTE, one); one.close();
-  }
-  all.close(); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-  for (const n of names) {
-    const g = cars.get(n)[0], of = k => g.getAttribute(k).array, kind = of('kind').slice(), look = lib.look(n);
-    for (let i = 0; i < kind.length; i += 4) kind[i] = used.indexOf(kind[i]);
-    models[n] = { kind: 0, paint: () => [look >> 16 & 255, look >> 8 & 255, look & 255].map(linear), parts: [mesh(g.getIndex().array, [of('position'), 3], [of('normal'), 4], [of('uv'), 2], [kind, 4])] };
-  }
-}
-async function detailedCar(X) {
-  const { head, pack } = await X.concept(), parts = [];
-  const add = (node, clear, move) => {
-    const g = pack(head.chunks.filter(c => c.node === node && (c.mat === 'Glass') === clear)), up = new Int8Array(g.up.length / 3 * 4);
-    for (let i = 0; i < g.up.length / 3; i++) for (let j = 0; j < 3; j++) up[i * 4 + j] = Math.round(g.up[i * 3 + j] * 127);
-    parts.push({ ...mesh(g.index, [g.at, 3], [up, 4], [g.tone, 4], [g.finish, 4]), move, clear });
-  };
-  add('body', false, [0, 0, 0]); for (const [k, hub] of Object.entries(head.hubs)) add(k, false, hub.at); add('body', true, [0, 0, 0]);
-  models.gt = { kind: 1, paint: () => X.colour(), parts };
+  gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1 + Math.floor(Math.log2(Math.max(w, h))), gl.SRGB8_ALPHA8, w, h, layers);
 }
 
 let ground;
@@ -152,8 +129,7 @@ function frame(now) {
   for (const c of cells) draw(c, box, dpr);
 }
 
-/* vehicles: { name: { label, size } }; gives the grid to put on the page */
-CABX.picker = (ctx, lib, vehicles, chosen, pick, redraw) => {
+globalThis.PICKER = load => (vehicles, chosen, pick, redraw) => {
   const grid = document.createElement('div'); grid.className = 'cab-cars'; grid.setAttribute('role', 'radiogroup'); grid.setAttribute('aria-label', 'Vehicle');
   const before = Object.fromEntries(cells.map(c => [c.name, c]));
   cells = Object.entries(vehicles).map(([name, v]) => {
@@ -182,8 +158,7 @@ CABX.picker = (ctx, lib, vehicles, chosen, pick, redraw) => {
   };
   ready ??= (async () => {
     begin(); ground = mesh(new Uint32Array([0, 1, 2, 0, 2, 3]), [new Float32Array([-9, .01, -9, 9, .01, -9, 9, .01, 9, -9, .01, 9]), 3], [new Int8Array([0, 127, 0, 0, 0, 127, 0, 0, 0, 127, 0, 0, 0, 127, 0, 0]), 4], [new Uint8Array(16), 4], [new Uint8Array(16), 4]);
-    const failed = e => console.error('a vehicle model did not load', e);
-    detailedCar(CABX).catch(failed); gameCars(ctx, lib, Object.keys(vehicles).filter(n => n !== 'gt')).catch(failed);
+    await load({ gl, mesh, models, linear, sheet }, Object.keys(vehicles));
   })().catch(e => console.error('the vehicle models cannot be drawn here', e));
   if (canvas && gl) grid.append(canvas);
   if (!running && gl) { running = true; last = performance.now(); requestAnimationFrame(frame); }
