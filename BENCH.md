@@ -236,9 +236,13 @@ Hardest braking, hardest turn and jerk are listed but do not change the score.
 
 An episode ends with `goal`, `crash`, `stuck` (90 s without moving, longer than any red light), `lost` (15 m beside the route) or `time`.
 
+## Traffic
+
+Lights, cars and cyclists follow `shared/brain.js` in both cities. Cars keep their distance, stop at lights and stop signs, take turns, let people cross, and give cyclists room.
+All lights repeat every 90 s, one after the other along a street, so a red can last over a minute.
+
 ## San Francisco: what differs
 
-- Lights, cars and people follow `shared/brain.js`: cars keep their distance, stop at lights and stop signs, and let people cross.
 - No moving cyclists, cable cars or streetcars.
 - Parked cars are fixed: hitting one is like hitting a wall.
 - Bus lanes are not in its street data, so ordinary cars use them too.

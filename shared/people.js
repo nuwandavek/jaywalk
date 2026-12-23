@@ -1,4 +1,4 @@
-/* People every city can use: 26 figures (shared/people/, Microsoft Rocketbox, MIT) that walk, stand, sit, talk and look at their phone.
+/* People every city can use: 22 figures (shared/people/, Microsoft Rocketbox, MIT) that walk, stand, sit, talk and look at their phone.
      GUESTS.open(kit) -> { begin(), add(who, state) }     all of them, once per picture
      who     { figure, look }: GUESTS.pick(look, woman) chooses one; look = 0..1, the same number is always the same person
      state   { at, yaw, clip, phase, scale, pitch, lean, away }     clip: one of `clips`; phase 0..1 within it

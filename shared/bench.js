@@ -417,7 +417,7 @@ function look() {
     const [x, y] = mine(m.x, m.z); if (x * x + y * y > 6400) continue;
     objects.push({ id: number(m), kind: m.kind, x, y, up: round(m.y - at.y), yaw: round(wrap(m.yaw - yaw)), speed: round(m.speed), length: round(2 * m.halfLength), width: round(2 * m.halfWidth), height: round(m.height), seen: open(m.x, m.z, m.y), actor: id(m) });
   }
-  for (const p of B.city.parked(at.x, at.z, 60)) {
+  for (const p of [...B.city.parked(at.x, at.z, 60)].sort((a, b) => a.x - b.x || a.z - b.z)) {               // not in the order they loaded
     const [x, y] = mine(p.x, p.z); let known = stood.get(p.key); if (!known) stood.set(p.key, known = { id: ++count, y: ctx.world.groundY(p.x, p.z) });
     objects.push({ id: known.id, kind: 'parked', x, y, up: round(known.y - at.y), yaw: round(wrap(p.yaw - yaw)), speed: 0, length: round(p.length), width: round(p.width), height: round(p.height), seen: open(p.x, p.z, known.y), actor: null });
   }

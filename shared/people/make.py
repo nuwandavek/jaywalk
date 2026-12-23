@@ -57,7 +57,7 @@ def main():
 
     figures = {}
     for name, level, first, count, start, corners, *box in meta['table']:
-        if level > 1 or '+' in name or not name.split('_')[0] in ('Female', 'Male', 'Business', 'Sports', 'Delivery', 'Wood'):
+        if level > 1 or '+' in name or 'Child' in name or not name.split('_')[0] in ('Female', 'Male', 'Business', 'Sports', 'Delivery', 'Wood'):
             continue
         m = len(a['idx']) // 2
         steps = a['idx'][start:start + corners].astype(np.int32) | a['idx'][m + start:m + start + corners].astype(np.int32) << 8

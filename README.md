@@ -67,9 +67,12 @@ Between the cities:
 | | |
 |---|---|
 | Shared by both | physics, scenes, actors, agents, cameras, depth, score, log, results page |
-| Also shared | the 21 cars you can drive (`shared/garage.js`, models in `shared/cars/`), the driving plots, the vehicle picker |
-| Shared code, used by San Francisco only so far | the logic of traffic lights, cars and people (`shared/brain.js`); keys, cameras, minimap and settings (`shared/play.js`) |
-| Each city's own | map, buildings, how things are drawn, scene files; New York still has its own traffic and lights |
+| How lights, cars and cyclists behave | shared (`shared/brain.js`) |
+| Cars | 21 shared ones (`shared/garage.js`, models in `shared/cars/`). You can drive all of them in every city, and some are in the traffic; each city chooses which, beside its own |
+| People | 22 shared figures (`shared/people/`). San Francisco has them from the start, a third of New York's walkers use them (`shared/people.js`) |
+| Also shared | the driving plots, the vehicle picker |
+| Shared code, used by San Francisco only so far | how people on foot behave (`shared/brain.js`); keys, cameras, minimap and settings (`shared/play.js`) |
+| Each city's own | map, buildings, how things are drawn, scene files, its own cars and people; New York keeps its own way of moving its crowd, which does more: sit, eat, walk a dog |
 
 ## Is the physics real?
 
@@ -83,8 +86,9 @@ uv run python tests/physics.py
 
 | | |
 |---|---|
-| `shared/` | the same for every city: `physics.js`, `car.js` (our car), `brain.js` (lights, traffic, people), `bench.js` (lets a program drive), `play.js` (lets you drive), `plots.js`, `picker.js`, `garage.js` (all cars you can drive) |
+| `shared/` | the same for every city: `physics.js`, `car.js` (our car), `brain.js` (lights, traffic, people), `bench.js` (lets a program drive), `play.js` (lets you drive), `plots.js`, `picker.js`, `garage.js` (the shared cars), `people.js` (the shared people) |
 | `shared/cars/` | the car models, [who made them](shared/cars/CREDITS.md), and the scripts that made the files |
+| `shared/people/` | the shared figures, [who made them](shared/people/CREDITS.md), and the script that made the files |
 | `cities/<city>/city.js` | connects a city's game to the shared part |
 | `cities/<city>/original/` | the downloaded game, untouched |
 | `cities/<city>/build.py` | puts everything together into `game/`; run `python3 cities/sf/build.py` after a change in `shared/` or the city |
