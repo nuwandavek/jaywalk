@@ -1,6 +1,5 @@
-/* Settings, vehicles, cameras and the detailed car for the drivable copy of Bike NYC.
-   Loaded before the game. cab.py connects it: the game calls CABX.*, and CABX calls CABLIB() / CABSET().
-   Detailed car: "Car Concept" by the Khronos Group (glTF Sample Assets), CC BY 4.0, from a public-domain model by Unity Fan; logos removed, simplified and repainted. */
+/* Settings, cameras and our car for the drivable copy of Bike NYC.
+   Loaded before the game. cab.py connects it: the game calls CABX.*, and CABX calls CABLIB() / CABSET(). */
 (() => {
 const query = new URLSearchParams(location.search);
 const CAB = globalThis.CAB = !query.has('bike');
@@ -17,20 +16,8 @@ const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 const BENCH = globalThis.CABBENCH;                      // set when a program drives: bench.js
 const s = { ...DEFAULTS, ...read(KEY), ...BENCH?.settings };
 
-/* ---------- vehicles: [length, width, height, front axle, rear axle] in metres ---------- */
-const V = {
-  gt:       { label: 'Sports car', size: [4.36, 1.98, 1.15, 1.25, 1.55], eye: [0, .95, -.2], hood: [0, .98, -1.5], back: 6.1, up: 1.35 },
-  cab:      { label: 'Yellow cab', size: [5.017, 1.917, 1.5, 1.495, 1.236] },
-  sedan:    { label: 'Sedan', size: [4.803, 1.757, 1.45, 1.461, 1.426] },
-  suv:      { label: 'SUV', size: [4.86, 1.846, 1.8, 1.506, 1.366] },
-  coupe:    { label: 'Coupe', size: [4.612, 1.693, 1.37, 1.292, 1.326] },
-  pickup:   { label: 'Pickup', size: [5.76, 1.889, 1.9, 1.905, 1.641] },
-  ambulance:{ label: 'Ambulance', size: [6.8, 2.411, 2.75, 2.524, 1.422] },
-  fire:     { label: 'Fire truck', size: [8.9, 2.345, 3.2, 2.351, 2.035] },
-  bus:      { label: 'City bus', size: [12.1, 2.408, 3.1, 3.719, 3.627] },
-};      // weight, power and grip: physics.js
+const { VEHICLES: V, PAINTS } = globalThis.GARAGE;       // the cars, shared by all cities
 if (!V[s.vehicle]) s.vehicle = DEFAULTS.vehicle;
-const PAINTS = { yellow: [.86, .47, .012], red: [.55, .006, .008], blue: [.012, .07, .42], white: [.78, .78, .76], silver: [.36, .37, .39], black: [.012, .012, .014] };
 
 function spec() {
   const v = V[s.vehicle], [length, width, height, front, rear] = v.size, big = length > 6;
@@ -38,7 +25,7 @@ function spec() {
   const hood = v.hood ?? (big ? [0, height * .72, -length / 2 - .1] : [0, height * .8 + .05, -.95]);
   const at = s.camera === 'hood' ? hood : eye;
   const far = s.camera === 'far';
-  globalThis.CABPHYS.fit(s.vehicle, v.size);
+  globalThis.GARAGE.fit(s.vehicle);
   return {
     front, rear,
     body: { radius: width * .48, ends: length / 2 - width * .48 },
@@ -66,7 +53,7 @@ const unused = () => ['rooms', 'rider.body', 'rider.motion', ...(skyline() ? [] 
 const ZOOM = { close: .42, medium: .2, wide: .1 };      // minimap pixels per metre
 const CAMERAS = { chase: 'Behind', far: 'Far behind', driver: "Driver's seat", hood: 'Hood' };
 
-let ctx = null, lib = null, gt = null, wanted = null, needsReload = {};
+let ctx = null, garage = null, mine = null, needsReload = {};
 const booted = { ...s };
 
 const NONE = new Set();
@@ -74,7 +61,7 @@ const X = globalThis.CABX = {
   s, V,
   get px() { return CAB ? pick(ZOOM, s.zoom, 'medium') : ZOOM.close; },
   get view() { return s.camera === 'driver' || s.camera === 'hood' ? 'bars' : 'chase'; },
-  spec,
+  spec, get car() { return mine; },
   plain: CAB && !s.intro,                                 // go straight to the street, without waiting for the loading picture
   tier: () => query.get('q') ?? pick(TIER, booted.graphics, 'fast'),
   quality(q) {
@@ -126,12 +113,11 @@ const X = globalThis.CABX = {
     if (key === 'sound' && ctx) { ctx.bus.send('mute', !value); if (value) ctx.bus.send('gesture', undefined); }
     if (key === 'vehicle' || key === 'camera') { globalThis.CABSET?.(spec()); if (key === 'camera' && ctx) { ctx.rider.view = X.view; ctx.bus.send('view', X.view); } }
     if (key === 'vehicle') choose();
-    if (key === 'paint') tint();
     dress(); plots.fit(); draw();
   },
-  start(e, simple) {
+  start(e) {
     if (!CAB) return;
-    ctx = e; globalThis.CABPHYS.late = X.late; lib = globalThis.CABLIB(); X.simple = simple; X.ctx = e; X.lib = lib;
+    ctx = e; globalThis.CABPHYS.late = X.late; X.ctx = e;
     globalThis.CABSET(spec()); choose();
     e.bus.on('mute', m => { if (s.sound === m) { s.sound = !m; write(KEY, s); draw(); } });
     e.bus.on('view', v => { if (v !== X.view) X.set('camera', v === 'bars' ? 'driver' : 'chase'); });
@@ -140,15 +126,7 @@ const X = globalThis.CABX = {
   /* called every frame with the car's place */
   frame(Q, on) {
     if (on) plots.draw();
-    const detailed = s.vehicle === 'gt' && gt;
-    if (gt) gt.root.visible = !!(detailed && on);
-    X.boxy?.(on && s.vehicle !== 'gt');
-    if (!detailed || !on) return;
-    const { root, wheels, uniforms } = gt;
-    root.position.copy(Q.at); root.quaternion.copy(Q.turn);
-    for (const w of wheels) { w.mesh.rotation.set(-((w.front ? Q.wheelFront : Q.wheelRear) * X.rolls / w.radius) % (Math.PI * 2), w.front ? -Q.steer : 0, 0); }
-    uniforms.brake.value = ctx.rider.braking > .1 ? 1 : 0;
-    uniforms.night.value = ctx.sky.night ?? 0;
+    mine?.set({ at: Q.at, turn: Q.turn, steer: Q.steer, rolled: Q.wheelFront * X.rolls, brake: +(ctx.rider.braking > .1), night: ctx.sky.night ?? 0, paint: X.colour(), seen: on });
   },
 };
 
@@ -171,121 +149,18 @@ X.title = () => {
 };
 X.progress = part => { if (line) line.style.transform = `scaleX(${Math.min(1, part)})`; };
 
-function choose() {
-  if (!ctx) return;
-  if (s.vehicle === 'gt') { if (!gt && !wanted) wanted = load().catch(e => { console.error('the detailed car did not load', e); X.set('vehicle', 'cab'); }); }
-  else X.simple(s.vehicle);
-}
-
-/* ---------- the detailed car ---------- */
-function tint() { gt?.uniforms.paint.value.setRGB(...pick(PAINTS, s.paint, 'yellow')); }
-/* the file of the detailed car, and how to join its parts: colour, finish and light are stored per corner */
-X.concept = async () => {
-  const reply = await fetch('cab/concept.bin');
-  if (!reply.ok) throw Error('concept.bin: ' + reply.status);
-  const raw = await reply.arrayBuffer(), size = new DataView(raw).getUint32(0, true);
-  const head = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 4, size))), base = 4 + size;
-  return { head, pack(chunks) {
-    const n = chunks.reduce((a, c) => a + c.verts, 0), corners = chunks.reduce((a, c) => a + c.corners, 0);
-    const at = new Float32Array(n * 3), up = new Float32Array(n * 3), tone = new Uint8Array(n * 4), finish = new Uint8Array(n * 4), index = new Uint32Array(corners);
-    let v = 0, i = 0;
-    for (const c of chunks) {
-      const m = head.mats[c.mat], p = base + c.at;
-      at.set(new Float32Array(raw, p, c.verts * 3), v * 3);
-      const nr = new Int8Array(raw, p + c.verts * 12, c.verts * 4), ao = new Uint8Array(raw, p + c.verts * 16, c.verts * 4), ix = new Uint32Array(raw, p + c.verts * 20, c.corners);
-      const kind = m.paint ? 1 : m.brake ? 2 : c.mat === 'Headlight' ? 3 : c.mat === 'Dashboard' ? 4 : 0;
-      for (let k = 0; k < c.verts; k++) {
-        const o = (v + k) * 3, q = (v + k) * 4;
-        for (let j = 0; j < 3; j++) { up[o + j] = nr[k * 4 + j] / 127; tone[q + j] = Math.sqrt(m.c[j]) * 255; }
-        tone[q + 3] = ao[k * 4]; finish[q] = m.r * 255; finish[q + 1] = m.m * 255; finish[q + 2] = kind * 40; finish[q + 3] = 255;
-      }
-      for (let k = 0; k < c.corners; k++) index[i + k] = ix[k] + v;
-      v += c.verts; i += c.corners;
-    }
-    return { at, up, tone, finish, index };
-  } };
-};
+/* our car, as the shared garage draws it */
 X.colour = () => pick(PAINTS, s.paint, 'yellow');
-async function load() {
-  const { head, pack } = await X.concept();
-  const { Group, Mesh, Geometry, Attribute, Physical, Color, uniform, attribute, vec3, float } = lib;
-  const uniforms = { paint: uniform(new Color(1, 1, 1)), brake: uniform(0), night: uniform(0) };
-  /* all solid parts of a body or wheel become one mesh */
-  function build(chunks) {
-    const { at, up, tone, finish, index } = pack(chunks);
-    const g = new Geometry();
-    g.setAttribute('position', new Attribute(at, 3)); g.setAttribute('normal', new Attribute(up, 3));
-    g.setAttribute('tone', new Attribute(tone, 4, true)); g.setAttribute('finish', new Attribute(finish, 4, true));
-    g.setIndex(new Attribute(index, 1)); g.computeBoundingSphere();
-    return g;
-  }
-  const solid = new Physical(); solid.name = 'mine.solid';
-  const tone = attribute('tone', 'vec4'), finish = attribute('finish', 'vec4');
-  const is = k => float(1).sub(finish.z.mul(255 / 40).sub(k).abs().mul(2).clamp(0, 1));
-  const paint = is(1), shade = tone.w;
-  const own = tone.xyz.mul(tone.xyz);
-  solid.colorNode = own.mul(float(1).sub(paint)).add(uniforms.paint.mul(paint)).mul(shade.mul(.45).add(.55));
-  solid.roughnessNode = finish.x; solid.metalnessNode = finish.y; solid.aoNode = shade;
-  solid.clearcoatNode = paint; solid.clearcoatRoughnessNode = float(.04);
-  solid.emissiveNode = vec3(1, .03, .015).mul(is(2)).mul(uniforms.brake.mul(5).add(uniforms.night.mul(.7)).add(.08))
-    .add(vec3(1, .97, .9).mul(is(3)).mul(uniforms.night.mul(6).add(1.2)))
-    .add(vec3(.05, .3, .45).mul(is(4)).mul(.012));
-  const glass = new Physical(); glass.name = 'mine.glass';
-  glass.color.setRGB(.012, .015, .017); glass.roughness = .04; glass.metalness = 0; glass.transparent = true; glass.opacity = .34; glass.depthWrite = false;
-
-  const root = new Group(); root.name = 'mine';
-  const add = (g, material, casts) => {
-    const mesh = new Mesh(g, material); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.castShadow = casts;
-    mesh.layers.disableAll(); mesh.layers.enable(0); if (casts) { mesh.layers.enable(1); mesh.layers.enable(2); }
-    root.add(mesh); return mesh;
-  };
-  const of = (node, clear) => head.chunks.filter(c => c.node === node && (c.mat === 'Glass') === clear);
-  add(build(of('body', false)), solid, true);
-  const pane = add(build(of('body', true)), glass, false); pane.renderOrder = 4;
-  const wheels = Object.entries(head.hubs).map(([k, hub]) => {
-    const mesh = add(build(of(k, false)), solid, true);
-    mesh.position.set(...hub.at); mesh.rotation.order = 'YXZ';
-    return { mesh, front: k[0] === 'F', radius: hub.radius };
-  });
-  gt = { root, wheels, uniforms }; tint(); root.visible = false;
-  ctx.scene.add(root);
+async function choose() {
+  const name = s.vehicle, scene = ctx.scene;
+  try {
+    const layers = (mesh, casts) => { mesh.layers.disableAll(); mesh.layers.enable(0); if (casts) { mesh.layers.enable(1); mesh.layers.enable(2); } };
+    garage ??= globalThis.GARAGE.open({ ...globalThis.CABLIB(), scene, layers }, [name]);
+    await (await garage).learn(name); if (s.vehicle !== name) return;
+    if (mine) scene.remove(mine.root); mine = (await garage).car(name); mine.root.visible = false;
+  } catch (e) { console.error('the car did not load', e); }
 }
-
-/* ---------- the models for the vehicle picker: the game's own cars with their skins, and the detailed car ---------- */
-async function gameCars({ gl, mesh, models, linear, sheet }, names) {
-  const { ctx, lib } = X;
-  const [cars, file] = await Promise.all([lib.cars(ctx), ctx.files.bytes('cars/skins.avif')]);
-  const raw = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
-  const all = await createImageBitmap(new Blob([file], { type: 'image/avif' }), raw), side = all.width, high = all.height / 21;
-  const used = [...new Set(names.flatMap(n => { const k = cars.get(n)[0].getAttribute('kind').array, s = new Set(); for (let i = 0; i < k.length; i += 4) s.add(k[i]); return [...s]; }))];
-  const w = Math.min(512, side), h = Math.min(512, high);
-  sheet(w, h, used.length);
-  for (const [i, layer] of used.entries()) {
-    const one = await createImageBitmap(all, 0, layer * high, side, high, { ...raw, resizeWidth: w, resizeHeight: h, resizeQuality: 'high' });
-    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, w, h, 1, gl.RGBA, gl.UNSIGNED_BYTE, one); one.close();
-  }
-  all.close(); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-  for (const n of names) {
-    const g = cars.get(n)[0], of = k => g.getAttribute(k).array, kind = of('kind').slice(), look = lib.look(n);
-    for (let i = 0; i < kind.length; i += 4) kind[i] = used.indexOf(kind[i]);
-    models[n] = { kind: 0, paint: () => [look >> 16 & 255, look >> 8 & 255, look & 255].map(linear), parts: [mesh(g.getIndex().array, [of('position'), 3], [of('normal'), 4], [of('uv'), 2], [kind, 4])] };
-  }
-}
-async function detailedCar({ mesh, models }) {
-  const { head, pack } = await X.concept(), parts = [];
-  const add = (node, clear, move) => {
-    const g = pack(head.chunks.filter(c => c.node === node && (c.mat === 'Glass') === clear)), up = new Int8Array(g.up.length / 3 * 4);
-    for (let i = 0; i < g.up.length / 3; i++) for (let j = 0; j < 3; j++) up[i * 4 + j] = Math.round(g.up[i * 3 + j] * 127);
-    parts.push({ ...mesh(g.index, [g.at, 3], [up, 4], [g.tone, 4], [g.finish, 4]), move, clear });
-  };
-  add('body', false, [0, 0, 0]); for (const [k, hub] of Object.entries(head.hubs)) add(k, false, hub.at); add('body', true, [0, 0, 0]);
-  models.gt = { kind: 1, paint: () => X.colour(), parts };
-}
-
-X.picker = globalThis.PICKER(async (tools, names) => {
-  const failed = e => console.error('a vehicle model did not load', e);
-  detailedCar(tools).catch(failed); gameCars(tools, names.filter(n => n !== 'gt')).catch(failed);
-});
+X.picker = globalThis.PICKER(globalThis.GARAGE.picker(X.colour));
 
 /* ---------- plots under the minimap ---------- */
 const plots = globalThis.PLOTS({ shown: () => s.plots, room: () => (s.minimap ? 250 : 26) + (s.text ? 60 : 0) });
@@ -327,7 +202,7 @@ X.menu = (box, theirs, keys) => {
     b.onclick = () => X.set('paint', k); colours.append(b);
     redraw.push(() => b.setAttribute('aria-pressed', String(s.paint === k)));
   }
-  const paint = make('div', 'row', make('span', '', 'Paint'), colours); redraw.push(() => { paint.hidden = s.vehicle !== 'gt'; });
+  const paint = make('div', 'row', make('span', '', 'Paint'), colours); redraw.push(() => { paint.hidden = !V[s.vehicle].paint; });
   const again = make('button', 'go', 'Reload to apply'); again.type = 'button';
   again.onclick = () => { remember(); location.reload(); };
   redraw.push(() => { again.hidden = !Object.values(needsReload).some(Boolean); });

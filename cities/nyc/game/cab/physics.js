@@ -533,7 +533,7 @@ const P = globalThis.CABPHYS = {
   CARS, me, trace, bodies, loose, tiles, fit, drive, step, runner, people, frame,
   /* for tests */ tyres, resistance, apply, move, collide, overlap, steering, inertia, surface, as,
   start(c, bikes, vector) { ctx = c; posts = bikes; probe = vector; },
-  MOST_STEER, steering_angle: () => pedals.steer, side: () => sideNow,
+  MOST_STEER, WHEEL, steering_angle: () => pedals.steer, side: () => sideNow,
   velocity: v => v.set(me.vx, v.y, me.vz),
   /* the street arrives, piece by piece: its walls, its drawings, its list of parked cars */
   walls(key, list, put) { const t = tileOf(key); t.solid = list; t.wall = put; put(sift(list, 7, middle)); },

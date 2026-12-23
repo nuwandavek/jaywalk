@@ -67,7 +67,7 @@ Between the cities:
 | | |
 |---|---|
 | Shared by both | physics, scenes, actors, agents, cameras, depth, score, log, results page |
-| Also shared | the driving plots and the vehicle picker of the playable game |
+| Also shared | the 21 cars you can drive (`shared/garage.js`, models in `shared/cars/`), the driving plots, the vehicle picker |
 | Shared code, used by San Francisco only so far | the logic of traffic lights, cars and people (`shared/brain.js`); keys, cameras, minimap and settings (`shared/play.js`) |
 | Each city's own | map, buildings, how things are drawn, scene files; New York still has its own traffic and lights |
 
@@ -83,12 +83,13 @@ uv run python tests/physics.py
 
 | | |
 |---|---|
-| `shared/` | the same for every city: `physics.js`, `car.js` (our car), `brain.js` (lights, traffic, people), `bench.js` (lets a program drive), `play.js` (lets you drive), `plots.js`, `picker.js` |
+| `shared/` | the same for every city: `physics.js`, `car.js` (our car), `brain.js` (lights, traffic, people), `bench.js` (lets a program drive), `play.js` (lets you drive), `plots.js`, `picker.js`, `garage.js` (all cars you can drive) |
+| `shared/cars/` | the car models, [who made them](shared/cars/CREDITS.md), and the scripts that made the files |
 | `cities/<city>/city.js` | connects a city's game to the shared part |
 | `cities/<city>/original/` | the downloaded game, untouched |
 | `cities/<city>/build.py` | puts everything together into `game/`; run `python3 cities/sf/build.py` after a change in `shared/` or the city |
 | `cities/<city>/scenes/` | the scenes |
-| `cities/nyc/addon/` | the playable car game: vehicles, cameras, settings, plots |
+| `cities/nyc/addon/` | the playable car game: cameras, settings |
 | `jaywalk/` | the Python side: engine, world, scenes, agents, score, runner, live view, results page |
 | `results/` | your runs (not in git) |
 

@@ -68,7 +68,7 @@ edits = [
     ('t?(Q.waits=QX=!1,eZ=!0,tX(n)):nX(n)', 't&&!CAB?(Q.waits=QX=!1,eZ=!0,tX(n)):nX(n)'),
     ('function Rle(){', 'function Rle(){if(CAB){KX=qX=null;return}'),
     # draw the cab, not the bike and rider
-    ('gw[t]=Array.from({length:i},(e,t)=>i-1-t)}},', 'gw[t]=Array.from({length:i},(e,t)=>i-1-t)}if(CAB){let t=null,n=new we,i=new z(1,1,1),a=0;CABX.boxy=e=>{if(!t)return;t.count=+!!e;if(e)t.set(0,n.compose(Q.at,Q.turn,i),a,Q.wheelFront*Ex%1e3,Gte(CX.rider.braking>.1,0,!1,Q.steer,.12));t.commit()};CABX.rolls=Ex;CABX.start(e,n=>{a=Xte(n,.5);t=e.props.moving(`moving.mine`,lw(n,r.get(n),o),1)});CABPHYS.picture={take(e){let t=$r.findIndex(t=>t.name===e),n=uw[t],r=gw[t]?.pop();if(r===void 0)return null;if(n.count<=r){for(let e=n.count;e<r;e++)n.set(e,Sw);n.count=r+1}return n.jump(r),{t,n,r}},give({t:e,n:t,r:n}){t.set(n,Sw),gw[e].push(n)},put({n:e,r:t},r,a,o,s,c,l){e.set(t,n.compose(vw.set(r,a,o),yw.setFromEuler(bw.set(s,-c,0)),i),l,0,Gte(!1,0,!1,0,.3))}}}},'),
+    ('gw[t]=Array.from({length:i},(e,t)=>i-1-t)}},', 'gw[t]=Array.from({length:i},(e,t)=>i-1-t)}if(CAB){let i=new z(1,1,1);CABX.rolls=Ex;CABX.start(e);CABPHYS.picture={take(e){let t=$r.findIndex(t=>t.name===e),n=uw[t],r=gw[t]?.pop();if(r===void 0)return null;if(n.count<=r){for(let e=n.count;e<r;e++)n.set(e,Sw);n.count=r+1}return n.jump(r),{t,n,r}},give({t:e,n:t,r:n}){t.set(n,Sw),gw[e].push(n)},put({n:e,r:t},r,a,o,s,c,l){e.set(t,n.compose(vw.set(r,a,o),yw.setFromEuler(bw.set(s,-c,0)),i),l,0,Gte(!1,0,!1,0,.3))}}}},'),
     ('n=Q.leftOn;for(let e of AS)RS[e].count=+!!t;', 'n=Q.leftOn;if(CAB){CABX.frame(Q,t);t=!1}for(let e of AS)RS[e].count=+!!t;'),
     ('a=this.shown??(', 'a=CAB?`none`:this.shown??('),
     ('`here soft`,p.box,f.line)', '`here soft`,p.box,...(CAB?[CABX.plots()]:[]),f.line)'),
@@ -140,7 +140,7 @@ edits = [
     ('c.lineWidth=Math.max(n,e.width*.85)', 'c.lineWidth=Math.max(n*Math.max(1,.3/Q5),e.width*.85)'),
     ('c.arc(n.x,n.z,r,0,7)', 'c.arc(n.x,n.z,r*Math.max(1,.17/Q5),0,7)'),
     # hand the add-on what it needs from the game
-    ('function Rle(){', 'globalThis.CABLIB=()=>({Group:m,Mesh:Ee,Geometry:te,Attribute:B,Physical:ss,Color:pe,uniform:X,attribute:Xo,vec3:J,float:H,cars:e=>e.files.bytes(nw).then(LC),look:e=>Xte(e,.5)}),'
+    ('function Rle(){', 'globalThis.CABLIB=()=>({Group:m,Mesh:Ee,Geometry:te,Attribute:B,Physical:ss,Color:pe,uniform:X,attribute:Xo,vec3:J,float:H,cars:e=>e.files.bytes(nw).then(LC),far:e=>e.files.bytes(rw).then(LC),Texture:_e,sample:W,uv:Ko,look:e=>Xte(e,.5)}),'
      'globalThis.CABSET=e=>{CABX.up=e.up,cW=e.back,XJ=e.rear,ZJ=e.front,QJ=XJ+ZJ,LJ&&Object.assign(LJ,e.body),OW&&Object.assign(OW,e.eye),[DX.halfLength,DX.halfWidth,DX.height]=e.half};function Rle(){'),
     # render distance, memory and start-up
     ('C=Qy(r.tier??(', 'C=CABX.quality(Qy((CAB&&r.tier!==`phone`?CABX.tier():r.tier)??('),
@@ -189,10 +189,11 @@ HUD = """
 <script src="cab/city.js"></script>
 <script src="cab/plots.js"></script>
 <script src="cab/picker.js"></script>
+<script src="cab/garage.js"></script>
 <script src="cab/cab.js"></script>
 </head>"""
 (SITE / 'cab').mkdir(exist_ok=True)
-for file in (*(SHARED / n for n in ('physics.js', 'bench.js', 'plots.js', 'picker.js')), HERE / 'city.js', *(HERE / 'addon' / n for n in ('cab.js', 'cab.css', 'concept.bin'))):
+for file in (*(SHARED / n for n in ('physics.js', 'bench.js', 'plots.js', 'picker.js', 'garage.js')), HERE / 'city.js', *(HERE / 'addon' / n for n in ('cab.js', 'cab.css')), *(SHARED / 'cars' / n for n in ('cars.bin', 'sheet_a.webp', 'sheet_b.webp', 'sports.bin'))):
     shutil.copy2(file, SITE / 'cab' / file.name)
 html = page.read_text()
 i = html.index('</head>')

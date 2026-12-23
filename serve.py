@@ -61,6 +61,7 @@ class Handler(SimpleHTTPRequestHandler):
         pass
 
 
+ThreadingHTTPServer.request_queue_size = 128      # many pages may open at once
 threads = []
 for address in args or ['127.0.0.1', '100.95.68.120']:
     server = ThreadingHTTPServer((address, PORT), partial(Handler, directory=str(SITE)))

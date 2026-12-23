@@ -495,6 +495,7 @@ async function answer(message) {
   addEventListener('error', e => socket.readyState === 1 && socket.send(JSON.stringify({ trouble: e.message })));
   await new Promise(r => { socket.onopen = r; });
   try {
+    for (let i = 0; !B.city; i++) { if (i > 3000) throw Error('city.js did not load'); await B.wait(10); }      // its script comes after this one
     ({ ctx, P } = await B.city.open()); car = P.car;
     const before = car.bumped; car.bumped = (speed, what) => { hit(speed, what); before?.call(car, speed, what); };
     socket.send(JSON.stringify({ ready: true }));

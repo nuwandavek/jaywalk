@@ -44,3 +44,6 @@
 @media (max-width: 1280px) { .cab-page { grid-template-columns: 1fr 1fr; } .cab-page > div:first-child { grid-row: 1 / span 2; } .cab-page > div:last-child { margin-top: 26px; } }
 @media (max-width: 960px) { .drive .pause.open { display: block; } .drive nav { width: 100%; padding: 26px 26px 0; } .cab-page { grid-template-columns: 1fr; padding: 16px 26px 40px; } .cab-page > div:first-child { grid-row: auto; } .cab-page > div + div { margin-top: 26px; } }
 @media (prefers-reduced-motion: reduce) { .cover, .cover b, .drive .tell { transition: none; } }
+.cab-paint { display: flex; gap: 10px; }
+.cab-paint button { width: 26px; height: 26px; border-radius: 50%; box-shadow: 0 0 0 1px #ffffff59; }
+.cab-paint button[aria-pressed=true] { box-shadow: 0 0 0 2px #14181b, 0 0 0 4px #f5f3ee; }

@@ -1,5 +1,5 @@
 """Blender: turn Khronos' CarConcept.glb into the small file the game loads.
-blender -b -P convert.py -- CarConcept.glb out.bin preview.png"""
+blender -b -P sports.py -- CarConcept.glb out.bin preview.png"""
 import bpy, json, math, struct, sys
 import numpy as np
 from mathutils import Matrix, Vector

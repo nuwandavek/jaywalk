@@ -78,8 +78,6 @@ const world = {
 
 /* ---------- cars, drawn by the game. How many of a hundred are of each kind: ---------- */
 const OFTEN = { hatch: 5, hybrid: 8, electric: 8, cuv: 9, suv: 8, wagon: 3, pickup: 5, minivan: 3, van: 3, truck: 2, taxi: 3, sedan: 10, fit: 4, robotaxi: 4, bus: 1, coach: 0 };
-/* mass, grip and power of our car: the nearest one in shared/physics.js */
-const DRIVES = { hatch: 'sedan', hybrid: 'sedan', electric: 'coupe', cuv: 'suv', suv: 'suv', wagon: 'sedan', pickup: 'pickup', minivan: 'suv', van: 'ambulance', truck: 'ambulance', cab: 'cab', sedan: 'sedan', fit: 'sedan', bus: 'bus', robotaxi: 'suv', coach: 'bus' };
 let models = [];
 const q = new Float32Array(4);
 /* which way is up and ahead: from the heights of the axles and of the two sides */
@@ -93,6 +91,15 @@ function turned(yaw, pitch, roll) {
   return q;
 }
 const LEFT = 128, RIGHT = 256, HAZARD = 64, BRAKE = 1;
+let garage = null, mine = null, chosen = '', lit = 0;                  // our own car comes from the shared garage; lit: the car whose headlight beams it borrows
+async function choose(name) {
+  chosen = name; GARAGE.fit(name); if (car.at.x || car.at.z) car.height(0);
+  const { THREE } = globalThis.scoot, { TSL } = THREE;
+  garage ??= GARAGE.open({ Group: THREE.Group, Mesh: THREE.Mesh, Geometry: THREE.BufferGeometry, Attribute: THREE.BufferAttribute, Physical: THREE.MeshPhysicalNodeMaterial, Color: THREE.Color, Texture: THREE.Texture,
+    uniform: TSL.uniform, attribute: TSL.attribute, vec3: TSL.vec3, float: TSL.float, sample: TSL.texture, scene: ctx.scene }, [name]);
+  await (await garage).learn(name); if (chosen !== name) return;
+  if (mine) ctx.scene.remove(mine.root); mine = (await garage).car(name); lit = models.findIndex(m => m.name === (P.me.hl > 5 ? 'bus' : P.me.tall > 1.7 ? 'suv' : 'sedan'));
+}
 let outside = false;                                                   // does this camera see our own car?
 function draw_cars(night, lamps) {
   const { fleet } = cars, blink = brain.clock.time % .8 < .4;
@@ -101,9 +108,10 @@ function draw_cars(night, lamps) {
     fleet.add(models[r.model].index, r.x, r.y, r.z, turned(r.yaw, (r.fy - r.by) / (r.front - r.rear), 0), 0, r.look, r.steer, r.rolled / .34, lamps | flash | (r.braking ? BRAKE : 0), 1, false, 0);
     if (lamps) fleet.beam(models[r.model].index, r.x, r.y, r.z, q, night, r.braking);
   }
-  const own = models[B.own];
-  if (outside) fleet.add(own.index, car.at.x, car.at.y, car.at.z, turned(car.yaw, Math.tan(car.pitch), Math.tan(-car.roll)), 0, .62, P.steering_angle(), car.turned.front, lamps | (car.braking > .05 ? BRAKE : 0), 1, false, 0);
-  if (lamps) fleet.beam(own.index, car.at.x, car.at.y, car.at.z, turned(car.yaw, Math.tan(car.pitch), 0), night * .3, car.braking > .05);
+  const [x, y, z, w] = turned(car.yaw, Math.tan(car.pitch), Math.tan(-car.roll));      // the garage's cars look the other way: half a turn
+  mine?.set({ at: car.at, turn: { x: -z, y: w, z: x, w: -y }, steer: P.steering_angle(), rolled: car.turned.front * P.WHEEL, brake: +(car.braking > .05), night, paint: B.paint, seen: outside });
+  if (outside) { const { blob, o } = fleet, i = blob.next(); blob.data.set([car.at.x - o.x, car.at.y, car.at.z - o.z, 1, x, y, z, w, P.me.hw + .22, P.me.hl + .2], i); }      // the dark patch under it
+  if (lamps) fleet.beam(lit, car.at.x, car.at.y, car.at.z, turned(car.yaw, Math.tan(car.pitch), 0), night * .3, car.braking > .05);
 }
 /* parked cars stand in the tiles, ten numbers each: place in the tile, turn (4), look, -, kind */
 function parked(x, z, far) {
@@ -157,11 +165,10 @@ async function open() {
   models = sizes.map((k, index) => { const name = k.id === 'robo' ? 'robotaxi' : k.id; return { name: name === 'taxi' ? 'cab' : name, index, kind: name === 'bus' || name === 'coach' ? 'bus' : name === 'truck' ? 'truck' : name === 'van' ? 'van' : name === 'taxi' ? 'taxi' : 'car', length: k.len, width: k.wide, height: k.high, front: k.front, rear: k.rear, often: OFTEN[name] }; });
   names = Object.keys(people.herd.figures)
     .filter(n => !n.includes('+')).filter(n => { const c = people.herd.figures[n].rig?.clips; return c?.walk && c.idle; });
-  for (const m of models) if (B.city.vehicles[m.name]) B.city.vehicles[m.name].size = [m.length, m.width, m.height];
   if (B.live) history.replaceState(null, '', address); else hold();
   brain = BRAIN({ streets: (B.timetable(city.graph), map), lights: B.lights, clock, footing, seed: B.seed, cars: B.amount.cars, people: B.amount.people, models });
-  car = P.car = CAR(footing); B.own = models.findIndex(m => m.name === B.vehicle); if (B.own < 0) throw Error(`no vehicle "${B.vehicle}" in this city; there are: ${models.map(m => m.name).join(', ')}`);
-  B.city.choose(B.vehicle);
+  car = P.car = CAR(footing);
+  await B.city.choose(B.vehicle);
   const rider = { at: car.at, get yaw() { return car.yaw; }, get pitch() { return car.pitch; } }, bench = { camera: city.camera, renderer: city.renderer, rider, world, movers: brain.movers };
   P.start(bench, () => {}, { x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; } });
   car.place(B.start.x, B.start.z, B.start.yaw); brain.start(car); B.traffic = brain.traffic; bench.canvas = city.canvas;
@@ -175,7 +182,6 @@ async function open() {
   return { ctx: bench, P };
 }
 /* ---------- for the playable game ---------- */
-const NAMES = { sedan: 'Old sedan', hybrid: 'Hybrid', electric: 'Electric', hatch: 'Hatchback', wagon: 'Station wagon', cuv: 'Compact SUV', suv: 'Large SUV', pickup: 'Pickup', minivan: 'Minivan', cab: 'Taxi', robotaxi: 'Robotaxi', van: 'Van', truck: 'Box truck', bus: 'City bus', coach: 'Coach' };
 const PLACES = {
   'Lombard Street': B.home,
   'Painted Ladies': { x: 420.0, z: -606.2, yaw: 2.981 },
@@ -190,23 +196,9 @@ const PLACES = {
   'Chinatown': { x: 2803.5, z: -2406.1, yaw: -0.160 },
   'Twin Peaks': { x: -873.3, z: 2276.5, yaw: 1.892 },
 };
-/* the shared picker draws the game's own models: the near ones, turned to look along -z, with the sheet's paint mask as the picker wants it */
-async function picker_models({ mesh, models: out, linear, sheet, gl }, wanted) {
-  const image = await createImageBitmap(await (await fetch('cars/atlas.webp')).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), w = Math.min(2048, image.width), h = Math.round(image.height * w / image.width);
-  const pen = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true }); pen.drawImage(image, 0, 0, w, h); const pixels = pen.getImageData(0, 0, w, h), d = pixels.data;
-  for (let i = 3; i < d.length; i += 4) d[i] = 255 - Math.max(0, d[i] - 128);
-  sheet(w, h, 1); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, 0, w, h, 1, gl.RGBA, gl.UNSIGNED_BYTE, d); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-  for (const name of wanted) {
-    const m = models.find(m => m.name === name), body = cars.fleet.bodies[m.index], g = body.sets[0].g, of = k => g.attributes[k].array, turned = (a, n) => { const b = a.slice(); for (let i = 0; i < b.length; i += n) { b[i] = -b[i]; b[i + 2] = -b[i + 2]; } return b; };
-    const mat = of('mat'), fin = new Uint8Array(mat.length); for (let i = 0; i < mat.length; i += 4) { const k = mat[i] & 15; fin[i + 1] = k === 2 || k === 12 ? 1 : k === 3 || k === 4 ? 2 : 0; fin[i + 2] = mat[i + 3]; }
-    const columns = [[turned(of('position'), 3), 3], [turned(of('normal'), 4), 4], [Float32Array.from(of('uv'), v => v / 65535), 2], [fin, 4]], { start: from, count } = body.pane.g.drawRange, all = g.index.array;
-    out[name] = { kind: 0, paint: () => [200, 202, 204].map(linear), parts: [mesh(new Uint32Array(all.subarray(0, g.drawRange.count)), ...columns), { ...mesh(new Uint32Array(all.subarray(from, from + count)), ...columns), clear: true }] };
-  }
-}
 B.city = {
-  title: 'San Francisco', places: PLACES, vehicles: Object.fromEntries(Object.entries(NAMES).map(([k, label]) => [k, { label, size: [4.8, 1.9, 1.5] }])),
-  models: picker_models,
-  choose(name) { B.own = models.findIndex(m => m.name === name); const m = models[B.own]; P.fit(DRIVES[m.name], [m.length, m.width, m.height, m.front, -m.rear]); if (car.at.x || car.at.z) car.height(0); },
+  title: 'San Francisco', places: PLACES,
+  choose,
   there: (x, z, r) => city.world.settled(x, z, r),
   road(x, z, yaw) { const e = ctx.graph.street(x, z); if (!e) return null; const s = e.edge, i = map.edges[s.i ?? ctx.graph.edges.indexOf(s)], own = i.strips.filter(k => k.kind === 4), dx = e.dx, dz = e.dz; let on = own.filter(k => k.dir === (Math.sin(yaw) * dx - Math.cos(yaw) * dz >= 0 ? 1 : -1)); if (!on.length) on = own; if (!on.length) return null; const k = on[0]; return { x: e.x - dz * k.at, z: e.z + dx * k.at, yaw: Math.atan2(dx * k.dir, -dz * k.dir) }; },
   open, parked, step: async dt => step(dt),

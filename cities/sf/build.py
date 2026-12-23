@@ -8,8 +8,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SHARED, SITE, KEEP = HERE.parent.parent / 'shared', HERE / 'game', HERE / 'original'
-SCRIPTS = *(SHARED / f'{n}.js' for n in ('physics', 'car', 'brain', 'bench', 'plots', 'picker', 'play')), HERE / 'city.js'
-FILES = *(SHARED / n for n in ('play.css', 'figtree-500.woff2', 'figtree-700.woff2')), HERE / 'map.json'
+SCRIPTS = *(SHARED / f'{n}.js' for n in ('physics', 'car', 'brain', 'bench', 'plots', 'picker', 'garage', 'play')), HERE / 'city.js'
+FILES = *(SHARED / n for n in ('play.css', 'figtree-500.woff2', 'figtree-700.woff2')), HERE / 'map.json', *(SHARED / 'cars' / n for n in ('cars.bin', 'sheet_a.webp', 'sheet_b.webp', 'sports.bin'))
 LIGHTS = """/* The colours of the traffic lights: from shared/brain.js when that runs the city, otherwise the game's own. */
 import * as own from './signals-own.js';
 export const { AMBER, GREEN, HOLD, RED, YELLOW, phase } = own;

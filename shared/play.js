@@ -1,7 +1,7 @@
 /* The playable game, for any city: keys, cameras, minimap, plots, sound and the settings screen.
    Active when a person opens the page; a program (?bench=...) uses bench.js instead. Loaded before the city's city.js, which is the same for both:
      globalThis.CABPLAY has what city.js reads: live, start { x, z, yaw }, vehicle, graphics, amount { cars, people }, seed, outside
-     B.city = { title, home, places, vehicles, open(), choose(name), models(tools, names), hour(h), there(x, z, r), road(x, z) }  given by city.js
+     B.city = { title, home, places, open(), choose(name), hour(h), there(x, z, r), road(x, z) }  given by city.js
    Settings are kept in the browser, for each city on its own. */
 (() => {
 'use strict';
@@ -10,7 +10,7 @@ const P = globalThis.CABPHYS, wait = ms => new Promise(r => setTimeout(r, ms));
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, turn = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 
 /* ---------- settings ---------- */
-const DEFAULTS = { vehicle: 'sedan', camera: 'chase', graphics: 'balanced', traffic: 'normal', hour: 14, sound: true, text: true, speed: true, minimap: true, plots: true, zoom: 'medium' };
+const DEFAULTS = { vehicle: 'gt', paint: 'yellow', camera: 'chase', graphics: 'balanced', traffic: 'normal', hour: 14, sound: true, text: true, speed: true, minimap: true, plots: true, zoom: 'medium' };
 const TRAFFIC = { light: { cars: 14, people: 30 }, normal: { cars: 34, people: 70 }, busy: { cars: 60, people: 130 } };
 const ZOOM = { close: .42, medium: .2, wide: .1 };                      // minimap pixels per metre
 const CAMERAS = { chase: 'Behind', far: 'Far behind', driver: "Driver's seat", hood: 'Hood' };
@@ -18,11 +18,11 @@ const KEYS = [[['W', '↑'], 'Gas'], [['S', '↓'], 'Brake, then reverse'], [['A
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private window */ } };
 const s = { ...DEFAULTS, ...read('drive.settings') }, booted = { ...s }, was = read('drive.where');
-for (const [k, all] of Object.entries({ camera: CAMERAS, traffic: TRAFFIC, zoom: ZOOM })) if (!all[s[k]]) s[k] = DEFAULTS[k];
+for (const [k, all] of Object.entries({ camera: CAMERAS, traffic: TRAFFIC, zoom: ZOOM, paint: GARAGE.PAINTS })) if (!all[s[k]]) s[k] = DEFAULTS[k];
 
 let city = null, car, ctx, open = false, ready = false, ui = {}, redraw = [];
 const B = globalThis.CABPLAY = { live: true, seed: Date.now() % 1e6 | 0, vehicle: s.vehicle, graphics: { fast: 'low', balanced: 'medium', best: 'high' }[s.graphics] ?? 'medium', amount: TRAFFIC[s.traffic], outside: true, wait, hour: s.hour,
-  get start() { return B.at ??= was && [was.x, was.z, was.yaw].every(Number.isFinite) ? was : B.home; }, get paused() { return open || !ready; } };
+  get start() { return B.at ??= was && [was.x, was.z, was.yaw].every(Number.isFinite) ? was : B.home; }, get paused() { return open || !ready; }, get paint() { return GARAGE.PAINTS[s.paint]; } };
 
 /* ---------- keys: what the driver wants, for physics.js ---------- */
 const down = new Set(), hand = { go: 0, brake: 0, steer: 0, stand: false };
@@ -151,7 +151,7 @@ function tell(words) { ui.tell.textContent = words; ui.tell.classList.add('on');
 function dress() { const c = ui.root.classList; for (const k of ['text', 'speed', 'minimap', 'plots']) c.toggle('no-' + k, !s[k]); plots.fit(); }
 function set(key, value) {
   s[key] = value; write('drive.settings', s);
-  if (key === 'vehicle') { city.choose(value); view.fresh = true; } if (key === 'camera') view.fresh = true; if (key === 'hour') city.hour(value); if (key === 'sound') sound();
+  if (key === 'vehicle') { city.choose(value).catch(e => console.error('the car did not load', e)); view.fresh = true; } if (key === 'camera') view.fresh = true; if (key === 'hour') city.hour(value); if (key === 'sound') sound();
   dress(); draw();
 }
 function remember() { const { at, yaw } = car, { street, place } = ctx.world.whereabouts(at.x, at.z); write('drive.where', { x: at.x, z: at.z, yaw, street, place }); }
@@ -172,13 +172,15 @@ function fill() {
   const time = make('input'), says = make('output'); Object.assign(time, { type: 'range', min: 5, max: 23, step: .25, value: s.hour, id: 'hour' }); time.oninput = () => { says.textContent = clock(+time.value); }; time.onchange = () => set('hour', +time.value); says.textContent = clock(s.hour);
   const label = make('label', '', 'Time of day'); label.htmlFor = 'hour';
   const again = make('button', 'go', 'Reload to apply'); again.type = 'button'; again.onclick = () => { remember(); location.reload(); }; redraw.push(() => { again.hidden = !['graphics', 'traffic'].some(k => s[k] !== booted[k]); });
+  const pots = make('div', 'cab-paint', ...Object.entries(GARAGE.PAINTS).map(([k, c]) => { const b = make('button'); b.type = 'button'; b.title = k; b.setAttribute('aria-label', 'Paint: ' + k); b.style.background = `rgb(${c.map(x => Math.round(255 * x ** (1 / 2.2))).join()})`; b.onclick = () => set('paint', k); redraw.push(() => b.setAttribute('aria-pressed', String(s.paint === k))); return b; }));
+  const paint = make('div', 'row', make('span', '', 'Paint'), pots); redraw.push(() => { paint.hidden = !GARAGE.VEHICLES[s.vehicle].paint; });
   const places = make('div', 'places', ...Object.entries(city.places).map(([name, to]) => { const b = make('button', '', name); b.type = 'button'; b.onclick = () => { go_to(to); show(false); tell(name); }; return b; }));
   const keys = make('dl', 'deeds', ...KEYS.flatMap(([k, what]) => [make('dt', '', ...k.map(x => make('kbd', '', x))), make('dd', '', what)]));
   const full = document.fullscreenEnabled ? [pick('Full screen', ONOFF, () => !!document.fullscreenElement, v => (v ? document.documentElement.requestFullscreen() : document.exitFullscreen()).catch(() => {}))] : [];
   const resume = make('button', 'at', 'Resume', make('small', '', 'Esc')); resume.type = 'button'; resume.onclick = () => show(false); ui.resume = resume;
-  picker ??= globalThis.PICKER((tools, names) => city.models(tools, names));
+  picker ??= globalThis.PICKER(GARAGE.picker(() => GARAGE.PAINTS[s.paint]));
   ui.pause.replaceChildren(make('nav', '', make('h2', '', city.title), resume), make('div', 'cab-page',
-    make('div', '', part('Drive', picker(city.vehicles, () => s.vehicle, v => set('vehicle', v), redraw), choice('Camera', 'camera', CAMERAS), make('div', 'row', label, make('div', 'time', time, says)))),
+    make('div', '', part('Drive', picker(GARAGE.VEHICLES, () => s.vehicle, v => set('vehicle', v), redraw), paint, choice('Camera', 'camera', CAMERAS), make('div', 'row', label, make('div', 'time', time, says)))),
     make('div', '', part('Go to', places), part('Speed and memory', choice('Graphics', 'graphics', { fast: 'Fast', balanced: 'Balanced', best: 'Best' }), choice('Traffic', 'traffic', { light: 'Light', normal: 'Normal', busy: 'Busy' }), again),
       part('Sound and screen', toggle('Sound', 'sound'), toggle('Street names', 'text'), toggle('Speedometer', 'speed'), toggle('Minimap', 'minimap'), toggle('Driving plots', 'plots'), choice('Minimap zoom', 'zoom', { close: 'Close', medium: 'Medium', wide: 'Wide' }), ...full)),
     make('div', '', part('Controls', keys))));
@@ -205,7 +207,7 @@ B.frame = dt => {
   if ((saved += dt) > 2) { saved = 0; remember(); }
 };
 addEventListener('DOMContentLoaded', async () => {
-  city = B.city; document.title = city.title; if (!city.vehicles[s.vehicle]) s.vehicle = B.vehicle = Object.keys(city.vehicles)[0];
+  city = B.city; document.title = city.title; if (!GARAGE.VEHICLES[s.vehicle]) s.vehicle = B.vehicle = DEFAULTS.vehicle;
   const c = cover(), begun = performance.now(); const tick = setInterval(() => c.part(1 - Math.exp(-(performance.now() - begun) / 5000)), 200);
   try {
     ({ ctx } = await city.open()); car = P.car; build(); looking(ctx.canvas); load_map().catch(e => console.error('no minimap', e));

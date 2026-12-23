@@ -36,12 +36,12 @@ void main() {
   } else if (kind == 3) { base = vec3(.012); rough = .04; dark = 1.; coat = 1.; alpha = .55; }
   else {
     vec4 t = texture(skins, vec3(uv, float(part.x))); float own_ = clamp((1. - t.a) * 255. / 127., 0., 1.);
-    if (part.y == 6 && own_ > .5) discard;
+    if (part.y == 5 && own_ > .5) discard;
     base = mix(t.rgb, t.rgb * paint / .75, own_); rough = mix(.5, .16, own_); coat = own_; dark = shade;
     metal = own_ > .5 || part.y != 0 ? 0. : smoothstep(.42, .6, max(t.r, t.b)) * .55;
     if (part.y == 1) { base = vec3(.012, .014, .016); rough = .05; coat = 1.; }
-    if (part.y == 2) { glow = t.rgb * .5; coat = 1.; } if (part.y == 3 || part.y == 4) { glow = t.rgb * .25; coat = 1.; }
-    if (part.y == 5) base = own.x < 0. ? vec3(.45, .01, .01) : vec3(.01, .04, .5); if (part.y == 7) glow = t.rgb * .5;
+    if (part.y == 2) { glow = t.rgb * .5; coat = 1.; } if (part.y == 3) { glow = t.rgb * .25; coat = 1.; }
+    if (part.y == 4) base = own.x < 0. ? vec3(.45, .01, .01) : vec3(.01, .04, .5); if (part.y == 6) glow = t.rgb * .5;
   }
   vec3 L = normalize(vec3(-.5, .85, .6)), R = reflect(-V, N), H = normalize(L + V);
   float f = pow(1. - max(dot(N, V), 0.), 5.), ao = dark * .6 + .4;

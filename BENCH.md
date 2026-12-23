@@ -198,6 +198,8 @@ actors:
 
 Also: `cameras` (above), `turns: [left, straight, right]`, `lane`, `cars`, `people`, `hour`, `vehicle`, `time_limit`, `seed`.
 
+`vehicle` is any car of the shared garage, in every city: `gt`, `cab`, `robotaxi`, `sedan`, `coupe`, `electric`, `hybrid`, `hatch`, `classic`, `wagon`, `cuv`, `suv`, `minivan`, `pickup`, `van`, `truck`, `police`, `ambulance`, `fire`, `bus`, `coach`.
+
 | Actor | `do` |
 |---|---|
 | `person` (`side`: left, right) | `cross`, `stand` |
