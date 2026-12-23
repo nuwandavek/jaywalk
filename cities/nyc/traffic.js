@@ -31,6 +31,24 @@ function streets(graph, lanes) {
   return { edges, nodes: graph.nodes.map(n => ({ x: n.x, z: n.z, control: n.signal ? 'signal' : null, edges: [...n.edges] })) };
 }
 
+/* A third of the people on the pavement look like the shared figures. They live like the others: only the drawing differs.
+   Whoever carries something that the game draws in their hands keeps the game's own look, and so do those with a part to play */
+const SHARE = .34, CARRIES = 2 | 32 | 64 | 128;                         // a cup, a dog, a case, an umbrella
+const DOING = ['idle', 'sit', 'idle2', 'talk', 'text', 'call', 'idle', 'look', 'idle', 'talk', 'talk', 'jog', 'talk', 'photo', 'idle', 'talk', 'look', 'look', 'idle2', 'listen'];
+function walkers(ctx) {
+  let guests = null; const mix = (a, b, k) => a + (b - a) * k, at = { x: 0, y: 0, z: 0 };
+  const load = () => GUESTS.open({ ...CABX.kit(ctx.scene), ...CABPEOPLE() }).then(g => { guests = g; }).catch(e => console.error('the shared people did not load', e));
+  return { ready: null, begin() { this.ready ??= load(); guests?.begin(); },
+    draw(r, crowd) {                                                    // true: drawn here
+      const look = (r.seed * .6180339887 % 1 + 1) % 1; if (!guests || r.with & CARRIES || r.part || r.lent || GUESTS.digit(look, 0) > SHARE || crowd.bodies[r.body]?.best) return false;
+      const k = crowd.blend(r), who = r.guest?.look === look ? r.guest : r.guest = { look, figure: GUESTS.pick(look, crowd.bodies[r.body]?.female) }, gait = mix(r.pgait, r.gait, k), eye = ctx.camera.position;
+      at.x = mix(r.px, r.x, k); at.y = mix(r.py, r.y, k) + (r.seat ? r.seat - .45 : 0); at.z = mix(r.pz, r.z, k);
+      const clip = gait > .3 ? r.pace > 1.95 ? 'jog' : r.pace > 1.5 ? 'brisk' : r.with & 1 && r.doing === 4 ? 'wtext' : r.pace < 1.05 ? 'stroll' : 'walk' : r.seat ? r.doing === 4 ? 'sittext' : look < .5 ? 'sit' : 'sit2' : DOING[r.doing] ?? 'idle', c = guests.clip(who.figure, clip), scale = r.mover.height / (crowd.bodies[r.body]?.female ? 1.74 : 1.81);
+      guests.add(who, { at, yaw: r.pyaw + turn(r.yaw - r.pyaw) * k, clip, phase: c.dist ? mix(r.pwalked, r.walked, k) / (c.dist * scale) : ctx.clock.now / c.time + look * 9, scale, pitch: r.fall?.pitch, lean: r.fall?.lean, away: Math.hypot(at.x - eye.x, at.z - eye.z) });
+      return true;
+    } };
+}
+
 globalThis.CABTRAFFIC = ({ game: ctx, lanes, models: own, cars: shown, bikes: riders }) => {
   const P = globalThis.CABPHYS, B = globalThis.CABBENCH, { world, movers, rider, quality } = ctx, clock = { time: 0 }, map = streets(world.graph, lanes), lights = LIGHTS(map, clock);
   /* the lamps, and who else asks for them */
@@ -46,7 +64,8 @@ globalThis.CABTRAFFIC = ({ game: ctx, lanes, models: own, cars: shown, bikes: ri
   const from = { x: 0, y: 0, z: 0 }, to = { x: 0, y: 0, z: 0 };
   const seen = B ? null : (x, y, z) => { const c = ctx.camera, i = c.position, a = c.matrixWorld.elements; if (-(x - i.x) * a[8] - (z - i.z) * a[10] < 0) return false; from.x = i.x; from.y = i.y; from.z = i.z; to.x = x; to.y = y + 1.2; to.z = z; return world.sees(from, to) >= .995; };
   const brain = BRAIN({ streets: map, footing, seed: B?.seed ?? Date.now() % 1e6 | 0, cars: B ? B.cars : Math.round(quality.cars * .8), bikes: B ? Math.round(B.cars * .15) : Math.round(quality.cars * .12), people: 0, models, clock, lights, movers, reach: 1.5, seen });
-  if (B) { B.traffic = brain.traffic; B.stock = wanted => CABX.stock(models, wanted); }
+  if (B) { B.traffic = brain.traffic; B.stock = wanted => Promise.all([CABX.stock(models, wanted), CABX.walkers.ready]); }
+  CABX.walkers = walkers(ctx);
 
   /* what the game draws: 160 cars and 40 bikes, each a place that belongs to one runner for as long as it is there */
   const seats = new Map(), free = [shown, riders].map(list => list.map((_, i) => i).reverse()), KEYS = ['x', 'y', 'z', 'pitch', 'roll', 'lean', 'steer', 'rolled', 'crank', 'foot'];

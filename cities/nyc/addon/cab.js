@@ -62,6 +62,7 @@ const X = globalThis.CABX = {
   get px() { return CAB ? pick(ZOOM, s.zoom, 'medium') : ZOOM.close; },
   get view() { return s.camera === 'driver' || s.camera === 'hood' ? 'bars' : 'chase'; },
   spec, get car() { return mine; },
+  kit: scene => ({ ...globalThis.CABLIB(), scene, layers }),
   stock: async (models, wanted) => (await garage).stock(models, wanted),
   row: () => rows,                                        // draws the garage's cars in the traffic
   plain: CAB && !s.intro,                                 // go straight to the street, without waiting for the loading picture
@@ -153,11 +154,11 @@ X.progress = part => { if (line) line.style.transform = `scaleX(${Math.min(1, pa
 
 /* our car, as the shared garage draws it */
 X.colour = () => pick(PAINTS, s.paint, 'yellow');
+const layers = (mesh, casts) => { mesh.layers.disableAll(); mesh.layers.enable(0); if (casts) { mesh.layers.enable(1); mesh.layers.enable(2); } };
 async function choose() {
   const name = s.vehicle, scene = ctx.scene;
   try {
-    const layers = (mesh, casts) => { mesh.layers.disableAll(); mesh.layers.enable(0); if (casts) { mesh.layers.enable(1); mesh.layers.enable(2); } };
-    garage ??= globalThis.GARAGE.open({ ...globalThis.CABLIB(), scene, layers }, [name]);
+    garage ??= globalThis.GARAGE.open(X.kit(scene), [name]);
     await (await garage).learn(name); if (s.vehicle !== name) return;
     if (mine) scene.remove(mine.root); mine = (await garage).car(name); mine.root.visible = false; rows ??= (await garage).row();
   } catch (e) { console.error('the car did not load', e); }

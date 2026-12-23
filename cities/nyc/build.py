@@ -40,6 +40,9 @@ edits = [
     ('EX=jU(CX,$),$.bumped=', 'EX=jU(CX,$),CAB&&(CABPHYS.start(CX,t,new z),CABPHYS.car=$),$.bumped='),
     ('$.away?EX.up:$.rise,-Math.cos($.yaw)*$.speed),t.crank', '$.away?EX.up:$.rise,-Math.cos($.yaw)*$.speed),CAB&&CABPHYS.velocity(t.velocity),t.crank'),
     ('t.pitch=i(MX.pitch,$.pitch);', 't.pitch=i(MX.pitch,$.pitch)+(CAB?$.dive??0:0);'),
+    # some of the walkers look like the shared figures of shared/people.js: the game leaves those out
+    ('return()=>{o.begin();let s=e.clock.now;', 'return()=>{o.begin();CAB&&CABX.walkers?.begin();let s=e.clock.now;'),
+    ('for(let e of n.walkers){if(!e.here){', 'for(let e of n.walkers){if(!e.here||CAB&&CABX.walkers?.draw(e,n)){'),
     # traffic and its lights: shared/brain.js, by way of traffic.js
     ('step(){F8?.step()}', 'step(){CAB&&CABPHYS.step(Be),F8?.step(Be)}'),
     ('F8=Yue(e,()=>Wi(e)!==void 0);', 'F8=CAB?CABTRAFFIC({game:e,lanes:que(e.world.graph,e.world.data.city.t.nodes.flags,e.world.groundY),models:$r,cars:PC,bikes:FC}):Yue(e,()=>Wi(e)!==void 0);'),
@@ -169,6 +172,7 @@ crowd = KEEP / 'crowd.js'
 if not crowd.exists():
     crowd.write_bytes((SITE / CROWD).read_bytes())
 (SITE / CROWD).write_text(patch(crowd.read_text(), [
+    ('function gc({world:e,', 'globalThis.CABPEOPLE=()=>({DataTexture:h,vec4:en,view:yn,face:At});function gc({world:e,'),
     # someone in the road with a parked car between them and the pavement: they walk round it, sideways for a few seconds, the other way if that did not help
     ('leaving=!1;constructor(e,t){this.row=e', 'leaving=!1;round=0;roundBy=1;constructor(e,t){this.row=e'),
     ('r.stuck>2.5&&(r.stuck=0,', 'r.stuck>2.5&&(r.stuck=0,e.footing(r.x,r.z,r.y+.05,p).kind===`road`?(r.round=S+3.5,r.roundBy=-r.roundBy):'),
@@ -188,11 +192,12 @@ HUD = """
 <script src="cab/picker.js"></script>
 <script src="cab/garage.js"></script>
 <script src="cab/brain.js"></script>
+<script src="cab/people.js"></script>
 <script src="cab/traffic.js"></script>
 <script src="cab/cab.js"></script>
 </head>"""
 (SITE / 'cab').mkdir(exist_ok=True)
-for file in (*(SHARED / n for n in ('physics.js', 'bench.js', 'plots.js', 'picker.js', 'garage.js', 'brain.js')), HERE / 'city.js', HERE / 'traffic.js', *(HERE / 'addon' / n for n in ('cab.js', 'cab.css')), *(SHARED / 'cars' / n for n in ('cars.bin', 'sheet_a.webp', 'sheet_b.webp', 'sports.bin'))):
+for file in (*(SHARED / n for n in ('physics.js', 'bench.js', 'plots.js', 'picker.js', 'garage.js', 'brain.js', 'people.js')), HERE / 'city.js', HERE / 'traffic.js', *(HERE / 'addon' / n for n in ('cab.js', 'cab.css')), *(SHARED / 'people' / n for n in ('people.bin', 'people_colour.webp', 'people_mask.webp')), *(SHARED / 'cars' / n for n in ('cars.bin', 'sheet_a.webp', 'sheet_b.webp', 'sports.bin'))):
     shutil.copy2(file, SITE / 'cab' / file.name)
 html = page.read_text()
 i = html.index('</head>')

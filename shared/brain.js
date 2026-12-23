@@ -76,6 +76,10 @@ function network({ edges, nodes }, footing) {
       }
     return n;
   } };
+  /* a wide junction is often drawn as two or more points with a few metres of street between them, too short to wait in: that is one junction, a knot */
+  nodes.forEach((n, i) => { n.knot = i; }); const knot = i => { while (nodes[i].knot !== i) i = nodes[i].knot; return i; };
+  for (const e of edges) if (!e.bridge && e.length - e.trim[0] - e.trim[1] < 9) nodes[Math.max(knot(e.a), knot(e.b))].knot = Math.min(knot(e.a), knot(e.b));
+  nodes.forEach((n, i) => { n.knot = knot(i); });
   /* the height of a lane: that of the street, not of a bridge above it */
   const high = i => (x, z) => { footing(x, z, (edges[i].y?.(x, z) ?? 1e3) + 1.5, feet); return feet.y; };
   /* how fast a winding street can be driven: no more than 2 m/s2 to the side, in its tightest 6 m */
@@ -231,10 +235,12 @@ globalThis.BRAIN = ({ streets, footing, seed, cars, people, models, clock = { ti
         if (i === 0 || closed) continue;
         const line = from - (p.from.length - p.from.stop);
         /* it may go, but then a queue held it up far from the junction: give the turn back, or everybody waits for a car that does not come */
-        if (this.holds.includes(p)) { if (line < 6 + v * v / 3 + v) continue; this.holds.splice(this.holds.indexOf(p), 1); if (inside.get(p.node)?.get(this) === p) inside.get(p.node).delete(this); }
+        const held = this.holds.find(h => h.way === p);
+        if (held) { if (held.entry !== p.from || line < 6 + v * v / 3 + v) continue; this.leave(held); }
         closed = 1;
         if (line > 2 + v * v / 3 + v) continue;
-        if (this.may(p, line, dt)) { this.holds.push(p); if (!inside.has(p.node)) inside.set(p.node, new Map()); inside.get(p.node).set(this, p); }
+        const through = [p]; for (let k = i; route[k + 2]?.bend && nodes[route[k + 2].node].knot === nodes[p.node].knot && route[k + 1].length < 9; k += 2) through.push(route[k + 2]);
+        if (this.may(through, line)) this.enter(through);
         else heed(Math.max(line + 1.6, .1), 0);
       }
       if (from < 70 && !route.at(-1).bend) heed(Math.max(.1, from - 1), 0);                 // the street ends
@@ -261,24 +267,27 @@ globalThis.BRAIN = ({ streets, footing, seed, cars, people, models, clock = { ti
       const next = route.find(p => p.bend && p !== route[0]) ?? null, turning = route[0].bend ? route[0] : from < 0 ? null : next; this.signal = turning?.side ?? 0;
       this.waited = v < .2 ? this.waited + dt : 0;
     }
-    /* may I drive into this junction? line: metres to where one stops */
-    may(way, line, dt) {
-      const node = nodes[way.node], v = this.speed, light = lights.cars(way.node, way.from.edge.index), signal = node.control === 'signal';
+    /* what is claimed is the whole way through a junction, and it is given back when the car is out of it */
+    enter(through) { const [{ node, from }] = through, { knot } = nodes[node]; for (const way of through) this.holds.push({ way, knot, entry: from }); if (!inside.has(knot)) inside.set(knot, new Set()); inside.get(knot).add(this); }
+    leave({ knot, entry }) { this.holds = this.holds.filter(h => h.knot !== knot || h.entry !== entry); if (!this.holds.some(h => h.knot === knot)) inside.get(knot)?.delete(this); }
+    /* may I drive into this junction, and through it? line: metres to where one stops */
+    may(through, line) {
+      const [way] = through, out = through.at(-1).after, meets = o => through.some(w => cross(w, o)), node = nodes[way.node], v = this.speed, light = lights.cars(way.node, way.from.edge.index), signal = node.control === 'signal';
       if (signal && light === 'stop' || signal && light === 'amber' && line > v * v / 6) return false;
-      const tail = runners.find(r => r !== this && r.live && r.route[0] === way.after && r.s - r.front - r.mover.halfLength < 2 * this.mover.halfLength + 2 && r.speed < 1.5); this.full = !!tail; if (tail) return false;       // keep the junction free
-      for (const [r, o] of inside.get(way.node) ?? []) if (r !== this && cross(way, o)) return false;
+      const tail = runners.find(r => r !== this && r.live && r.route[0] === out && r.s - r.front - r.mover.halfLength < 2 * this.mover.halfLength + 2 && r.speed < 1.5); this.full = !!tail; if (tail) return false;       // keep the junction free
+      for (const r of inside.get(node.knot) ?? []) if (r !== this && r.holds.some(h => h.knot === node.knot && h.entry !== way.from && meets(h.way))) return false;
       if (node.control === 'stop') { if (!this.halted) { if (v < .4 && line < 3) this.halted = clock.time; return false; } if (clock.time - this.halted < .8) return false; }
       /* who else is coming, and goes first? */
       for (const r of runners) {
-        if (r === this || !r.live || r.route[0].bend || r.route[0].to !== way.node || !r.route[1]?.bend || r.holds.includes(r.route[1]) || !cross(way, r.route[1])) continue;
+        if (r === this || !r.live || r.route[0].bend || nodes[r.route[0].to].knot !== node.knot || !r.route[1]?.bend || r.holds.some(h => h.way === r.route[1]) || !meets(r.route[1])) continue;
         const o = r.route[1], far = Math.max(0, o.from.length - r.nose()), soon = far / Math.max(r.speed, 1.5) < 3.2 + way.length / 6;
         /* take turns, where two lanes become one or two streams cross with the same green: whoever has stood at the line longest goes first */
         if (o.after === way.after && o.from.edge === way.from.edge || signal && way.side < 0 === o.side < 0) {
-          if (r.waited > this.waited + 1 && !r.full && far - (o.from.length - o.from.stop) < 3 && (!signal || lights.cars(way.node, o.from.edge.index) === 'go')) return false;
+          if (r.waited > this.waited + 1 && !r.full && far - (o.from.length - o.from.stop) < 3 && (!signal || lights.cars(o.node, o.from.edge.index) === 'go')) return false;
           continue;
         }
         if (node.control === 'stop') { if (r.halted && (r.halted < this.halted || r.halted === this.halted && r.id < this.id)) return false; }
-        else if (signal) { if (way.side < 0 && o.side >= 0 && soon && lights.cars(way.node, o.from.edge.index) !== 'stop' && this.waited < 25) return false; }
+        else if (signal) { if (way.side < 0 && o.side >= 0 && soon && lights.cars(o.node, o.from.edge.index) !== 'stop' && this.waited < 25) return false; }
         else { const more = o.from.edge.rank - way.from.edge.rank; if (soon && this.waited < 12 && (more > 0 || !more && (way.side < 0 && o.side >= 0 || way.side >= 0 === o.side >= 0 && r.id < this.id && far < line))) return false; }
       }
       /* our own car has no route that the others know: leave it room when it comes from elsewhere */
@@ -302,7 +311,8 @@ globalThis.BRAIN = ({ streets, footing, seed, cars, people, models, clock = { ti
         this.s -= this.route[0].length; this.route.shift(); this.at.piece = 0;
         if (this.route[0].bend) this.off = this.offTo = this.script ? this.off : 0; else this.halted = 0;
       }
-      const [way] = this.holds; if (way && this.route[0] !== way && this.route[1] !== way && (this.route[0] !== way.after || this.s > this.front + this.mover.halfLength + .5)) { this.holds.shift(); if (inside.get(way.node)?.get(this) === way) inside.get(way.node).delete(this); }
+      const [first] = this.holds;
+      if (first) { const own = this.holds.filter(h => h.knot === first.knot && h.entry === first.entry), { way } = own.at(-1), at = this.route.indexOf(way); if ((at < 0 || at >= 2 * own.length) && (this.route[0] !== way.after || this.s > this.front + this.mover.halfLength + .5)) this.leave(first); }
       this.route[0].path.at(this.s, this.off, this.at); this.fx = this.at.x; this.fz = this.at.z; this.place(); this.keep();
     }
   }
@@ -312,7 +322,7 @@ globalThis.BRAIN = ({ streets, footing, seed, cars, people, models, clock = { ti
     const own = m < 0 ? CYCLIST : models[m], at = piece.path.at(s - own.front, 0, spot()); if (!free(at.x, at.z, own.length / 2 + 1)) return null;
     const r = new Runner(piece, s, m); runners.push(r); movers.index?.(); return r;
   }
-  function remove(r) { r.live = false; for (const w of r.holds) inside.get(w.node)?.delete(r); if (r.mover.hit) { const i = P.bodies.indexOf(r.mover.hit); if (i >= 0) P.bodies.splice(i, 1); r.mover.hit = null; } movers.remove(r.mover); const i = runners.indexOf(r); if (i >= 0) runners.splice(i, 1); }
+  function remove(r) { r.live = false; for (const h of r.holds) inside.get(h.knot)?.delete(r); if (r.mover.hit) { const i = P.bodies.indexOf(r.mover.hit); if (i >= 0) P.bodies.splice(i, 1); r.mover.hit = null; } movers.remove(r.mover); const i = runners.indexOf(r); if (i >= 0) runners.splice(i, 1); }
   const behind = (x, z) => (x - me.x) * Math.sin(me.yaw) - (z - me.z) * Math.cos(me.yaw) < -10;
   const list = [];
   function somewhere(r) { const n = graph.within(me.x, me.z, r, list); return n ? edges[list[Math.floor(chance() * n)]] : null; }
