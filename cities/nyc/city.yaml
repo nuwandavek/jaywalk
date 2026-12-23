@@ -1,0 +1,3 @@
+title: New York
+port: 8770
+grid: {kind: utm, zone: 18, origin: [40.7233, -74.0003]}      # metres from a corner in SoHo

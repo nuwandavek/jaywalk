@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Jaywalk</title>
+<style>
+@font-face { font-family:Figtree; font-weight:500; src:url(figtree-500.woff2) } @font-face { font-family:Figtree; font-weight:700; src:url(figtree-700.woff2) }
+/* the game's own colours: asphalt, its ink, taxi yellow for speed, blue for gas, orange for the brake */
+:root { --ink:#f5f3ee; --soft:#a4adb3; --page:#1a2024; --lift:#272f34; --press:#343e44; --rule:#39434a; --taxi:#ffc400; --brake:#f0783a; color-scheme:dark }
+* { box-sizing:border-box } button, select { font:inherit; color:inherit } button { border:0; background:none; cursor:pointer } [hidden] { display:none !important }
+body { margin:0; height:100vh; display:grid; grid-template-columns:256px minmax(0,1fr); background:var(--page); color:var(--ink); font:500 14px/1.4 Figtree,system-ui,sans-serif; font-variant-numeric:tabular-nums; overflow:hidden }
+body.wide { grid-template-columns:minmax(0,1fr) } body.wide aside { display:none }
+:focus-visible { outline:2px solid var(--taxi); outline-offset:2px }
+.icon { padding:8px; border-radius:8px; color:var(--soft); flex:none } .icon:hover { background:var(--lift); color:var(--ink) } .icon svg { width:18px; height:18px; display:block; fill:none; stroke:currentColor; stroke-width:1.8 }
+
+aside { display:flex; flex-direction:column; min-height:0; padding:12px 4px 10px 14px }
+#run { width:calc(100% - 10px); padding:9px 10px; background:var(--lift); border:0; border-radius:8px; cursor:pointer }
+#sum { margin:12px 10px 10px 2px; color:var(--soft) } #sum b { font-size:26px; line-height:1; color:var(--ink); margin-right:8px }
+#list { overflow:auto; flex:1 1 0; min-height:120px; padding:2px 6px 8px 0 } #list, #streams { scrollbar-width:thin; scrollbar-color:var(--rule) transparent }
+#list button { display:grid; grid-template-columns:72px minmax(0,1fr); gap:0 10px; align-items:center; width:100%; padding:5px; margin-bottom:2px; border-radius:9px; text-align:left }
+#list button:hover { background:#22292e } #list button[aria-current=true] { background:var(--press) }
+#list i { grid-row:1/3; width:72px; height:45px; border-radius:5px; background:var(--lift) center/cover }
+#list b { align-self:end; overflow:hidden; text-overflow:ellipsis; white-space:nowrap } #list small { align-self:start; font-size:12.5px; color:var(--soft) } .bad { color:var(--brake) !important }
+aside h2 { font-size:14px; margin:10px 0 1px 2px } aside p { margin:0 10px 7px 2px; font-size:12.5px; color:var(--soft) }
+#streams { overflow:auto; max-height:62vh; padding:0 8px 4px 2px; flex:none } #streams details > div { display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:2px 0 8px }
+#streams summary { display:flex; align-items:center; gap:7px; padding:6px 6px 6px 2px; border-radius:7px; cursor:pointer; list-style:none; user-select:none } #streams summary::-webkit-details-marker { display:none } #streams summary:hover { background:#22292e } #streams summary:focus-visible { outline-offset:-2px }
+#streams summary svg { width:10px; height:10px; flex:none; fill:none; stroke:var(--soft); stroke-width:2; transition:transform .12s } #streams details[open] summary svg { transform:rotate(90deg) } #streams summary small { margin-left:auto; font-size:12.5px; color:var(--soft) } @media (prefers-reduced-motion:reduce) { #streams summary svg { transition:none } }
+#streams button { display:flex; align-items:center; gap:7px; padding:5px 8px; border-radius:7px; background:var(--lift); text-align:left; cursor:grab; touch-action:none; min-width:0; color:var(--soft) } #streams button:hover { background:var(--press) }
+#streams button::before { content:""; width:8px; height:8px; border-radius:50%; flex:none; box-shadow:inset 0 0 0 1.5px var(--soft) } #streams button[aria-pressed=true] { color:var(--ink) } #streams button[aria-pressed=true]::before { background:var(--taxi); box-shadow:none }
+#streams span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+
+main { display:grid; grid-template-rows:auto minmax(0,1fr) auto; min-width:0; min-height:0; gap:10px; padding:10px 14px 10px 10px; background:var(--page) }
+header { display:flex; align-items:center; gap:10px; min-width:0 } h1 { margin:0; font-size:21px; letter-spacing:-.01em; white-space:nowrap } h1::first-letter { text-transform:uppercase } #how { color:var(--soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+#marks { display:flex; gap:6px; margin-left:auto; overflow:auto; scrollbar-width:none; flex:0 1 auto } #marks button { flex:none; border-radius:8px; background:var(--lift); padding:6px 11px } #marks button:hover { background:var(--press) } #marks span { color:var(--soft); margin-left:7px }
+
+#stage { position:relative; min-height:0; margin:-4px } #stage.busy { cursor:grabbing; user-select:none }
+.panel { position:absolute; padding:4px } .panel.full { inset:0 !important; width:auto !important; height:auto !important; z-index:5 } .panel.gone { opacity:.35 }
+.box { position:relative; width:100%; height:100%; border-radius:9px; overflow:hidden; background:var(--lift) } .film .box { background:#000 } .film video { display:block; width:100%; height:100%; object-fit:contain; pointer-events:none } .plot .box { background:#20272c }
+.box canvas { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none } .map canvas, .plot canvas { cursor:crosshair } .film .box canvas { pointer-events:none }
+.head { position:absolute; inset:0 0 auto 0; z-index:2; display:flex; align-items:center; gap:2px; height:32px; padding:0 4px 0 11px; cursor:grab; touch-action:none; text-shadow:0 1px 3px #000a; background:linear-gradient(#000a,#0000) } .plot .head { position:static; background:none; text-shadow:none; color:var(--soft) } .plot canvas { inset:32px 0 0 0; height:calc(100% - 32px) } .map .head, .around .head { background:linear-gradient(#1a2024c0,#1a202400) }
+.head span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap } .head button { padding:4px 7px; border-radius:6px; font-size:13px; opacity:0; text-shadow:none; background:#1a2024c9 } .head svg { width:13px; height:13px; display:block; fill:none; stroke:currentColor; stroke-width:2 } .head button:hover { background:var(--press) } .panel:hover .head button, .head button:focus-visible, .panel.full .head button { opacity:1 }
+.place { position:absolute; left:0; right:0; bottom:0; padding:30px 12px 9px; background:linear-gradient(#1a202400,#1a2024e0 60%); pointer-events:none; font-size:12.5px; color:#c9ced1; overflow:hidden; white-space:nowrap } .place b { display:block; font-size:15px; color:var(--ink) }
+.grip { position:absolute; z-index:3; touch-action:none } .grip.x { top:4px; bottom:14px; right:-5px; width:10px; cursor:col-resize } .grip.y { left:4px; right:14px; bottom:-5px; height:10px; cursor:row-resize } .grip.xy { right:-5px; bottom:-5px; width:18px; height:18px; cursor:nwse-resize } .grip:hover::after, .grip.on::after { content:""; position:absolute; background:var(--taxi); border-radius:2px } .grip.x::after { inset:6px 4px } .grip.y::after { inset:4px 6px } .grip.xy::after { inset:5px }
+#drop { position:absolute; z-index:6; border-radius:11px; background:#ffc40038; box-shadow:inset 0 0 0 2px var(--taxi); display:grid; place-content:center; pointer-events:none; font-weight:700; text-shadow:0 1px 4px #000 } #carry { position:fixed; z-index:9; pointer-events:none; background:var(--taxi); color:#1a2024; border-radius:7px; padding:5px 11px; font-weight:700; transform:translate(12px,10px) }
+#empty { position:absolute; inset:4px; display:grid; place-content:center; color:var(--soft); text-align:center }
+
+#keys { display:flex; align-items:center; gap:12px; min-width:0 }
+#play { width:38px; height:38px; border-radius:50%; background:var(--taxi); color:#1a2024; display:grid; place-items:center; flex:none } #play:hover { background:#ffd23d } #play svg { width:17px; fill:currentColor }
+#clock { white-space:nowrap; min-width:104px } #clock b { font-size:16px } #clock span { color:var(--soft) }
+#time { position:relative; flex:1; min-width:80px; height:30px; cursor:pointer; touch-action:none } #time::before, #done { content:""; position:absolute; top:12px; left:0; right:0; height:6px; border-radius:3px; background:var(--press) } #done { right:auto; background:var(--taxi) } #time i { position:absolute; top:7px; width:3px; height:16px; margin-left:-1px; border-radius:2px; background:var(--ink); box-shadow:0 0 0 2px var(--page) } #time i.bad { background:var(--brake) }
+.set { display:flex; background:var(--lift); border-radius:8px; padding:3px; flex:none } .set button { border-radius:6px; padding:4px 9px; color:var(--soft) } .set button:hover { color:var(--ink) } .set button[aria-pressed=true] { background:var(--press); color:var(--ink) }
+.menu { position:relative; flex:none } .menu > button { background:var(--lift); border-radius:8px; padding:7px 12px } .menu > button:hover, .menu > button[aria-expanded=true] { background:var(--press) }
+.menu > div { position:absolute; right:0; bottom:calc(100% + 8px); z-index:8; width:max-content; max-width:300px; max-height:70vh; overflow:auto; padding:8px; border-radius:11px; background:var(--lift); box-shadow:0 10px 34px #0009 } .menu a, .menu div > button { display:block; width:100%; text-align:left; padding:7px 10px; border-radius:7px; color:var(--ink); text-decoration:none } .menu a:hover, .menu div > button:hover { background:var(--press) } .menu small { color:var(--soft); margin-left:8px } .menu p { margin:4px 10px 8px; color:var(--soft); font-size:12.5px }
+#split { display:grid; grid-template-columns:repeat(6,30px); gap:4px; margin:2px 10px 8px } #split button { width:30px; height:22px; padding:0; border-radius:4px; background:var(--press) } #split button.on { background:var(--taxi) }
+@media (max-width:820px) { body { grid-template-columns:minmax(0,1fr); height:auto; overflow:auto } #list { max-height:210px } main { padding:12px; order:-1 } header { flex-wrap:wrap } #marks { margin-left:0 } #stage { margin:0 } .panel { position:static !important; width:auto !important; height:auto !important; padding:0 0 8px } .film .box { aspect-ratio:1.6 } .map .box, .around .box { height:280px } .plot .box { height:400px } .grip { display:none } #keys { flex-wrap:wrap; position:sticky; bottom:0; background:var(--page); padding:6px 0 } #time { flex-basis:100%; order:-1 } }
+</style>
+<aside>
+  <select id="run" aria-label="Run"></select><div id="sum"></div><div id="list"></div>
+  <h2>Streams</h2><p>Click to show or hide, or drag one into the view.</p><div id="streams"></div>
+</aside>
+<main>
+  <header><button class="icon" id="fold" aria-label="Show or hide the left pane" title="Left pane (B)"><svg viewBox="0 0 20 20"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M8 3v14"/></svg></button><h1 id="title"></h1><div id="how"></div><div id="marks"></div></header>
+  <div id="stage"><div id="empty" hidden>Nothing is shown.<br>Pick a stream on the left.</div><div id="drop" hidden></div></div>
+  <div id="keys"><button id="play" aria-label="Play" title="Space"></button><div id="clock"></div><div id="time" role="slider" tabindex="0" aria-label="Time" aria-valuemin="0"><div id="done"></div></div>
+    <div id="rate" class="set" role="group" aria-label="Playing speed"></div><div id="fine" class="set" role="group" aria-label="Video quality"></div>
+    <div class="menu" id="arrange"><button aria-expanded="false">Layout</button><div hidden><p>Split the view evenly</p><div id="split"></div><button id="reset">Back to the default</button><button id="keep">Save as default</button><p id="told">The default is in jaywalk/layout.yaml</p></div></div>
+    <div class="menu" id="save"><button aria-expanded="false">Download</button><div hidden></div></div>
+    <button class="icon" id="full" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 20 20"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/></svg></button></div>
+</main>
+<div id="carry" hidden></div>
+<script>
+const $ = id => document.getElementById(id), stage = $('stage'), INK = '245,243,238', TAXI = '255,196,0', GAS = '74,157,240', BRAKE = '240,120,58', MPH = 2.23694, DEG = 180 / Math.PI;
+let all = [], run, drive, log = [], hz = 20, city = null, ghost = null, now = 0, near = false, spans = [], playing = false, rate = 1, sharp = false, defaults = [], grid = [12, 24], panels = [];
+const nice = s => s.replaceAll('_', ' '), big = s => s[0].toUpperCase() + s.slice(1), make = (tag, text, name) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (name) e.className = name; return e; };
+const store = { get(k) { try { return JSON.parse(localStorage.getItem('nyc-' + k)); } catch { return null; } }, set(k, v) { try { v === null ? localStorage.removeItem('nyc-' + k) : localStorage.setItem('nyc-' + k, JSON.stringify(v)); } catch { /* private window */ } } };
+const LIGHT = { green: '#58c78c', yellow: '#ffc400', red: '#ef5a4c' }, END = { goal: 'Reached the goal', crash: 'Crashed', stuck: 'Got stuck', lost: 'Lost the route', time: 'Ran out of time' };
+const how = d => d.error ? 'Failed to run' : d.end === 'crash' && d.crash ? `Hit a ${d.crash.split(' at ')[0]}` : END[d.end] ?? d.end;
+const said = e => e.type === 'collision' ? `Hit a ${e.with}` : e.type === 'red_light' ? 'Ran a red light' : e.type === 'actor' ? ({ cross: 'Person steps out', brake_hard: 'Car ahead brakes', cut_in: 'Car cuts in', stop: 'Car ahead stops' })[e.do] ?? nice(e.do) : nice(e.type);
+const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`, end = () => log.length / hz || 1, at = t => log[Math.max(0, Math.min(log.length - 1, Math.round(t * hz)))];
+const prepare = canvas => { const k = Math.min(2, devicePixelRatio || 1), w = canvas.clientWidth, h = canvas.clientHeight, c = document.createElement('canvas'); c.width = canvas.width = w * k; c.height = canvas.height = h * k; const pen = c.getContext('2d'); pen.scale(k, k); return [c, pen, w, h, k]; };
+const write = (pen, words, x, y, { size = 12, alpha = .66, align = 'left', bold = 500, rgb = INK } = {}) => { pen.font = `${bold} ${size}px Figtree,system-ui,sans-serif`; pen.textAlign = align; pen.fillStyle = `rgba(${rgb},${alpha})`; pen.fillText(words, x, y); };
+
+/* ---------- the streams: every camera, the map, and what the log has ---------- */
+const sides = (x, u) => Math.abs(x) < .05 ? `0${u}` : `${Math.abs(x).toFixed(1)}${u} ${x > 0 ? 'right' : 'left'}`, both = { both: true, ends: ['left', 'right'] };
+const SIGNALS = {
+  light: { name: 'Next light', part: .3 },
+  speed: { name: 'Speed', part: 1.35, lines: [[TAXI, r => Math.abs(r.speed) * MPH]], least: 20, step: 10, value: r => [`${Math.round(Math.abs(r.speed) * MPH)}`, 'mph'] },
+  pedals: { name: 'Gas', under: 'Brake', title: 'Pedals', part: 1.1, both: true, least: 100, step: 100, lines: [[GAS, r => r.control.gas * 100], [BRAKE, r => -r.control.brake * 100]], value: r => r.control.brake > .005 ? [`${Math.round(r.control.brake * 100)}%`, 'brake'] : [`${Math.round(r.control.gas * 100)}%`, 'gas'] },
+  steering: { name: 'Steering angle', short: 'Steering', ...both, least: 5, step: 5, lines: [[INK, r => -r.steering_angle * DEG]], value: r => [sides(r.steering_angle * DEG, '°')] },
+  lateral: { name: 'Lateral accel.', short: 'Lateral', unit: 'm/s²', ...both, least: 3, step: 3, lines: [[INK, r => -r.side]], value: r => [sides(r.side, '')] },
+  accel: { name: 'Acceleration', short: 'Accel.', unit: 'm/s²', both: true, least: 3, step: 3, lines: [[INK, r => r.accel]], value: r => [r.accel.toFixed(1)] },
+  'yaw-rate': { name: 'Yaw rate', unit: '°/s', ...both, least: 10, step: 10, lines: [[INK, r => -r.yaw_rate * DEG]], value: r => [sides(r.yaw_rate * DEG, '')] },
+  limit: { name: 'Speed limit', least: 20, step: 10, lines: [[INK, r => r.speed_limit * MPH]], value: r => [`${Math.round(r.speed_limit * MPH)}`, 'mph'] },
+  offset: { name: 'Beside route', short: 'Offset', unit: 'm', ...both, least: 1, step: 1, lines: [[INK, r => -r.route_offset]], value: r => [sides(r.route_offset, '')] },
+  progress: { name: 'Route done', short: 'Progress', least: 100, step: 100, lines: [[INK, r => r.progress]], value: r => [`${Math.round(r.progress)}`, 'm'] },
+  lane: { name: 'In lane', short: 'Lane offset', unit: 'm', ...both, least: 1, step: 1, lines: [[INK, r => r.lane ? -r.lane.offset : 0]], value: r => [r.lane ? sides(r.lane.offset, '') : 'no lane'] },
+  height: { name: 'Height', unit: 'm', loose: true, step: 2, lines: [[INK, r => r.y]], value: r => [r.y.toFixed(1)] },
+};
+const cameras = () => drive?.cameras ?? [], isPlot = p => p.show.every(s => SIGNALS[s]), shown = id => panels.find(p => p.show.includes(id));
+const cameraOf = id => cameras()[id.split(' ')[1] - 1], PANES = { map: 'Map', around: 'Around the car' }, DRAWN = { boxes: 'Boxes', lines: 'Lane lines' };
+const title = id => PANES[id] ?? DRAWN[id] ?? (id.startsWith('depth ') ? `${big(nice(cameraOf(id)?.name ?? id))} depth` : SIGNALS[id] ? SIGNALS[id].title ?? SIGNALS[id].name : big(nice(cameraOf(id)?.name ?? id)));
+const depths = () => cameras().flatMap((c, i) => c.depth ? [`depth ${i + 1}`] : []);
+const streams = () => [...cameras().map((_, i) => `camera ${i + 1}`), ...depths(), 'map', 'around', ...Object.keys(SIGNALS)];
+
+/* ---------- the grid: panels sit on its cells and never cover each other ---------- */
+const rect = p => ({ x: p.x, y: p.y, w: p.w, h: p.h }), cross = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+const fits = (r, but = []) => r.x >= 0 && r.y >= 0 && r.w > 0 && r.h > 0 && r.x + r.w <= grid[0] && r.y + r.h <= grid[1] && panels.every(p => but.includes(p) || !cross(p, r));
+/* a panel is gone: the neighbours along one side of the gap take its room, if they fit exactly */
+function close_gap(g) {
+  for (const [side, long, a, b, grow] of [
+    [p => p.x + p.w === g.x, 'h', 'y', 'y', p => p.w += g.w], [p => p.x === g.x + g.w, 'h', 'y', 'y', p => { p.x = g.x; p.w += g.w; }],
+    [p => p.y + p.h === g.y, 'w', 'x', 'x', p => p.h += g.h], [p => p.y === g.y + g.h, 'w', 'x', 'x', p => { p.y = g.y; p.h += g.h; }]]) {
+    const row = panels.filter(p => side(p) && p[a] < g[b] + g[long] && p[a] + p[long] > g[b]);
+    if (row.length && row.every(p => p[a] >= g[b] && p[a] + p[long] <= g[b] + g[long]) && row.reduce((n, p) => n + p[long], 0) === g[long]) { row.forEach(grow); return; }
+  }
+}
+function take_away(p) { panels.splice(panels.indexOf(p), 1); p.el?.remove(); p.stop?.(); close_gap(rect(p)); }
+/* half of a panel for something new */
+function halve(p, side) {
+  const wide = side === 'left' || side === 'right';
+  while ((wide ? p.w : p.h) < 2) { const i = wide ? 0 : 1; if (grid[i] > 24) return null; grid[i] *= 2; for (const q of panels) { if (wide) { q.x *= 2; q.w *= 2; } else { q.y *= 2; q.h *= 2; } } }
+  const r = rect(p), n = Math.floor((wide ? p.w : p.h) / 2);
+  if (side === 'right') { r.x += p.w - n; r.w = n; p.w -= n; } if (side === 'left') { r.w = n; p.x += n; p.w -= n; }
+  if (side === 'bottom') { r.y += p.h - n; r.h = n; p.h -= n; } if (side === 'top') { r.h = n; p.y += n; p.h -= n; }
+  return r;
+}
+const pixels = p => [p.w / grid[0] * stage.clientWidth, p.h / grid[1] * stage.clientHeight];
+function gap(x, y) {                                           // the free room around a free cell
+  const r = { x, y, w: 1, h: 1 }; if (!fits(r)) return null;
+  for (let grew = true; grew;) { grew = false; for (const t of [{ ...r, w: r.w + 1 }, { ...r, x: r.x - 1, w: r.w + 1 }, { ...r, h: r.h + 1 }, { ...r, y: r.y - 1, h: r.h + 1 }]) if (fits(t)) { Object.assign(r, t); grew = true; } }
+  return r;
+}
+function free() { let best = null; for (let y = 0; y < grid[1]; y++) for (let x = 0; x < grid[0]; x++) { const r = gap(x, y); if (r && r.w * r.h > (best ? best.w * best.h : 0)) best = r; } return best; }
+function add(id) {
+  const plots = SIGNALS[id] && panels.find(isPlot); if (plots) { plots.show.push(id); order(plots); return; }
+  let r = free();
+  if (!r) { const p = panels.reduce((a, b) => b.w * b.h > a.w * a.h ? b : a), [w, h] = pixels(p); r = halve(p, w > h * 1.6 ? 'right' : 'bottom'); }
+  if (r) panels.push({ show: [id], ...r });
+}
+const order = p => p.show.sort((a, b) => Object.keys(SIGNALS).indexOf(a) - Object.keys(SIGNALS).indexOf(b));
+function hide(id) { const p = shown(id); if (!p) return; if (p.show.length > 1) p.show = p.show.filter(s => s !== id); else take_away(p); }
+/* from the file, or as it was left here last time */
+function arrange(l) {
+  for (const p of panels) { p.el?.remove(); p.stop?.(); } panels = []; grid = [...l.grid]; const known = streams(), used = new Set(), gone = [];
+  for (const p of l.panels) {
+    const show = p.show.split(',').map(s => s.trim()).map(s => { const i = cameras().findIndex(c => c.name === s); return i < 0 ? s : `camera ${i + 1}`; }).filter(s => known.includes(s) && !used.has(s) && used.add(s));
+    const r = { x: p.at[0] - 1, y: p.at[1] - 1, w: p.size[0], h: p.size[1] }, good = show.length === 1 || show.every(s => SIGNALS[s]) ? show : show.slice(0, 1); if (good.length) panels.push({ show: good, ...r }); else gone.push(r);
+  }
+  gone.forEach(close_gap); if (l.cameras < cameras().length) cameras().forEach((_, i) => shown(`camera ${i + 1}`) || add(`camera ${i + 1}`));
+  build();
+}
+const written = () => ({ cameras: cameras().length, grid, panels: [...panels].sort((a, b) => a.y - b.y || a.x - b.x).map(p => ({ show: p.show.join(', '), at: [p.x + 1, p.y + 1], size: [p.w, p.h] })) });
+const standard = () => defaults.findLast(l => l.cameras <= cameras().length) ?? defaults[0];
+const changed = () => { store.set('layout-' + cameras().length, written()); build(); };
+function split(m, n) {
+  const want = [...panels].sort((a, b) => a.y - b.y || a.x - b.x).map(p => p.show); for (const s of streams()) if (!SIGNALS[s] && !s.startsWith('depth ') && !want.some(w => w.includes(s))) want.push([s]); if (!want.some(w => SIGNALS[w[0]])) want.push(['speed', 'pedals', 'steering', 'lateral']);
+  for (const p of panels) { p.el?.remove(); p.stop?.(); } grid = [m * 4, n * 4]; panels = want.slice(0, m * n).map((show, i) => ({ show, x: i % m * 4, y: Math.floor(i / m) * 4, w: 4, h: 4 })); changed();
+}
+
+/* ---------- drawing the panels ---------- */
+const CROSS = '<svg viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12"/></svg>', LARGE = '<svg viewBox="0 0 14 14"><path d="M1 5V1h4M9 1h4v4M13 9v4H9M5 13H1V9"/></svg>';
+const watch = new ResizeObserver(list => { for (const e of list) { const p = panels.find(p => p.el === e.target); if (p) { p.draw?.(); source(p); } } });
+function build() {
+  for (const p of panels) {
+    if (!p.el) {
+      const kind = PANES[p.show[0]] ? p.show[0] : isPlot(p) ? 'plot' : 'film', el = p.el = make('section', undefined, `panel ${kind}`), box = make('div', undefined, 'box'), head = make('div', undefined, 'head'), name = make('span'); p.kind = kind; p.label = name; head.append(name);
+      if (kind === 'map') { const b = make('button', near ? 'Whole route' : 'Follow the car'); b.onclick = () => { near = !near; b.textContent = near ? 'Whole route' : 'Follow the car'; p.draw(); }; head.append(b); }
+      const large = make('button'), away = make('button'); large.innerHTML = LARGE; large.title = 'Large, or back (double click)'; large.setAttribute('aria-label', 'Large'); away.innerHTML = CROSS; away.title = 'Hide'; away.setAttribute('aria-label', 'Hide'); large.onclick = () => enlarge(p); away.onclick = () => { take_away(p); changed(); }; head.append(large, away);
+      head.ondblclick = e => { if (!e.target.closest('button')) enlarge(p); }; head.onpointerdown = e => { if (!e.target.closest('button') && e.button === 0) carry(e, p.show, p); }; box.append(head); el.append(box);
+      for (const g of ['x', 'y', 'xy']) { const grip = make('div', undefined, `grip ${g}`); grip.onpointerdown = e => stretch(e, p, g); el.append(grip); }
+      ({ film: filming, map: mapping, plot: plotting, around: surrounding })[kind](p, box); stage.append(el); watch.observe(el);
+    }
+    p.label.textContent = p.kind === 'plot' && p.show.length > 1 ? 'Plots' : title(p.show[0]); const s = p.el.style; s.left = p.x / grid[0] * 100 + '%'; s.top = p.y / grid[1] * 100 + '%'; s.width = p.w / grid[0] * 100 + '%'; s.height = p.h / grid[1] * 100 + '%'; p.el.style.order = p.y * 100 + p.x;
+    p.draw?.(); source(p);
+  }
+  $('empty').hidden = panels.length > 0; list_streams();
+}
+function enlarge(p) { for (const q of panels) if (q !== p) q.el.classList.remove('full'); p.el.classList.toggle('full'); }
+const GROUPS = { Cameras: () => cameras().map((_, i) => `camera ${i + 1}`), Depth: depths, 'Map and route': () => ['map', 'offset', 'progress'], Car: () => ['speed', 'pedals', 'steering', 'lateral', 'accel', 'yaw-rate', 'height'], World: () => ['around', 'light', 'limit', 'lane'], 'On the videos': () => Object.keys(DRAWN) };
+function list_streams() {
+  const box = $('streams'), folded = store.get('folded-streams') ?? [], focus = box.contains(document.activeElement) ? document.activeElement.title : null, top = box.scrollTop;
+  const on = id => DRAWN[id] ? drawn[id] : shown(id), item = id => { const b = make('button'); b.append(make('span', SIGNALS[id]?.short ?? (id === 'around' ? 'From above' : title(id).replace(/ depth$/, '')))); b.title = title(id); b.setAttribute('aria-pressed', !!on(id)); if (DRAWN[id]) { b.style.cursor = 'pointer'; b.onclick = () => overlay(id); return b; } b.onpointerdown = e => { if (e.button === 0) carry(e, [id], null); }; b.onclick = () => { if (b.moved) return; shown(id) ? hide(id) : add(id); changed(); }; return b; };
+  box.replaceChildren(...Object.entries(GROUPS).map(([name, list]) => [name, list()]).filter(([, ids]) => ids.length).map(([name, ids]) => {
+    const d = make('details'), head = make('summary'), rows = make('div'); d.open = !folded.includes(name); head.innerHTML = '<svg viewBox="0 0 10 10"><path d="M3 1l4 4-4 4"/></svg>'; head.title = name; head.append(make('b', name), make('small', `${ids.filter(on).length} of ${ids.length} shown`));
+    head.onclick = () => { const now_ = new Set(store.get('folded-streams') ?? []); d.open ? now_.add(name) : now_.delete(name); store.set('folded-streams', [...now_]); }; rows.append(...ids.map(item)); d.append(head, rows); return d;
+  }));
+  box.scrollTop = top; if (focus) [...box.querySelectorAll('button, summary')].find(e => e.title === focus)?.focus({ preventScroll: true });
+}
+
+/* ---------- moving and stretching ---------- */
+const cell = e => { const b = stage.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * grid[0], (e.clientY - b.top) / b.height * grid[1]]; };
+function target(e, show, from) {
+  const [x, y] = cell(e); if (x < 0 || y < 0 || x >= grid[0] || y >= grid[1]) return null;
+  const p = panels.find(p => x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h);
+  if (!p) { const r = gap(Math.floor(x), Math.floor(y)); return r && { do: 'put', r, words: 'Put here' }; }
+  if (p === from || !from && p.show.length === 1 && p.show[0] === show[0]) return null;
+  const u = (x - p.x) / p.w, v = (y - p.y) / p.h, close = [['left', u], ['right', 1 - u], ['top', v], ['bottom', 1 - v]].sort((a, b) => a[1] - b[1])[0], middle = close[1] > .27;
+  if (middle && isPlot(p) && show.every(s => SIGNALS[s])) return { do: 'join', p, r: rect(p), words: 'Add to these plots' };
+  if (middle && from) return { do: 'swap', p, r: rect(p), words: 'Swap' };
+  const side = close[0], r = rect(p); if (side === 'left' || side === 'right') { r.w /= 2; if (side === 'right') r.x += r.w; } else { r.h /= 2; if (side === 'bottom') r.y += r.h; }
+  return { do: 'half', p, side, r, words: 'Put here' };
+}
+function carry(e, show, from) {
+  const start = [e.clientX, e.clientY], button = e.currentTarget, id = e.pointerId; let going = false, to = null; button.moved = false; if (from?.el.classList.contains('full')) return;
+  const move = m => {
+    if (m.pointerId !== id) return; if (!going && Math.hypot(m.clientX - start[0], m.clientY - start[1]) < 6) return;
+    if (!going) { going = button.moved = true; button.setPointerCapture(id); stage.classList.add('busy'); from?.el.classList.add('gone'); $('carry').textContent = show.length > 1 ? 'Plots' : title(show[0]); $('carry').hidden = false; }
+    $('carry').style.left = m.clientX + 'px'; $('carry').style.top = m.clientY + 'px'; to = target(m, show, from); const d = $('drop'); d.hidden = !to; if (to) { d.textContent = to.words; d.style.left = `calc(${to.r.x / grid[0] * 100}% + 4px)`; d.style.top = `calc(${to.r.y / grid[1] * 100}% + 4px)`; d.style.width = `calc(${to.r.w / grid[0] * 100}% - 8px)`; d.style.height = `calc(${to.r.h / grid[1] * 100}% - 8px)`; }
+  };
+  const stop = m => {
+    if (m.pointerId !== id) return; removeEventListener('pointermove', move); removeEventListener('pointerup', stop); removeEventListener('pointercancel', stop); $('carry').hidden = $('drop').hidden = true; stage.classList.remove('busy'); from?.el.classList.remove('gone');
+    if (!going || !to || m.type !== 'pointerup') return;
+    if (to.do === 'swap') { const a = rect(from); Object.assign(from, rect(to.p)); Object.assign(to.p, a); }
+    else {
+      if (to.do !== 'put') { if (!from) for (const s of show) if (shown(s) !== to.p || to.do === 'half') hide(s); } else if (!from) show.forEach(hide);
+      if (from) { panels.splice(panels.indexOf(from), 1); if (to.do === 'join') { from.el.remove(); } close_gap(rect(from)); }
+      if (to.do === 'join') { to.p.show = [...new Set([...to.p.show, ...show])]; order(to.p); }
+      else { const r = to.do === 'half' ? halve(to.p, to.side) : fits(to.r) ? to.r : gap(to.r.x, to.r.y) ?? free(); if (from) panels.push(r ? Object.assign(from, r) : from); else if (r) panels.push({ show: [...show], ...r }); }
+    }
+    changed();
+  };
+  addEventListener('pointermove', move); addEventListener('pointerup', stop); addEventListener('pointercancel', stop);
+}
+/* a border moves, and with it everything that touches it */
+function shift(p, axis, to) {
+  const [s, l, t, n] = axis === 'x' ? ['x', 'w', 'y', 'h'] : ['y', 'h', 'x', 'w'], line = p[s] + p[l], before = new Set([p]), after = new Set(); let from = p[t], till = p[t] + p[n];
+  for (let grew = true; grew;) { grew = false; for (const q of panels) { const side = q[s] + q[l] === line ? before : q[s] === line ? after : null; if (side && !side.has(q) && q[t] < till && q[t] + q[n] > from) { side.add(q); from = Math.min(from, q[t]); till = Math.max(till, q[t] + q[n]); grew = true; } } }
+  const d = to - line; if (!d || [...before].some(q => q[l] + d < 1) || [...after].some(q => q[l] - d < 1)) return false;
+  const old = panels.map(rect); for (const q of before) q[l] += d; for (const q of after) { q[s] += d; q[l] -= d; }
+  if (panels.every(q => fits(q, [q]))) return true; panels.forEach((q, i) => Object.assign(q, old[i])); return false;
+}
+function stretch(e, p, g) {
+  if (e.button) return; e.preventDefault(); const grip = e.currentTarget; grip.setPointerCapture(e.pointerId); grip.classList.add('on');
+  grip.onpointermove = m => { const [x, y] = cell(m); let moved = false; if (g.includes('x')) moved = walk(p, 'x', 'w', Math.round(x)); if (g.includes('y')) moved = walk(p, 'y', 'h', Math.round(y)) || moved; if (moved) build(); };
+  grip.onpointerup = grip.onpointercancel = () => { grip.onpointermove = null; grip.classList.remove('on'); changed(); };
+}
+const walk = (p, s, l, to) => { let moved = false; for (let i = 0; i < 48 && p[s] + p[l] !== to; i++) { if (!shift(p, s, p[s] + p[l] + Math.sign(to - p[s] - p[l]))) break; moved = true; } return moved; };
+
+/* ---------- videos: one leads, the others are kept in step ---------- */
+const place = () => `${encodeURIComponent(run.name)}/${encodeURIComponent(drive.folder)}`;
+function filming(p, box) {
+  const v = p.film = make('video'); v.muted = v.playsInline = true; v.preload = 'auto'; box.prepend(v); p.stop = () => { v.removeAttribute('src'); v.load(); }; p.canvas = make('canvas'); box.append(p.canvas); p.paint = r => mark_up(p, r); p.draw = () => { const r = at(now); if (r) mark_up(p, r); };
+  v.onseeked = () => { if (p.want !== undefined) { const t = p.want; p.want = undefined; v.currentTime = t; } }; v.onloadedmetadata = () => { v.playbackRate = rate; v.currentTime = now + .001; if (playing) v.play().catch(() => {}); };
+}
+function source(p) { if (!p.film) return; const c = cameraOf(p.show[0]), from = `${sharp ? 'files' : p.el.clientWidth > 520 || p.from?.startsWith('light') ? 'light' : 'small'}/${place()}/${c.name}${p.show[0].startsWith('depth ') ? '_depth' : ''}.mp4?${Math.round(run.when)}`; if (p.from !== from && p.el.clientWidth) { p.from = from; p.want = undefined; p.film.src = from; } }
+const films = () => panels.filter(p => p.film), leader = () => films().reduce((a, b) => !a || b.w * b.h > a.w * a.h ? b : a, null)?.film;
+const seek = p => { const t = now + .001; if (p.film.seeking) p.want = t; else if (p.film.readyState) p.film.currentTime = t; };
+function go(t) { now = Math.max(0, Math.min(end() - 1 / hz, t)); films().forEach(seek); paint(); }
+const PLAY = '<svg viewBox="0 0 20 20"><path d="M5 2.5v15l13-7.5z"/></svg>', PAUSE = '<svg viewBox="0 0 20 20"><path d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg>';
+function play(on) { if (!log.length) return; playing = on; if (on && now > end() - 2.5 / hz) go(0); for (const { film } of films()) on ? film.play().catch(() => {}) : film.pause(); if (!on) films().forEach(seek); $('play').innerHTML = on ? PAUSE : PLAY; $('play').setAttribute('aria-label', on ? 'Pause' : 'Play'); }
+let before = 0;
+(function tick(t) {
+  const passed = Math.min(.1, (t - before) / 1000 || 0); before = t;
+  if (playing) {
+    const lead = leader(); if (lead?.src) { if (!lead.seeking && lead.readyState > 1) now = Math.max(0, lead.currentTime - .001); } else now += passed * rate;
+    for (const p of films()) { const v = p.film; if (v === lead) { if (v.playbackRate !== rate) v.playbackRate = rate; continue; } if (v.readyState < 2 || v.seeking) continue; const late = now - v.currentTime; if (Math.abs(late) > .4) v.currentTime = now + .001; else v.playbackRate = rate * (Math.abs(late) < .03 ? 1 : 1 + Math.max(-.2, Math.min(.2, late))); }
+    if (lead?.ended || now >= end() - 1.5 / hz) { now = Math.min(now, end() - 1 / hz); play(false); } paint();
+  }
+  requestAnimationFrame(tick);
+})();
+
+/* ---------- plots: one time axis for all in a panel ---------- */
+const FOOT = 20;
+function plotting(p, box) {
+  const c = p.canvas = make('canvas'); box.append(c); p.draw = () => plots(p); p.paint = r => needle(p, r);
+  const when = e => { const b = c.getBoundingClientRect(); return Math.max(0, Math.min(end(), (e.clientX - b.left - p.left) / (b.width - p.left - p.right) * end())); };
+  c.onpointerdown = e => { c.setPointerCapture(e.pointerId); go(when(e)); }; c.onpointermove = e => { ghost = when(e); e.buttons ? go(ghost) : paint(); }; c.onpointerleave = () => { ghost = null; paint(); };
+}
+function plots(p) {
+  p.base = null; const c = p.canvas; if (!c.clientWidth || !c.clientHeight || !log.length) { c.width = c.width; return; }
+  const [canvas, pen, w, h] = prepare(c), wide = p.wide = w > 620, left = p.left = wide ? 132 : 38, right = p.right = wide ? 104 : 12, edge = w - right, X = p.X = t => left + (edge - left) * Math.min(1, t / end());
+  const rows = p.rows = p.show.map(id => ({ id, ...SIGNALS[id] })), strips = rows.filter(r => !r.lines), real = rows.filter(r => r.lines), whole = real.reduce((n, r) => n + (r.part ?? .9), 0), TOP = strips.length ? wide ? 14 : 24 : 0, room = h - TOP - FOOT; let top = TOP; p.top = TOP;
+  if (strips.length) {
+    write(pen, 'Next light', wide ? 12 : left, wide ? 9 : 11, { size: wide ? 13 : 12 }); const y = p.strip = wide ? 1 : 16; pen.fillStyle = `rgba(${INK},.08)`; pen.fillRect(left, y, edge - left, 6);
+    for (let i = 0; i < log.length;) { const k = log[i].light?.colour; let j = i; while (j < log.length && log[j].light?.colour === k) j++; if (k) { pen.fillStyle = LIGHT[k]; pen.fillRect(X(i / hz), y, Math.max(1, X(j / hz) - X(i / hz)), 6); } i = j; }
+  }
+  for (const [a, b] of spans) { pen.fillStyle = `rgba(${INK},.05)`; pen.fillRect(X(a), TOP, X(b) - X(a), room); }
+  for (const r of real) {
+    const share = room * (r.part ?? .9) / whole, over = wide ? 8 : 20, from = r.from = top + over, tall = r.tall = Math.max(4, share - over - 5); r.words = top + 14; top += share;
+    let high = r.least ?? -1e9, low = r.both ? -high : 0; if (r.loose) low = 1e9; for (const [, f] of r.lines) for (const x of log) { const v = f(x); if (r.loose) { high = Math.max(high, v); low = Math.min(low, v); } else high = Math.max(high, Math.abs(v)); }
+    if (r.loose) { high = Math.ceil(high / r.step + .01) * r.step; low = Math.floor(low / r.step) * r.step; } else { high = r.step === 100 && r.both ? 100 : Math.ceil(high / r.step - .02) * r.step; low = r.both ? -high : 0; }
+    const y = r.y = v => from + tall * (high - v) / (high - low), marks = r.both ? [high, 0, low] : [high, (high + low) / 2, low];
+    for (const v of marks) { pen.fillStyle = `rgba(${INK},${v ? .1 : .34})`; pen.fillRect(left, Math.round(y(v)), edge - left, 1); if ((v || !r.both) && tall > 26) write(pen, String(Math.round(Math.abs(v))), left - 8, y(v) + 4, { size: 11, align: 'right', alpha: .5 }); }
+    if (wide) { if (r.under) { write(pen, r.name, 12, from + tall * .25 + 5, { size: 14, alpha: .95 }); write(pen, r.under, 12, from + tall * .75 + 5, { size: 14, alpha: .95 }); } else write(pen, r.name, 12, from + tall / 2 + (r.unit ? 0 : 5), { size: 14, alpha: .95 }); if (r.unit) write(pen, r.unit, 12, from + tall / 2 + 15, { size: 11, alpha: .5 }); }
+    else write(pen, (SIGNALS[r.id].title ?? r.name) + (r.unit ? `, ${r.unit}` : ''), left, r.words, { size: 12.5, alpha: .9 });
+    if (r.ends && tall > 34) { write(pen, r.ends[0], left + 6, from + 11, { size: 11, alpha: .42 }); write(pen, r.ends[1], left + 6, from + tall - 4, { size: 11, alpha: .42 }); }
+    for (const [rgb, f] of r.lines) {
+      const each = f_ => log.forEach((x, i) => f_(X(i / hz), y(f(x)))), zero = r.loose ? low : 0; pen.beginPath(); pen.moveTo(left, y(zero)); each((a, b) => pen.lineTo(a, b)); pen.lineTo(X(end()), y(zero)); pen.fillStyle = `rgba(${rgb},${rgb === INK ? .1 : .24})`; pen.fill();
+      pen.beginPath(); each((a, b) => pen.lineTo(a, b)); pen.strokeStyle = `rgb(${rgb})`; pen.lineWidth = 1.75; pen.lineJoin = 'round'; pen.stroke();
+    }
+  }
+  if (real[0]) for (const [a, b] of spans) if (X(b) - X(a) > 130) write(pen, `Standing still, ${Math.round(b - a)} s`, (X(a) + X(b)) / 2, real[0].from + real[0].tall / 2 + 4, { align: 'center', alpha: .8 });
+  const step = [1, 2, 5, 10, 15, 30, 60, 120].find(s => end() / s < (edge - left) / 60) ?? 300; for (let t = 0; t <= end() - step * .4; t += step) write(pen, t < 60 ? `${t} s` : clock(t).replace(/\.0$/, ''), X(t), h - 5, { size: 11, align: 'center', alpha: .5 });
+  for (const e of drive.events ?? []) if (e.type === 'collision' || e.type === 'red_light') { pen.fillStyle = LIGHT.red; pen.fillRect(X(e.t) - 1, TOP, 2, room); }
+  p.base = canvas; p.paint(at(now));
+}
+function needle(p, r) {
+  if (!p.base || !r) return; const k = Math.min(2, devicePixelRatio || 1), c = p.canvas.getContext('2d'), w = p.canvas.clientWidth, low = p.canvas.clientHeight - FOOT, x = p.X(now); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, p.canvas.width, p.canvas.height); c.drawImage(p.base, 0, 0); c.scale(k, k);
+  if (ghost !== null) { c.fillStyle = `rgba(${INK},.35)`; c.fillRect(p.X(ghost), p.top, 1, low - p.top); } c.fillStyle = `rgb(${INK})`; c.fillRect(x - .75, p.strip && !p.wide ? 16 : 0, 1.5, low - (p.strip && !p.wide ? 16 : 0));
+  for (const row of p.rows) {
+    if (!row.lines) { write(c, r.light ? `${r.light.colour}, ${Math.max(0, Math.round(r.light.distance))} m` : 'none', w - 12, p.wide ? 9 : 11, { align: 'right', alpha: .9 }); continue; }
+    for (const [rgb, f] of row.lines) if (row.lines.length < 2 || f(r)) { c.beginPath(); c.arc(x, row.y(f(r)), 4.5, 0, 7); c.fillStyle = `rgb(${rgb})`; c.fill(); c.lineWidth = 2; c.strokeStyle = '#1a2024'; c.stroke(); }
+    const [big_, unit] = row.value(r), y = row.from + row.tall / 2, tall = unit && row.tall > 40; if (p.wide) { write(c, big_ + (unit && !tall ? ` ${unit}` : ''), w - 12, y + (tall ? 4 : 5), { size: tall ? 24 : 14, bold: 700, align: 'right', alpha: 1 }); if (tall) write(c, unit, w - 12, y + 20, { align: 'right' }); } else write(c, big_ + (unit ? ` ${unit}` : ''), w - 12, row.words, { size: 12.5, bold: 700, align: 'right', alpha: 1 });
+  }
+}
+
+/* ---------- the map: the game's own streets, shore and parks; north is up ---------- */
+const maps = {}; let wanted = null;                                     // the city we want to see; its map may still be loading
+async function load(name) {
+  if (wanted === name) return; wanted = name; city = maps[name] ?? null; if (city) return;
+  try { const m = await (await fetch('map/' + name)).json(), ring = r => { const p = new Path2D(); for (const q of r) { for (let i = 0; i < q.length; i += 2) p[i ? 'lineTo' : 'moveTo'](q[i], q[i + 1]); p.closePath(); } return p; };
+    maps[name] = { land: ring(m.land), parks: ring(m.parks), streets: m.streets.map(([n, kind, width, ...d]) => { const p = []; let x = 0, z = 0; for (let i = 0; i < d.length; i += 2) p.push((x += d[i]) / 2, (z += d[i + 1]) / 2); const xs = p.filter((_, i) => !(i % 2)), zs = p.filter((_, i) => i % 2); return { name: m.names[n], kind, width, p, box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] }; }) };
+    if (wanted === name) { city = maps[name]; panels.forEach(p => p.kind === 'map' && p.draw()); }
+  } catch (e) { console.warn('no map', e); }
+}
+function mapping(p, box) {
+  const c = p.canvas = make('canvas'), words = make('div', undefined, 'place'); p.street = make('b'); p.where = make('span'); words.append(p.street, p.where); box.append(c, words); p.draw = () => survey(p); p.paint = r => ride(p, r);
+  c.onclick = e => { if (!p.view) return; const b = c.getBoundingClientRect(); let best = 40, t = null; log.forEach((r, i) => { const d = Math.hypot(p.view.X(r.x) - (e.clientX - b.left), p.view.Z(r.z) - (e.clientY - b.top)); if (d < best) { best = d; t = i / hz; } }); if (t !== null) go(t); };
+}
+function frame(chart) {                                      // which part of the city is shown: all of the drive, or close around the car
+  const w = chart.clientWidth, h = chart.clientHeight, r = at(now); if (near) return { x: r.x, z: r.z, k: Math.min(w, h) / 190, w, h };
+  let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const p of log) { a = Math.min(a, p.x); c = Math.max(c, p.x); b = Math.min(b, p.z); d = Math.max(d, p.z); }
+  const k = Math.max(.02, Math.min((w - 70) / (c - a + 40), (h - 120) / (d - b + 40), 2.4)); return { x: (a + c) / 2, z: (b + d) / 2 + 10 / k, k, w, h };
+}
+function survey(p) {
+  p.sheet = null; const chart = p.canvas; if (!chart.clientWidth || !chart.clientHeight || !log.length) return; const view = p.view = frame(chart), [canvas, pen, w, h, dpr] = prepare(chart), { x, z, k } = view, X = v => (v - x) * k + w / 2, Z = v => (v - z) * k + h / 2; view.X = X; view.Z = Z;
+  if (city) {
+    pen.setTransform(k * dpr, 0, 0, k * dpr, (w / 2 - x * k) * dpr, (h / 2 - z * k) * dpr); pen.fillStyle = '#273a45'; pen.fillRect(x - w / k, z - h / k, 2 * w / k, 2 * h / k); pen.fillStyle = '#39444b'; pen.fill(city.land, 'evenodd'); pen.fillStyle = '#3c5745'; pen.fill(city.parks); pen.lineCap = pen.lineJoin = 'round';
+    const wide = w / k / 2 + 30, high = h / k / 2 + 30, seen = city.streets.filter(s => s.box[0] < x + wide && s.box[2] > x - wide && s.box[1] < z + high && s.box[3] > z - high);
+    const lay = (color, least, which) => { pen.strokeStyle = color; for (const s of seen) if (which(s.kind)) { pen.lineWidth = Math.max(least / k, s.width * .85); pen.beginPath(); for (let i = 0; i < s.p.length; i += 2) pen.lineTo(s.p[i], s.p[i + 1]); pen.stroke(); } };
+    lay('#4d5a55', 1, n => n > 6); lay('#58656d', 1.5, n => n > 3 && n < 7); lay('#74828a', 2.5, n => n < 4);
+    pen.setTransform(dpr, 0, 0, dpr, 0, 0); label(pen, seen, X, Z, k, w, h);
+  } else { pen.fillStyle = '#39444b'; pen.fillRect(0, 0, w, h); }
+  p.sheet = canvas; p.told = undefined; ride(p, at(now));
+}
+function label(pen, seen, X, Z, k, w, h) {                   // each street once, along its longest straight piece in sight
+  const best = new Map(), taken = [], size = 11.5; pen.font = `500 ${size}px Figtree,system-ui,sans-serif`;
+  for (const s of seen) if (s.name && s.kind < 6) for (let i = 0; i + 3 < s.p.length; i += 2) {
+    const [a, b, c, d] = [X(s.p[i]), Z(s.p[i + 1]), X(s.p[i + 2]), Z(s.p[i + 3])], mx = (a + c) / 2, my = (b + d) / 2, long = Math.hypot(c - a, d - b); if (mx < 50 || my < 40 || mx > w - 50 || my > h - 80) continue;
+    const mid = log.reduce((m, r, n) => n % 20 ? m : Math.min(m, Math.hypot(X(r.x) - mx, Z(r.z) - my)), 1e9), worth = Math.min(long, 160) - (mid < 40 ? 400 : 0); if (mid < 26) continue; if (worth > (best.get(s.name)?.worth ?? -1e9)) best.set(s.name, { mx, my, turn: Math.atan2(d - b, c - a), worth, kind: s.kind });
+  }
+  for (const [name, l] of [...best].sort((a, b) => a[1].kind - b[1].kind || b[1].worth - a[1].worth)) {
+    const words = name.replace(/\bWest\b/, 'W').replace(/\bEast\b/, 'E').replace(/ Street$/, ' St').replace(/ Avenue$/, ' Av'), half = pen.measureText(words).width / 2 + 7; let turn = l.turn; if (turn > Math.PI / 2) turn -= Math.PI; if (turn <= -Math.PI / 2) turn += Math.PI;
+    if (taken.length > 13 || taken.some(o => Math.hypot(o.mx - l.mx, o.my - l.my) < Math.max(30, (o.half + half) * .8))) continue; taken.push({ mx: l.mx, my: l.my, half });
+    pen.save(); pen.translate(l.mx, l.my); pen.rotate(turn); pen.textAlign = 'center'; pen.lineWidth = 4; pen.lineJoin = 'round'; pen.strokeStyle = '#39444b'; pen.strokeText(words, 0, 4); pen.fillStyle = '#d9dedf'; pen.fillText(words, 0, 4); pen.restore();
+  }
+}
+function street(r) {
+  let best = 14, name = ''; for (const s of city?.streets ?? []) { if (!s.name || s.kind > 6 || r.x < s.box[0] - 15 || r.x > s.box[2] + 15 || r.z < s.box[1] - 15 || r.z > s.box[3] + 15) continue;
+    for (let i = 0; i + 3 < s.p.length; i += 2) { const [a, b, c, d] = s.p.slice(i, i + 4), l = (c - a) ** 2 + (d - b) ** 2 || 1, t = Math.max(0, Math.min(1, ((r.x - a) * (c - a) + (r.z - b) * (d - b)) / l)), q = Math.hypot(a + t * (c - a) - r.x, b + t * (d - b) - r.z), turned = Math.abs(Math.sin(Math.atan2(c - a, b - d) - r.yaw)) * 8; if (q + turned < best) { best = q + turned; name = s.name; } } }
+  return name;
+}
+function ride(p, r) {
+  if (!p.sheet || !r) return; const { X, Z, k: scale, x, z } = p.view, k = Math.min(2, devicePixelRatio || 1); if (near && Math.hypot(r.x - x, r.z - z) * scale > 40) return survey(p);
+  const pen = p.canvas.getContext('2d'); pen.setTransform(1, 0, 0, 1, 0, 0); pen.drawImage(p.sheet, 0, 0); pen.scale(k, k); pen.lineCap = pen.lineJoin = 'round'; const last = log.length - 1, here = Math.min(last, Math.round(now * hz));
+  const line = (to, color, width) => { pen.strokeStyle = color; pen.lineWidth = width; pen.beginPath(); for (let i = 0; i <= to; i += 4) pen.lineTo(X(log[i].x), Z(log[i].z)); pen.lineTo(X(log[to].x), Z(log[to].z)); pen.stroke(); }; line(last, '#1a2024', 8); line(last, '#c79a0a', 4.5); line(here, `rgb(${TAXI})`, 4.5);
+  const dot = (q, color, size) => { pen.beginPath(); pen.arc(X(q.x), Z(q.z), size, 0, 7); pen.fillStyle = color; pen.fill(); pen.lineWidth = 2.5; pen.strokeStyle = '#1a2024'; pen.stroke(); };
+  dot(log[0], '#f5f3ee', 5); if (drive.passed) dot(log[last], LIGHT.green, 6.5); for (const e of drive.events ?? []) if (e.type === 'collision' || e.type === 'red_light') dot(at(e.t), LIGHT.red, 6.5);
+  pen.save(); pen.translate(X(r.x), Z(r.z)); pen.rotate(r.yaw); pen.beginPath(); pen.moveTo(0, -13); pen.lineTo(9.5, 10); pen.lineTo(0, 5); pen.lineTo(-9.5, 10); pen.closePath(); pen.lineWidth = 5; pen.strokeStyle = '#1a2024'; pen.stroke(); pen.fillStyle = `rgb(${TAXI})`; pen.fill(); pen.restore();
+  if (p.told === undefined || Math.abs(now - p.told) > .4) { p.told = now; p.street.textContent = street(r); p.where.textContent = `${r.lat.toFixed(5)}, ${r.lon.toFixed(5)}`; }
+}
+
+/* ---------- everybody around the car, and the lanes: from above, and drawn on the videos ---------- */
+let others = [], road = { lanes: [], parked: [] }, parked = new Map(), drawn = { boxes: false, lines: false, ...store.get('drawn') }, reach = 45;
+const overlay = id => { drawn[id] = !drawn[id]; store.set('drawn', drawn); list_streams(); paint(); };
+const around = () => { const o = others[Math.max(0, Math.min(others.length - 1, Math.round(now * hz)))]; return o ? [...o.moving, ...o.parked.flatMap(id => parked.get(id) ?? [])] : []; };
+const TINT = { person: '#f0783a', cyclist: '#58c78c', parked: '#7f8c94' }, tint = o => TINT[o.kind] ?? '#4a9df0';
+const LINE = { centre: ['#ffc400', []], lane: ['#f5f3ee', [3, 6]], bus: ['#f5f3ee', []], edge: ['#f5f3ee', []], bike: ['#58c78c', []], parking: ['#a4adb3', []], kerb: ['#7f8c94', []] };
+const near_by = (l, r, m) => l.centre.some(q => Math.abs(q[0] - r.x) < m && Math.abs(q[2] - r.z) < m);
+function surrounding(p, box) {
+  const c = p.canvas = make('canvas'); box.append(c); p.draw = () => { p.pen = null; p.paint(at(now)); }; p.paint = r => above(p, r);
+  c.addEventListener('wheel', e => { e.preventDefault(); reach = Math.max(12, Math.min(90, reach * Math.exp(e.deltaY * .0015))); paint(); }, { passive: false }); c.title = 'Scroll to zoom';
+}
+function above(p, r) {
+  const c = p.canvas, w = c.clientWidth, h = c.clientHeight, dpr = Math.min(2, devicePixelRatio || 1); if (!w || !h || !r) return;
+  if (!p.pen) { c.width = w * dpr; c.height = h * dpr; p.pen = c.getContext('2d'); }
+  const pen = p.pen, k = h / (reach * 1.45), s = Math.sin(r.yaw), q = Math.cos(r.yaw), cx = w / 2, cy = h * .7;       // the car looks up
+  pen.setTransform(dpr, 0, 0, dpr, 0, 0); pen.clearRect(0, 0, w, h); pen.lineJoin = 'round';
+  const X = (x, z) => cx + ((x - r.x) * q + (z - r.z) * s) * k, Y = (x, z) => cy - ((x - r.x) * s - (z - r.z) * q) * k, trace = l => l.forEach((a, i) => pen[i ? 'lineTo' : 'moveTo'](X(a[0], a[2]), Y(a[0], a[2])));
+  const lanes = road.lanes.filter(l => near_by(l, r, reach * 1.6));
+  for (const l of lanes) { pen.beginPath(); trace(l.left); [...l.right].reverse().forEach(a => pen.lineTo(X(a[0], a[2]), Y(a[0], a[2]))); pen.fillStyle = r.lane?.id === l.id ? '#4d5a63' : l.use === 'bike' ? '#33493f' : l.use === 'bus' ? '#53403c' : '#3c474e'; pen.fill(); }
+  for (const l of lanes) for (const side of ['left', 'right']) { const [color, dash] = LINE[l[side + '_type']]; pen.beginPath(); trace(l[side]); pen.setLineDash(dash.map(d => d * k)); pen.strokeStyle = color; pen.lineWidth = Math.max(1, .15 * k); pen.stroke(); }
+  pen.setLineDash([]); const here = Math.round(now * hz); pen.beginPath(); for (let i = here; i < Math.min(log.length, here + 12 * hz); i += 3) pen[i === here ? 'moveTo' : 'lineTo'](X(log[i].x, log[i].z), Y(log[i].x, log[i].z)); pen.strokeStyle = `rgba(${TAXI},.55)`; pen.lineWidth = 3; pen.stroke();
+  for (const o of around()) {
+    pen.save(); pen.translate(X(o.x, o.z), Y(o.x, o.z)); pen.rotate(o.yaw - r.yaw); pen.globalAlpha = o.seen === false ? .35 : 1; const W = Math.max(4, o.width * k), L = Math.max(4, o.length * k);
+    if (o.speed > .5) { pen.beginPath(); pen.moveTo(0, -L / 2); pen.lineTo(0, -L / 2 - o.speed * k); pen.strokeStyle = tint(o); pen.lineWidth = 1.5; pen.stroke(); }
+    pen.beginPath(); pen.roundRect(-W / 2, -L / 2, W, L, Math.min(W, L) * .25); pen.fillStyle = tint(o); pen.fill(); pen.restore();
+  }
+  pen.beginPath(); pen.roundRect(cx - Math.max(3, .9 * k), cy - Math.max(5, 2.4 * k), Math.max(6, 1.8 * k), Math.max(10, 4.8 * k), 3); pen.fillStyle = `rgb(${TAXI})`; pen.fill(); pen.lineWidth = 1.5; pen.strokeStyle = '#1a2024'; pen.stroke();
+}
+/* where a point of the city is in a camera's picture; the same lens as in the game */
+function lens(c, r) {
+  const turn = (p, y, z) => { const [a, b, d, e, f, g] = [Math.cos(p), Math.sin(p), Math.cos(y), Math.sin(y), Math.cos(z), Math.sin(z)]; return [[d * f + e * g * b, f * e * b - d * g, a * e], [a * g, a * f, -b], [d * g * b - e * f, e * g + d * f * b, a * d]]; };      // as three.js, order YXZ
+  const A = turn(r.pitch, -r.yaw, 0), C = turn(c.pitch, -c.yaw, -c.roll), M = A.map(l => [0, 1, 2].map(j => l[0] * C[0][j] + l[1] * C[1][j] + l[2] * C[2][j])), s = Math.sin(r.yaw), k = Math.cos(r.yaw), [k1, k2, k3, k4] = c.distortion;
+  const at_ = [r.x + s * c.forward + k * c.right, r.y + c.up * Math.cos(r.pitch) + c.forward * Math.sin(r.pitch), r.z - k * c.forward + s * c.right];
+  return (x, y, z) => {
+    const d = [x - at_[0], y - at_[1], z - at_[2]], [a, b, e] = [0, 1, 2].map(j => d[0] * M[0][j] + d[1] * M[1][j] + d[2] * M[2][j]);
+    if (c.lens === 'pinhole') return e > -.3 ? null : [c.size[0] / 2 - c.focal * a / e, c.size[1] / 2 + c.focal * b / e];
+    const side = Math.hypot(a, b), t = Math.atan2(side, -e), u = t * t; if (t > c.edge) return null; const f = c.focal * t * (1 + u * (k1 + u * (k2 + u * (k3 + u * k4)))) / (side || 1); return [c.size[0] / 2 + a * f, c.size[1] / 2 - b * f];
+  };
+}
+function mark_up(p, r) {
+  const any = drawn.boxes || drawn.lines, c = p.canvas; if (!any && !p.marked) return; const w = c.clientWidth, h = c.clientHeight, dpr = Math.min(2, devicePixelRatio || 1), pen = c.getContext('2d');
+  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); } pen.setTransform(1, 0, 0, 1, 0, 0); pen.clearRect(0, 0, c.width, c.height); p.marked = any; if (!any || !w) return;
+  const spec = cameraOf(p.show[0]), [W, H] = spec.size, k = Math.min(w / W, h / H), see = lens(spec, r); pen.setTransform(k * dpr, 0, 0, k * dpr, (w - W * k) / 2 * dpr, (h - H * k) / 2 * dpr); pen.beginPath(); pen.rect(0, 0, W, H); pen.save(); pen.clip(); pen.lineJoin = 'round';
+  const path = list => { let up = true; for (const a of list) { const q = see(...a); if (!q || Math.abs(q[0]) > 9 * W || Math.abs(q[1]) > 9 * H) { up = true; continue; } pen[up ? 'moveTo' : 'lineTo'](...q); up = false; } };
+  const between = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a.map((v, j) => v + (b[j] - v) * i / n));
+  if (drawn.lines) for (const l of road.lanes) if (near_by(l, r, 60)) for (const side of ['left', 'right']) { pen.beginPath(); const pts = l[side].filter(a => Math.hypot(a[0] - r.x, a[2] - r.z) < 60); pts.forEach((a, i) => { if (i && Math.hypot(a[0] - pts[i - 1][0], a[2] - pts[i - 1][2]) < 3) path(between(pts[i - 1], a, 3)); }); pen.strokeStyle = LINE[l[side + '_type']][0]; pen.globalAlpha = .85; pen.lineWidth = 1.6 / k; pen.stroke(); }
+  pen.globalAlpha = 1;
+  if (drawn.boxes) for (const o of around()) {
+    if (o.seen === false || Math.hypot(o.x - r.x, o.z - r.z) > 70) continue; const s = Math.sin(o.yaw), q = Math.cos(o.yaw), corner = i => { const f = (i & 1 ? .5 : -.5) * o.length, g = (i & 2 ? .5 : -.5) * o.width; return [o.x + s * f + q * g, o.y + (i & 4 ? o.height : 0), o.z - q * f + s * g]; };
+    pen.beginPath(); for (let i = 0; i < 8; i++) for (const j of [1, 2, 4]) if (!(i & j)) path(between(corner(i), corner(i | j), spec.lens === 'fisheye' ? 6 : 4)); pen.strokeStyle = tint(o); pen.lineWidth = 1.6 / k; pen.stroke();
+  }
+  pen.restore();
+}
+
+/* ---------- everything that moves with the time ---------- */
+function paint() {
+  const r = at(now); if (!r) return; for (const p of panels) p.paint?.(r); const t = $('time');
+  $('clock').replaceChildren(make('b', clock(now)), make('span', ` / ${clock(end())}`)); $('done').style.width = Math.min(1, now / (end() - 1 / hz)) * 100 + '%'; t.setAttribute('aria-valuemax', end().toFixed(1)); t.setAttribute('aria-valuenow', now.toFixed(1)); t.setAttribute('aria-valuetext', clock(now));
+}
+
+/* ---------- controls ---------- */
+$('play').innerHTML = PLAY; $('play').onclick = () => play(!playing);
+const slide = e => { const b = $('time').getBoundingClientRect(); go((e.clientX - b.left) / b.width * end()); }; $('time').onpointerdown = e => { $('time').setPointerCapture(e.pointerId); slide(e); }; $('time').onpointermove = e => { if (e.buttons) slide(e); };
+const choices = (box, list, first, words, set) => { for (const x of list) { const b = make('button', words(x)); b.setAttribute('aria-pressed', x === first); b.onclick = () => { for (const o of box.children) o.setAttribute('aria-pressed', o === b); set(x); }; box.append(b); } };
+choices($('rate'), [.5, 1, 2, 4], 1, x => `${x}×`, x => { rate = x; for (const { film } of films()) film.playbackRate = x; }); choices($('fine'), [false, true], false, x => x ? 'Full' : 'Light', x => { sharp = x; panels.forEach(source); });
+$('fine').title = 'Light loads quickly. Full is the video as it was recorded.';
+const fold = () => { store.set('folded', document.body.classList.toggle('wide')); }; $('fold').onclick = fold; if (store.get('folded')) document.body.classList.add('wide');
+const full = () => document.fullscreenElement ? document.exitFullscreen() : document.querySelector('main').requestFullscreen(); $('full').onclick = full;
+const menus = [...document.querySelectorAll('.menu')], shut = but => menus.forEach(m => { if (m !== but) { m.lastElementChild.hidden = true; m.firstElementChild.setAttribute('aria-expanded', false); } });
+for (const m of menus) m.firstElementChild.onclick = () => { const open = m.lastElementChild.hidden; shut(); m.lastElementChild.hidden = !open; m.firstElementChild.setAttribute('aria-expanded', open); }; addEventListener('pointerdown', e => shut(e.target.closest('.menu')));
+for (let n = 1; n <= 5; n++) for (let m = 1; m <= 6; m++) { const b = make('button'); b.title = `${m} × ${n}`; b.setAttribute('aria-label', `${m} columns, ${n} rows`); b.onpointerenter = b.onfocus = () => [...$('split').children].forEach((o, i) => o.classList.toggle('on', i % 6 < m && i < n * 6)); b.onclick = () => { split(m, n); shut(); }; $('split').append(b); }
+$('reset').onclick = () => { store.set('layout-' + cameras().length, null); arrange(standard()); shut(); };
+$('keep').onclick = async () => { const r = await fetch('layout', { method: 'POST', headers: { 'X-Jaywalk': 'layout' }, body: JSON.stringify(written()) }).catch(() => null), n = cameras().length; $('told').textContent = r?.ok ? `Saved in jaywalk/layout.yaml, for drives with ${n} camera${n === 1 ? '' : 's'}.` : `Not saved${r ? ': ' + await r.text() : ', the server does not answer'}.`; if (r?.ok) { defaults = await (await fetch('layout')).json(); store.set('layout-' + n, null); } };
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.target.tagName === 'SELECT') return; const list = run?.results ?? [], i = list.indexOf(drive), k = e.key;
+  if (k === ' ') { if (e.target.tagName === 'SUMMARY' || e.target.tagName === 'BUTTON' && e.target.id !== 'play') return; play(!playing); } else if (k === 'ArrowLeft' || k === 'ArrowRight') { play(false); go(now + (k === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1 : 1 / hz)); }
+  else if (k === 'ArrowUp' && list[i - 1]) open(list[i - 1]); else if (k === 'ArrowDown' && list[i + 1]) open(list[i + 1]); else if (k === 'f') full(); else if (k === 'b') fold(); else if (k === 'Escape') { shut(); panels.forEach(p => p.el.classList.remove('full')); } else return; e.preventDefault();
+});
+
+/* ---------- which drive ---------- */
+async function open(d) {
+  if (playing) play(false); drive = d; load(d.city ?? 'nyc'); log = []; others = []; road = { lanes: [], parked: [] }; parked = new Map(); now = 0; spans = []; for (const b of $('list').children) { b.setAttribute('aria-current', b.drive === d); if (b.drive === d) b.scrollIntoView({ block: 'nearest' }); }
+  history.replaceState(null, '', '#' + encodeURIComponent(run.name) + '/' + d.scene + '-' + d.seed); document.title = nice(d.scene) + ', Jaywalk'; $('title').textContent = nice(d.scene);
+  $('how').textContent = d.error ? `Failed to run: ${d.error}` : `${how(d)}${d.crash ? ' at ' + Math.round(parseFloat(d.crash.split(' at ')[1]) * MPH) + ' mph' : ''}. Score ${Math.round(d.score)}, ${Math.round(d.route)}% of the route, seed ${d.seed}.`; $('how').title = $('how').textContent;
+  $('marks').replaceChildren(...(d.events ?? []).map(e => { const b = make('button', said(e), e.type === 'actor' ? '' : 'bad'); b.append(make('span', clock(e.t))); b.title = 'Two seconds before'; b.onclick = () => { go(e.t - 2); play(true); }; return b; }));
+  const menu = $('save').lastElementChild, link = (words, more, path) => { const a = make('a', words); a.href = path; a.download = ''; a.append(make('small', more)); return a; }; $('save').hidden = !!d.error;
+  if (!d.error) menu.replaceChildren(...d.cameras.flatMap(c => [link(big(nice(c.name)), `${c.name}.mp4, ${c.size.join(' × ')}`, `files/${place()}/${c.name}.mp4?save`), ...c.depth ? [link(big(nice(c.name)) + ' depth', `${c.name}_depth.mp4`, `files/${place()}/${c.name}_depth.mp4?save`)] : []]), link('Log', 'log.csv, 120 lines a second', `files/${place()}/log.csv?save`), link('Log with events', 'log.jsonl', `files/${place()}/log.jsonl?save`), link('Everybody around', 'objects.jsonl', `files/${place()}/objects.jsonl?save`), link('Lanes', 'road.json', `files/${place()}/road.json?save`), link('All of this drive', '.zip', `zip/${place()}`), link('The whole run', '.zip', `zip/${encodeURIComponent(run.name)}`));
+  arrange(d.error ? { cameras: 0, grid: [1, 1], panels: [] } : store.get('layout-' + cameras().length) ?? standard()); if (d.error) return;
+  const r = await fetch(`files/${place()}/log.jsonl?${Math.round(run.when)}`), lines = r.ok ? (await r.text()).trim().split('\n').map(l => JSON.parse(l)) : []; if (drive !== d) return; log = lines;
+  for (let i = 0; i < log.length;) { let j = i; while (j < log.length && Math.abs(log[j].speed) < .2) j++; if (j - i > 8 * hz) spans.push([i / hz, j / hz]); i = j + 1; }
+  const more = file => fetch(`files/${place()}/${file}?${Math.round(run.when)}`).then(r => r.ok ? r.text() : '').catch(() => ''); Promise.all([more('road.json'), more('objects.jsonl')]).then(([a, b]) => { if (drive !== d) return; if (a) { road = JSON.parse(a); parked = new Map(road.parked.map(o => [o.id, o])); } if (b) others = b.trim().split('\n').map(l => JSON.parse(l)); paint(); });
+  $('time').replaceChildren($('done'), ...(d.events ?? []).map(e => { const i = make('i', undefined, e.type === 'actor' ? '' : 'bad'); i.style.left = e.t / end() * 100 + '%'; i.title = said(e); return i; })); panels.forEach(p => p.draw?.()); paint();
+}
+function choose(name, which) {
+  run = all.find(r => r.name === name) ?? all[0]; hz = run.options?.hz ?? 20; $('run').value = run.name;
+  $('sum').replaceChildren(make('b', run.score === null ? '–' : String(Math.round(run.score))), `${run.passed} of ${run.episodes} passed, agent ${run.agent.split('/').at(-1)}`); $('sum').title = 'Average score' + (run.truth?.length ? `. This agent uses exact truth: ${run.truth.join(', ')}` : '');
+  const many = new Set(run.results.filter(d => d.seed !== run.results.find(o => o.scene === d.scene).seed).map(d => d.scene));
+  $('list').replaceChildren(...run.results.map(d => { const b = make('button'), i = make('i'), c = d.cameras?.[0]; b.drive = d; if (c) i.style.backgroundImage = `url("still/${encodeURIComponent(run.name)}/${d.folder}/${c.name}.mp4?${Math.max(0, d.end === 'goal' ? d.seconds * .45 : d.seconds - .4).toFixed(1)}")`; b.append(i, make('b', big(nice(d.scene))), make('small', (d.end === 'goal' ? 'Passed' : how(d)) + (many.has(d.scene) ? `, seed ${d.seed}` : ''), d.passed ? '' : 'bad')); b.title = d.error ?? `Seed ${d.seed}, score ${Math.round(d.score)}`; b.onclick = () => open(d); return b; }));
+  const d = run.results.find(d => `${d.scene}-${d.seed}` === which) ?? run.results.find(d => !d.passed && !d.error) ?? run.results[0]; if (d) open(d);
+}
+$('run').onchange = () => { choose($('run').value); $('run').blur(); };
+(async () => {
+  const say = words => { document.querySelector('main').textContent = words; }, [a, l] = await Promise.all([fetch('runs'), fetch('layout')]); all = await a.json(); if (!l.ok) return say(await l.text()); defaults = await l.json();
+  if (!all.length) return say('No runs yet. Make one with: uv run jaywalk run');
+  const day = r => { const d = new Date(r.when * 1000), t = d.toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); return /^\d{4}-/.test(r.name) ? t : `${r.name}, ${t}`; };
+  $('run').append(...all.map(r => Object.assign(make('option', day(r)), { value: r.name })));
+  await Promise.race([Promise.all([document.fonts.load('500 14px Figtree'), document.fonts.load('700 14px Figtree')]).catch(() => {}), new Promise(r => setTimeout(r, 800))]);
+  const [name, which] = location.hash.slice(1).split('/').map(decodeURIComponent); choose(name, which);
+})();
+</script></html>

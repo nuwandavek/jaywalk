@@ -1,4 +1,4 @@
-"""Is the car real? Puts the game's own physics (addon/physics.js) on an endless flat road and compares it with
+"""Is the car real? Puts the game's own physics (shared/physics.js) on an endless flat road and compares it with
 measurements of real cars.     uv run python tests/physics.py
 
 The real numbers, and where they are from:
@@ -24,7 +24,8 @@ from urllib.request import urlopen
 
 from websockets.sync.client import connect
 
-from nyc.engine import ROOT, chrome, die_with_us
+from jaywalk.city import ROOT
+from jaywalk.engine import chrome, die_with_us
 
 FT, MPH = .3048, .44704
 REAL = {    # car: {test: (real value, allowed difference)}
@@ -70,9 +71,9 @@ TRACK = r"""
 
 
 def measure():
-    text = (ROOT / 'addon/cab.js').read_text()
+    text = (ROOT / 'cities/nyc/addon/cab.js').read_text()
     sizes = {n: json.loads(s) for n, s in re.findall(r"^\s*(\w+):\s*\{ label: '[^']*', size: (\[[^\]]*\])", text, re.M)}
-    home = tempfile.TemporaryDirectory(prefix='nyc-test-', ignore_cleanup_errors=True)
+    home = tempfile.TemporaryDirectory(prefix='jaywalk-test-', ignore_cleanup_errors=True)
     browser = subprocess.Popen([chrome(), '--headless', '--no-sandbox', '--password-store=basic', '--remote-debugging-port=0', f'--user-data-dir={home.name}', 'about:blank'],
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, preexec_fn=die_with_us)
     try:
@@ -90,7 +91,7 @@ def measure():
                 if 'exceptionDetails' in r:
                     raise SystemExit(json.dumps(r['exceptionDetails'], indent=1)[:1500])
                 return r['result'].get('value')
-            run((ROOT / 'addon/physics.js').read_text())
+            run((ROOT / 'shared/physics.js').read_text())
             return run(TRACK.replace("SIZES", json.dumps(sizes)))
     finally:
         browser.kill()

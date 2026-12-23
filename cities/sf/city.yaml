@@ -1,0 +1,3 @@
+title: San Francisco
+port: 8773
+grid: {kind: flat, origin: [37.77, -122.4376], metres: [110992.10220701229, 88106.15470887098]}      # metres from Duboce Park

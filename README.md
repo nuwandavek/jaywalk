@@ -1,6 +1,13 @@
-# Drive New York
+# Jaywalk
 
-A 3D Manhattan with traffic, people and working traffic lights, made from [bikenyc.netlify.app](https://bikenyc.netlify.app/) and turned into a car game. There are two ways in:
+A driving simulator with real cities in 3D, traffic, people and working traffic lights. So far there are two:
+
+| | Made from | Run episodes | Play |
+|---|---|---|---|
+| `nyc`, New York | [bikenyc.netlify.app](https://bikenyc.netlify.app/) | 10 scenes | yes |
+| `sf`, San Francisco | [ridearoundsf.com](https://ridearoundsf.com/) | 8 scenes | not yet |
+
+There are two ways in:
 
 - **Play it:** drive with the keys, in your browser.
 - **Run it as an engine:** a Python program drives, many episodes at a time, and each drive is scored, filmed and logged.
@@ -22,24 +29,25 @@ ssh -N -L 8770:127.0.0.1:8770 <user>@<Tailscale address>
 ## Run episodes
 
 ```bash
-uv run nyc run busy_avenue --size 1928x1208 --show
-uv run nyc run --seeds 2 --workers 6
-uv run nyc show
-uv run nyc list
+uv run jaywalk run busy_avenue --size 1928x1208 --show
+uv run jaywalk run sf/lombard --show
+uv run jaywalk run nyc --seeds 2 --workers 6
+uv run jaywalk show
+uv run jaywalk list
 ```
 
-The first drives one scene at full resolution, as fast as it can, and then gives a link to watch the video. The second drives all ten scenes twice, six at a time. `show` is the page with all earlier runs, on port 8772. Add `--watch` to look in while a run is going.
+The first drives one scene at full resolution, as fast as it can, and then gives a link to watch the video. The second goes down Lombard Street. The third drives all scenes of New York twice, six at a time. `show` is the page with all earlier runs, on port 8772. Add `--watch` to look in while a run is going.
 
-To test your own model, copy [examples/my_driver.py](examples/my_driver.py) and pass `--driver path/to/file.py:ClassName`. [BENCH.md](BENCH.md) is the full guide: the API, scene files, the score and the log.
+To test your own model, copy [examples/my_agent.py](examples/my_agent.py) and pass `--agent path/to/file.py:ClassName`. [BENCH.md](BENCH.md) is the full guide: the API, scene files, the score and the log.
 
 ## What is shared, and what is not
 
-It is one game. A change to the city, the traffic or the physics reaches both.
+This is New York, played or run. It is one game: a change to the city, the traffic or the physics reaches both.
 
 | | Play | Run episodes |
 |---|---|---|
 | City, traffic, people, traffic lights | shared | shared |
-| Physics (`addon/physics.js`) | shared | shared |
+| Physics (`shared/physics.js`) | shared | shared |
 | Who drives | you, with the keys | your program |
 | Help for the driver | steering is held within the grip, slides are caught | none: the program's wheel goes straight to the wheels |
 | Where it runs and is drawn | in your browser, on your computer's graphics card | on this computer's graphics card, in hidden browsers |
@@ -50,9 +58,17 @@ It is one game. A change to the city, the traffic or the physics reaches both.
 | View | four cameras, minimap, plots | any number of cameras on the car, also fisheye, set by you |
 | What is left afterwards | nothing | video, log and score in `results/` |
 
+Between the cities:
+
+| | |
+|---|---|
+| Shared by both | physics, scenes, actors, agents, cameras, depth, score, log, results page |
+| Shared code, used by San Francisco only so far | the logic of traffic lights, cars and people (`shared/brain.js`) |
+| Each city's own | map, buildings, how things are drawn, scene files; New York still has its own traffic and lights |
+
 ## Is the physics real?
 
-The car has mass, tyres that share their grip between braking and turning, weight that shifts, engine power, rolling and air resistance, and crashes that pass on momentum. The equations are explained in [addon/physics.js](addon/physics.js). This puts the cars on a test track and compares them with published measurements of real ones:
+The car has mass, tyres that share their grip between braking and turning, weight that shifts, engine power, rolling and air resistance, and crashes that pass on momentum. The equations are explained in [shared/physics.js](shared/physics.js). This puts the cars on a test track and compares them with published measurements of real ones:
 
 ```bash
 uv run python tests/physics.py
@@ -62,11 +78,13 @@ uv run python tests/physics.py
 
 | | |
 |---|---|
-| `original/` | the downloaded game files that get changed, untouched |
-| `addon/` | our part: `physics.js`, `cab.js` (vehicles, cameras, settings, plots), `bench.js` (lets a program drive) |
-| `cab.py` | puts both together into `bikenyc/`; run `python3 cab.py` after a change in `addon/` |
-| `bikenyc/` | the finished game, served by `serve.py` |
-| `nyc/` | the Python side: engine, world, scenes, drivers, score, runner, live view, results page |
+| `shared/` | the same for every city: `physics.js`, `car.js` (our car), `brain.js` (lights, traffic, people), `bench.js` (lets a program drive) |
+| `cities/<city>/city.js` | connects a city's game to the shared part |
+| `cities/<city>/original/` | the downloaded game, untouched |
+| `cities/<city>/build.py` | puts everything together into `game/`; run `python3 cities/sf/build.py` after a change in `shared/` or the city |
+| `cities/<city>/scenes/` | the scenes |
+| `cities/nyc/addon/` | the playable car game: vehicles, cameras, settings, plots |
+| `jaywalk/` | the Python side: engine, world, scenes, agents, score, runner, live view, results page |
 | `results/` | your runs (not in git) |
 
 ## Needs

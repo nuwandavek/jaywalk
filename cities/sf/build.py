@@ -1,0 +1,51 @@
+"""Put our driving sim into the local copy of ridearoundsf.com: original/ -> game/. Run it again after every change:
+    python3 cities/sf/build.py
+The city's own code stays as it is. Added are the shared scripts, city.js, and one small module that lets its lamps show our lights."""
+import os
+import re
+import shutil
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SHARED, SITE, KEEP = HERE.parent.parent / 'shared', HERE / 'game', HERE / 'original'
+SCRIPTS = SHARED / 'physics.js', SHARED / 'car.js', SHARED / 'brain.js', SHARED / 'bench.js', HERE / 'city.js'
+LIGHTS = """/* The colours of the traffic lights: from shared/brain.js when that runs the city, otherwise the game's own. */
+import * as own from './signals-own.js';
+export const { AMBER, GREEN, HOLD, RED, YELLOW, phase } = own;
+const colours = { go: GREEN, hurry: YELLOW, amber: YELLOW, stop: RED }, ours = graph => globalThis.CABBENCH?.timetable(graph);
+export const turn = (node, edge, graph) => ours(graph)?.turn(node, edge) ?? own.turn(node, edge, graph);
+export const across = (node, edge, graph) => ours(graph)?.across(node, edge) ?? own.across(node, edge, graph);
+export const light = (node, edge, time, graph) => ours(graph) ? colours[ours(graph).cars(node, edge)] : own.light(node, edge, time, graph);
+export const walk = (node, edge, time, graph) => ours(graph) ? colours[ours(graph).walk(node, edge)] : own.walk(node, edge, time, graph);
+"""
+
+
+def once(text, old, new):
+    assert text.count(old) == 1, f'{text.count(old)} times: {old[:80]}'
+    return text.replace(old, new)
+
+
+def main():
+    for file in KEEP.rglob('*'):                                    # the same files under a second name: no extra room
+        to = SITE / file.relative_to(KEEP)
+        if file.is_file() and file.name != 'index.html' and not file.name.startswith('signals-') and not to.exists():
+            to.parent.mkdir(parents=True, exist_ok=True)
+            os.link(file, to)
+    page = (KEEP / 'index.html').read_text()
+    base = re.search(r'<base href="[^"]*">', page)[0]
+    page = once(page, base, '<base href="/">\n' + ''.join(f'<script src="cab/{s.name}"></script>\n' for s in SCRIPTS))
+    counter = re.search(r"<script>\n// counts visits.*?\}\)\(\);\n", page, re.S)[0]
+    page = once(page, counter, '<script>\n')                        # no visitor counting in a local copy
+    (SITE / 'index.html').write_text(page)
+    signals, = (KEEP / 'assets').glob('signals-*.js')
+    (SITE / 'assets/signals-own.js').write_text(signals.read_text())
+    (SITE / 'assets' / signals.name).write_text(LIGHTS)
+    (SITE / 'cab').mkdir(exist_ok=True)
+    kinds, = (KEEP / 'assets').glob('kinds-*.js')                    # the sizes of its cars
+    (SITE / 'cab/kinds.js').write_text(f"export * from '../assets/{kinds.name}';\n")
+    for s in SCRIPTS:
+        shutil.copy2(s, SITE / 'cab' / s.name)
+    print(f'{sum(1 for f in SITE.rglob("*") if f.is_file())} files in {SITE.relative_to(HERE.parent.parent)}')
+
+
+main()

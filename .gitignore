@@ -2,3 +2,6 @@ serve.log
 __pycache__/
 results/
 .venv/
+# San Francisco: downloaded by cities/sf/mirror.py, put together by cities/sf/build.py
+cities/sf/original/
+cities/sf/game/

@@ -1,7 +1,0 @@
-# All around the car, and one fisheye above it:  uv run nyc run busy_avenue --cameras surround --show
-cameras:
-  - {name: front}
-  - {name: left, forward: .9, right: -1.05, up: 1.1, yaw: -90, fov: 100}
-  - {name: right, forward: .9, right: 1.05, up: 1.1, yaw: 90, fov: 100}
-  - {name: rear, forward: -2.6, up: 1.1, yaw: 180, pitch: -4, fov: 100}
-  - {name: fisheye, forward: 2.45, up: .9, pitch: -10, lens: fisheye, fov: 190}

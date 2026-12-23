@@ -1,0 +1,6 @@
+about: Somebody steps out from the right
+start: Haight Street
+metres: 200
+speed: 6
+actors:
+  - {type: person, ahead: 50, side: right, speed: 1.6, do: cross, when: {ego_within: 24}}

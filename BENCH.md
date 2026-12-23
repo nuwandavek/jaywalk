@@ -1,6 +1,7 @@
-# Driving New York from Python
+# Jaywalk from Python
 
-Same city, same physics, same traffic as the game in the browser. The difference is who holds the clock:
+There are two cities, `nyc` and `sf`. Agents, cameras, scenes, score and logs work the same in both.
+New York is the same city, physics and traffic as the game in the browser. The difference is who holds the clock:
 
 | | The game | The bench |
 |---|---|---|
@@ -12,20 +13,22 @@ Same city, same physics, same traffic as the game in the browser. The difference
 ## Run it
 
 ```bash
-uv run nyc list
-uv run nyc run
-uv run nyc run --seeds 2 --workers 6
-uv run nyc run cut_in turn_left --driver examples/my_driver.py:MyDriver
+uv run jaywalk list
+uv run jaywalk run sf/lombard
+uv run jaywalk run sf
+uv run jaywalk run nyc --seeds 2 --workers 6
+uv run jaywalk run cut_in turn_left --agent examples/my_agent.py:MyAgent
 ```
 
+A city's name runs all its scenes. A scene's name alone is enough if only one city has it.
 Each run makes a folder in `results/` with a folder per episode (its videos and logs), and `results.json`.
-The bench needs `ffmpeg` for the videos and a headless Chrome (`uvx playwright install chromium-headless-shell`, or set `NYC_CHROME`).
+The bench needs `ffmpeg` for the videos and a headless Chrome (`uvx playwright install chromium-headless-shell`, or set `JAYWALK_CHROME`).
 
 ## Watch it live
 
 ```bash
-uv run nyc run --workers 6 --watch
-uv run nyc run busy_avenue --watch --realtime
+uv run jaywalk run --workers 6 --watch
+uv run jaywalk run busy_avenue --watch --realtime
 ```
 
 The run prints an address such as `http://<Spark's Tailscale address>:8771`. Open it on any computer in your Tailscale network.
@@ -44,16 +47,17 @@ Pictures are only sent while somebody watches, and watching does not change the 
 ## Watch it afterwards
 
 ```bash
-uv run nyc run busy_avenue --size 1928x1208 --show
-uv run nyc show
+uv run jaywalk run busy_avenue --size 1928x1208 --show
+uv run jaywalk show
 ```
 
-`--show` gives a link when the run is done; `nyc show` has all earlier runs in `results/`.
+`--show` gives a link when the run is done; `jaywalk show` has all earlier runs in `results/`.
 All cameras play at once and in step, with the map and the plots. Click the route or a plot to jump.
 
-- **Streams**, on the left, lists every camera, the map and every signal in the log, in sections that fold: cameras, map and route, car, world. A yellow dot means it is on screen. Click to show or hide one, or drag it into the view.
+- **Streams**, on the left, lists every camera, the map and every signal in the log, in sections that fold: cameras, depth, map and route, car, world. **Boxes** and **Lane lines** are drawn on the videos. A yellow dot means it is on screen. Click to show or hide one, or drag it into the view.
+- **Around the car** shows lanes and everybody near from above. Scroll to zoom. People are orange, cyclists green, moving cars blue, parked ones grey; whoever is behind a building is faint.
 - **Move** a panel by its name: drop it in the middle of another to swap, near an edge to share the space. Drag the borders to resize. Double click the name to enlarge.
-- **Layout** splits the view evenly (up to 6 x 5), goes back to the default, or saves yours as the default in `nyc/layout.yaml`. That file has one layout for each number of cameras. Your browser remembers changes you do not save.
+- **Layout** splits the view evenly (up to 6 x 5), goes back to the default, or saves yours as the default in `jaywalk/layout.yaml`. That file has one layout for each number of cameras. Your browser remembers changes you do not save.
 - **Download** has each camera's video, the logs, and a zip of the drive or the whole run.
 - **Light** plays small copies, kept in `light/` in the drive's folder. **Full** plays the videos as recorded.
 
@@ -70,10 +74,10 @@ cameras:
   - {name: fisheye, forward: 2.45, up: .9, pitch: -10, lens: fisheye, fov: 190}
 ```
 
-or in a file in `nyc/cameras/`, to use the same ones in every scene (this replaces the scene's own):
+or in a file in `jaywalk/cameras/`, to use the same ones in every scene (this replaces the scene's own; an agent with its own cameras does not see them, they are only filmed):
 
 ```bash
-uv run nyc run busy_avenue --cameras surround --show
+uv run jaywalk run busy_avenue --cameras surround --show
 ```
 
 | Setting | Meaning |
@@ -85,51 +89,103 @@ uv run nyc run busy_avenue --cameras surround --show
 | `fov` or `focal` | degrees across the picture, or pixels |
 | `distortion` | k1 to k4 of a fisheye |
 | `size` | such as `640x400`; without it, `--size` |
+| `depth` | `true`: also how far away everything is |
+
+`--depth` turns depth on for every camera:
+
+```bash
+uv run jaywalk run busy_avenue --depth --show
+```
+
+An agent that subscribes to `depths` gets it in metres: `seen.depth` for its first camera, `seen.depths['left']` for any, `inf` where there is nothing (sky, or beyond 655 m).
+For a pinhole camera it is measured along the camera's axis, for a fisheye along the ray. In your own loop, `state.depths.raw['left']` has whole centimetres, which is quicker.
+With the standard graphics the game draws at 70% of the picture's size, and depth has that detail.
+The run saves a coloured video, `<camera>_depth.mp4`: yellow is near, blue is far. It is for looking at, not for measuring.
 
 Cameras do not change the drive: the log is the same with one or five.
 
 ## The log
 
-Each drive has a folder, `results/<run>/<scene>-<seed>/`, with one `.mp4` per camera and two logs:
+Each drive has a folder, `results/<run>/<city>_<scene>-<seed>/`, with one `.mp4` per camera (and one for its depth) and these logs:
 
 | File | One line per | Holds |
 |---|---|---|
 | `log.csv` | 1/120 s (every step of the physics) | time, latitude, longitude, x, y, z, heading, speed, forward and sideways acceleration, turning speed, front wheel angle, steer, gas, brake |
 | `log.jsonl` | tick (20 a second, or `--hz`), one per picture | the same, and speed limit, distance beside the route, progress, traffic light, events |
+| `objects.jsonl` | tick | everybody within 80 m, in city coordinates; for parked cars the numbers of those in sight |
+| `road.json` | | the lanes along the way, and the parked cars |
 
-Units are m, s, rad. Positions are of the car's middle. Latitude and longitude are WGS84: the city is laid out on the real map grid (UTM 18N), `nyc/earth.py` converts both ways.
-Cars and people nearby (`state.objects`) are not in the log.
+Units are m, s, rad. Positions are of the car's middle. Latitude and longitude are WGS84: the cities are laid out on the real map, `jaywalk/city.py` converts both ways.
 
 ## Speed
 
 Pictures are packed on the graphics card and handed over through a file in memory, so they cost almost nothing.
 On a DGX Spark at 1928x1208: one copy about 50 steps a second; six copies with video about 190 together. 20 steps are one second of driving.
+With `--no-video` and an agent that does not look, nothing is drawn: about 110 steps a second in `busy_avenue`.
+Depth costs little: 44 steps a second instead of about 50.
 More cameras cost more drawing. One copy at 1928x1208: 46 steps a second with one camera, 39 with two, 30 with four, 18 with `surround` (its fisheye alone takes five drawings).
 With `surround` at that size the graphics card is full: six copies together were no faster than one.
 The same seed gives the same drive, to the last digit in the log. The pictures are the same except for faint noise (on average below 1 of 255).
 
-## Your own driver
+## Your own agent
 
-Copy `examples/my_driver.py`. `act(state)` is called every tick and returns `Control(steer, gas, brake)`.
-If your model gives a path instead of pedals, `follow(path, speed, state, vehicle)` turns it into a `Control`.
+The world runs the loop. On every tick it shows the agent what it subscribed to, takes its answer, and moves on. The agent cannot touch the world: no spawning, no clock, no score.
+Copy `examples/my_agent.py`:
 
-Directions are as seen from the car: x = metres ahead, y = metres to the right, right turns are positive.
+```python
+from jaywalk import Agent, Plan
 
-| `state.` | |
+class MyAgent(Agent):
+    subscribe = ['images', 'speed', 'route']     # it gets these, and nothing else
+    cameras = [{'name': 'front', 'fov': 90, 'size': '640x400'}]
+    hz = 10                                      # asked 10 times per second of driving
+    latency = .1                                 # its answers count 0.1 s later
+
+    def setup(self):                             # once: load the model
+        ...
+    def reset(self, info):                       # a new drive: info.vehicle, info.cameras, info.hz
+        ...
+    def act(self, seen):                         # seen.image, seen.speed, seen.route, seen.time
+        return Plan(path=seen.route, speed=6)
+```
+
+```bash
+uv run jaywalk run quiet_street --agent examples/my_agent.py:MyAgent --show
+```
+
+`act` returns one of two things:
+- `Control(steer, gas, brake)`: the wheel from -1 (left) to 1 (right), the pedals from 0 to 1.
+- `Plan(path, speed)`: points (metres ahead, metres right) and m/s. The car is steered along it on every tick, also while the agent is not asked.
+
+Only `subscribe` and `act` are needed. Without `cameras` the agent sees those of the scene; without `hz` it is asked on every tick.
+The game waits while the agent thinks, so a slow model gives the same drive as a fast one. Set `latency` to test it as in a real car. The results have the time it really took (`act_ms`).
+If your model needs other packages: `uv run --with torch jaywalk run ...`
+
+What it can subscribe to. Directions are as seen from the car: x = metres ahead, y = metres to the right, right turns are positive.
+
+| Sensors | |
 |---|---|
-| `image` | the first camera, height x width x 3, RGB |
-| `images` | all cameras by name: `state.images['left']` |
+| `images` | all its cameras by name, `seen.images['left']`: height x width x 3, RGB. `seen.image` is the first |
 | `speed`, `accel`, `lateral_accel`, `yaw_rate`, `steering_angle` | m/s, m/s², m/s², rad/s, rad |
+| `position` | `{lat, lon, heading}`, like GPS and a compass |
 | `route` | the way to go: one point per metre, 60 m ahead |
-| `speed_limit`, `light` | m/s; `{colour, distance}` or `None` |
-| `objects` | everything within 80 m: kind, x, y, yaw, speed, length, width |
-| `events` | crashes, red lights, actors that started their action |
+| `speed_limit` | m/s |
 
-`light` and `objects` are the exact truth from the game. A model that should drive by camera must not use them.
+| Exact truth from the game | |
+|---|---|
+| `depths` | metres, by camera; `seen.depth` is the first. Depth is then drawn for its cameras by itself |
+| `objects` | everything within 80 m: id, kind, x, y, up, yaw, speed, length, width, height, and `seen`: no building in between |
+| `lane` | the lane we are in: `offset` to the right of its middle, `left` and `right` metres to its lines, `heading`, `width`; `None` at crossings |
+| `lanes` | all lanes within 80 m: `centre`, `left`, `right` as points, `use` (car, bus, bike), `left_type`, `right_type` |
+| `light` | the next traffic light: `{colour, distance}` or `None` |
+| `route_offset`, `pose` | metres right of the route; x, y, z, yaw, pitch in the city |
+
+The sensors have no noise. An agent may use the truth, but the run says so, and `results.json` lists it under `truth`: compare it only with others that do.
+Built in: `rules` (uses the truth, a yardstick) and `blind` (follows the route and looks at nothing).
 
 ## Scenes
 
-A scene is a small file in `nyc/scenes/`. This is `person_crosses.yaml`:
+A scene is a small file in `cities/<city>/scenes/`. This is New York's `person_crosses.yaml`:
 
 ```yaml
 about: Somebody steps out from the right
@@ -152,19 +208,22 @@ Everybody else is ordinary traffic: `cars` and `people` say how many, `seed` whi
 
 ## Without the runner
 
-```python
-from nyc import World, follow
+When you want to change the world on the way, or train, take the loop yourself:
 
-with World(start='6th Avenue', metres=200, seed=3) as world:
-    taxi = world.spawn('cab', ahead=25, speed=8, do='brake_hard', when={'ego_within': 15})
-    while not world.done:
-        state = world.state
-        world.tick(follow(state.route, 7, state, world.vehicle))
+```python
+from jaywalk import World, drive
+
+agent = MyAgent()
+with World.of(agent, city='nyc', start='6th Avenue', metres=200, seed=3) as world:
+    taxi = world.spawn('cab', ahead=25, speed=8)
+    for state in drive(world, agent):            # one round per tick
+        if state.time > 5:
+            taxi.do('brake_hard')
     print(world.score)
 ```
 
-`World(..., hz=20, size=(960, 600), cameras='surround')` sets the clock and the cameras; `cameras` can also be a list like in a scene, `[{'name': 'front', 'fov': 50}]`.
-`world.specs` has each camera's exact place and lens.
+Or without an agent: `World(...)`, then `state = world.tick(Control(gas=.4))` until `world.done`. `state` has every stream of the tables above, and `events`.
+`World(..., hz=20, size=(960, 600), cameras='surround')` sets the clock and the cameras; `cameras` can also be a list like in a scene. `world.specs` has each camera's exact place and lens.
 
 ## Score
 
@@ -175,8 +234,21 @@ Hardest braking, hardest turn and jerk are listed but do not change the score.
 
 An episode ends with `goal`, `crash`, `stuck` (40 s without moving), `lost` (15 m beside the route) or `time`.
 
+## San Francisco: what differs
+
+- Lights, cars and people follow `shared/brain.js`: cars keep their distance, stop at lights and stop signs, and let people cross.
+- No moving cyclists, cable cars or streetcars.
+- Parked cars are fixed: hitting one is like hitting a wall.
+- Bus lanes are not in its street data, so ordinary cars use them too.
+- It cannot be played with the keys yet.
+
+## Another city
+
+A city is a folder in `cities/` with `city.yaml` (title, port, how metres become latitude and longitude), `streets.json` and `map.json` (for start places and the map), `scenes/`, `build.py`, and `city.js`.
+`city.js` tells the shared part where the streets and the ground are, and draws the cars, people and lights it is given. `cities/sf/city.js` is the one to copy.
+
 ## How it is built
 
-`addon/bench.js` is the part inside the game: it holds the clock, spawns, and reports. It sleeps unless the page is opened by `nyc/`.
-`nyc/engine.py` starts a hidden Chrome and talks to it, `world.py` is the API, `score.py` the rules, `run.py` the batch runner,
-`live.py` and `live.html` the live view, `camera.py` the cameras, `show.py`, `show.html` and `layout.py` the results page.
+`shared/bench.js` is the part inside the game: it holds the clock, spawns, and reports. It sleeps unless the page is opened by `jaywalk/`.
+`jaywalk/engine.py` starts a hidden Chrome and talks to it, `world.py` is the API, `score.py` the rules, `run.py` the batch runner,
+`live.py` and `live.html` the live view, `camera.py` the cameras, `road.py` lanes and depth, `show.py`, `show.html` and `layout.py` the results page.

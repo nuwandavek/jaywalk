@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Jaywalk live</title>
+<style>
+:root { --ink:#f3f1ea; --soft:#a9adb3; --road:#1d2126; --tile:#2a2f36; --taxi:#f7c331; --go:#4fc38a; --stop:#ff6a55; color-scheme:dark }
+* { box-sizing:border-box }
+body { margin:0; height:100vh; display:flex; flex-direction:column; background:var(--road); color:var(--ink); font:14px/1.35 "Avenir Next","Segoe UI",system-ui,sans-serif; font-variant-numeric:tabular-nums; overflow:hidden }
+header { display:flex; gap:20px; align-items:baseline; padding:10px 14px }
+header b { font-size:16px } #state { color:var(--soft) } #score { margin-left:auto }
+#wall { flex:1; min-height:0; display:grid; gap:6px; padding:0 6px }
+.drive { position:relative; overflow:hidden; background:var(--tile); border:0; padding:0; color:inherit; font:inherit; text-align:left; cursor:pointer; min-width:0; min-height:0 }
+.drive:focus-visible { outline:3px solid var(--taxi); outline-offset:-3px }
+canvas { width:100%; height:100%; object-fit:contain; display:block }
+.name,.dash,.end { position:absolute; left:0; right:0; padding:8px 12px; text-shadow:0 1px 3px #000 }
+.name { top:0; background:linear-gradient(#000a,#0000); display:flex; justify-content:space-between; gap:10px }
+.dash { bottom:0; padding-top:26px; background:linear-gradient(#0000,#000c); display:flex; align-items:flex-end; gap:14px }
+.speed { font-size:26px; font-weight:600; line-height:1; min-width:74px } .speed small { font-size:12px; font-weight:400 }
+.bars { display:grid; grid-template-columns:auto 74px; gap:3px 7px; align-items:center; font-size:12px }
+.bar { height:6px; background:#fff3; position:relative } .bar i { position:absolute; top:0; bottom:0 }
+.light { display:flex; align-items:center; gap:6px } .light i { width:12px; height:12px; border-radius:50% }
+.news { margin-left:auto; text-align:right }
+.route { position:absolute; left:0; bottom:0; height:3px; background:var(--taxi) }
+.end { top:42%; text-align:center; font-size:22px; font-weight:600; background:#000a }
+#wall.one .drive:not(.big) { display:none }
+footer { height:92px; overflow:auto; padding:8px 14px; display:flex; flex-wrap:wrap; gap:4px 18px; align-content:flex-start }
+footer:empty { height:6px; padding:0 } .ok { color:var(--go) } .bad { color:var(--stop) }
+</style>
+<header><b id="title">Jaywalk live</b><span id="state">Connecting…</span><span id="score"></span></header>
+<main id="wall"></main><footer id="results"></footer>
+<script>
+const $ = id => document.getElementById(id), wall = $('wall'), tiles = new Map(); let run = null, link = false, socket = null;
+const make = (tag, name, text) => { const e = document.createElement(tag); if (name) e.className = name; if (text !== undefined) e.textContent = text; return e; };
+/* as many columns as make the pictures largest */
+function arrange() {
+  const n = wall.classList.contains('one') ? 1 : tiles.size || 1, w = wall.clientWidth, h = wall.clientHeight; let best = 0, cols = 1;
+  for (let c = 1; c <= n; c++) { const size = Math.min(w / c, h / Math.ceil(n / c) * 1.6); if (size > best) { best = size; cols = c; } }
+  wall.style.gridTemplateColumns = `repeat(${cols},1fr)`; wall.style.gridTemplateRows = `repeat(${Math.ceil(n / cols)},1fr)`;
+}
+addEventListener('resize', arrange);
+function tile(slot) {
+  if (tiles.has(slot)) return tiles.get(slot);
+  const e = make('button', 'drive'), t = { e, canvas: make('canvas'), seq: 0, drawn: 0 };
+  const name = make('div', 'name'), dash = make('div', 'dash'), bars = make('div', 'bars'), light = make('div', 'light');
+  t.name = make('span'); t.pace = make('span'); name.append(t.name, t.pace);
+  t.speed = make('div', 'speed'); t.bars = {};
+  for (const [key, color] of [['gas', '--go'], ['brake', '--stop'], ['steer', '--ink']]) { const b = make('div', 'bar'), i = make('i'); i.style.background = `var(${color})`; b.append(i); bars.append(make('span', '', key), b); t.bars[key] = i; }
+  t.lamp = make('i'); t.far = make('span'); light.append(t.lamp, t.far); t.light = light;
+  t.news = make('div', 'news'); t.route = make('div', 'route'); t.end = make('div', 'end'); t.end.hidden = true;
+  dash.append(t.speed, bars, light, t.news); e.append(t.canvas, name, dash, t.route, t.end);
+  e.onclick = () => { const big = !e.classList.contains('big'); for (const o of tiles.values()) o.e.classList.remove('big'); e.classList.toggle('big', big); wall.classList.toggle('one', big); arrange(); if (socket?.readyState === 1) socket.send(`large ${big ? slot : -1}`); };
+  tiles.set(slot, t);
+  for (const k of [...tiles.keys()].sort((a, b) => a - b)) wall.append(tiles.get(k).e);
+  arrange(); state(); return t;
+}
+const said = e => e.type === 'collision' ? `Hit: ${e.with}` : e.type === 'red_light' ? 'Ran a red light' : `Actor: ${e.do.replaceAll('_', ' ')}`;
+function show(h, picture) {
+  const t = tile(h.slot), { canvas } = t;
+  if (picture && (canvas.width !== picture.width || canvas.height !== picture.height)) { canvas.width = picture.width; canvas.height = picture.height; }
+  if (picture) { canvas.getContext('2d').drawImage(picture, 0, 0); picture.close(); }
+  t.name.textContent = `${h.scene.replaceAll('_', ' ')}, seed ${h.seed}`; t.name.title = h.about; t.pace.textContent = `${h.t.toFixed(1)} s, ${h.pace.toFixed(1)}× real time`;
+  t.speed.replaceChildren(Math.round(Math.abs(h.speed) * 3.6) + ' ', make('small', '', 'km/h'));
+  for (const k of ['gas', 'brake']) t.bars[k].style.width = Math.min(1, h[k]) * 100 + '%';
+  const s = Math.max(-1, Math.min(1, h.steer)); t.bars.steer.style.left = 50 + Math.min(0, s) * 50 + '%'; t.bars.steer.style.width = Math.max(3, Math.abs(s) * 50) + '%';
+  t.light.hidden = !h.light; t.light.style.display = h.light ? '' : 'none';
+  if (h.light) { t.lamp.style.background = { green: 'var(--go)', yellow: 'var(--taxi)', red: 'var(--stop)' }[h.light.colour]; t.far.textContent = `${h.light.colour}, ${Math.max(0, Math.round(h.light.distance))} m`; }
+  t.route.style.width = Math.min(1, h.progress / h.length) * 100 + '%';
+  const last = h.events.filter(e => h.t - e.t < 4).at(-1); t.news.textContent = last ? said(last) : '';
+  t.end.hidden = !h.done; t.end.textContent = { goal: 'Reached the goal', crash: 'Crashed', stuck: 'Stuck', lost: 'Lost the route', time: 'Out of time' }[h.done] ?? '';
+}
+function news(r) {
+  if (run?.run !== r.run) { tiles.clear(); wall.replaceChildren(); wall.classList.remove('one'); }
+  run = r; $('title').textContent = r.title || 'Jaywalk live'; $('results').replaceChildren(...r.results.map(x => {
+    const e = make('span', '', `${x.scene.replaceAll('_', ' ')} ${x.seed}: `); e.append(make('span', x.passed ? 'ok' : 'bad', x.error ? 'failed to run' : `${Math.round(x.score)} ${x.end}${x.crash ? ', ' + x.crash : ''}`)); return e; }));
+  const good = r.results.filter(x => !x.error); $('score').textContent = good.length ? `Score ${(good.reduce((a, x) => a + x.score, 0) / good.length).toFixed(1)}, passed ${good.filter(x => x.passed).length} of ${r.results.length}` : '';
+  state(); arrange();
+}
+function state() {
+  $('state').textContent = link && run && !run.over ? (run.results.length || run.total > 1 ? `${run.results.length} of ${run.total} done` : tiles.size ? 'Live' : 'Loading the city…') : run ? (run.over ? 'Run finished. The next one appears here by itself.' : 'Connection lost. Trying again…') : 'No run yet. Start one with --watch.';
+}
+function connect() {
+  const ws = socket = new WebSocket(`ws://${location.host}`); ws.binaryType = 'arraybuffer';
+  ws.onopen = () => { link = true; state(); };
+  ws.onmessage = async ({ data }) => {
+    if (typeof data === 'string') return news(JSON.parse(data));
+    try {
+      const n = new DataView(data).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, n))), t = tile(h.slot), seq = ++t.seq;
+      const picture = data.byteLength === 4 + n ? null : await createImageBitmap(new Blob([new Uint8Array(data, 4 + n)], { type: 'image/jpeg' }));
+      if (seq > t.drawn && tiles.get(h.slot) === t) { t.drawn = seq; show(h, picture); } else picture?.close();
+    } finally { if (ws.readyState === 1) ws.send('1'); }
+  };
+  ws.onclose = () => { link = false; state(); setTimeout(connect, 1000); };
+}
+state(); connect();
+</script></html>
