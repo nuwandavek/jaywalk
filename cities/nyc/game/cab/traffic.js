@@ -46,7 +46,7 @@ globalThis.CABTRAFFIC = ({ game: ctx, lanes, models: own, cars: shown, bikes: ri
   const from = { x: 0, y: 0, z: 0 }, to = { x: 0, y: 0, z: 0 };
   const seen = B ? null : (x, y, z) => { const c = ctx.camera, i = c.position, a = c.matrixWorld.elements; if (-(x - i.x) * a[8] - (z - i.z) * a[10] < 0) return false; from.x = i.x; from.y = i.y; from.z = i.z; to.x = x; to.y = y + 1.2; to.z = z; return world.sees(from, to) >= .995; };
   const brain = BRAIN({ streets: map, footing, seed: B?.seed ?? Date.now() % 1e6 | 0, cars: B ? B.cars : Math.round(quality.cars * .8), bikes: B ? Math.round(B.cars * .15) : Math.round(quality.cars * .12), people: 0, models, clock, lights, movers, reach: 1.5, seen });
-  if (B) B.traffic = brain.traffic;
+  if (B) { B.traffic = brain.traffic; B.stock = wanted => CABX.stock(models, wanted); }
 
   /* what the game draws: 160 cars and 40 bikes, each a place that belongs to one runner for as long as it is there */
   const seats = new Map(), free = [shown, riders].map(list => list.map((_, i) => i).reverse()), KEYS = ['x', 'y', 'z', 'pitch', 'roll', 'lean', 'steer', 'rolled', 'crank', 'foot'];

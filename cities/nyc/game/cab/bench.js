@@ -448,11 +448,13 @@ const orders = {
     pen = direct ? null : new OffscreenCanvas(...o.size).getContext('2d', { willReadFrequently: true });
     B.city.start?.(); if (o.hour !== undefined && o.hour !== null) B.city.hour(o.hour);
     plan(o.route);
-    const [x, z, yaw] = route.points[0]; car.place(x, z, yaw); car.speed = o.speed ?? 0; remove(16, x, z);
+    const [x, z, yaw] = route.points[0]; car.place(x, z, yaw); car.speed = o.speed ?? 0; B.life?.again(); remove(16, x, z);      // while the page loaded the traffic already drove: begin again, always the same way
     const ids = (o.actors ?? []).map(spawn);
+    await B.stock?.(actors.map(a => a.type));
     await B.city.ready(true);
     for (let i = 0; i < 4; i++) await B.city.step(0);
     await B.city.fresh?.();
+    for (const a of actors) if (a.type !== 'person' && !B.traffic.runners().some(r => r.script === a && r.live)) throw Error(`the ${a.type} of this scene is gone before it began`);
     for (const v of views) v.memory = null; B.frame = 0;
     for (let i = 0; i < 16; i++) { if (o.image && i === 15) picture = 'wanted'; await B.city.step(0); B.frame++; }
     return { actors: ids, vehicle: { length: 2 * P.me.hl, width: 2 * P.me.hw, height: P.me.tall, wheelbase: P.me.front + P.me.rear, mass: P.me.m, max_steer: P.MOST_STEER, max_speed: P.me.spec.top } };
@@ -464,7 +466,7 @@ const orders = {
     await B.city.step(dt); B.frame++;
     return {};
   },
-  async spawn({ actor }) { return { id: spawn(actor) }; },
+  async spawn({ actor }) { const id = spawn(actor); await B.stock?.([actor.type]); return { id }; },
   /* every street with a good place to start: made once, for cities/<name>/streets.json */
   async streets() {
     const out = {}, at = { x: 0, y: 0, z: 0, yaw: 0, piece: 0 };

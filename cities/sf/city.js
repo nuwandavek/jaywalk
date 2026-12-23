@@ -78,6 +78,7 @@ const world = {
 
 /* ---------- cars, drawn by the game. How many of a hundred are of each kind: ---------- */
 const OFTEN = { hatch: 5, hybrid: 8, electric: 8, cuv: 9, suv: 8, wagon: 3, pickup: 5, minivan: 3, van: 3, truck: 2, taxi: 3, sedan: 10, fit: 4, robotaxi: 4, bus: 1, coach: 0 };
+const SHARED = { coupe: 4, classic: 1, police: .6, ambulance: .4, fire: .3 };      // from the shared garage; everything else in it can be asked for by a scene
 let models = [];
 const q = new Float32Array(4);
 /* which way is up and ahead: from the heights of the axles and of the two sides */
@@ -91,26 +92,35 @@ function turned(yaw, pitch, roll) {
   return q;
 }
 const LEFT = 128, RIGHT = 256, HAZARD = 64, BRAKE = 1;
-let garage = null, mine = null, chosen = '', lit = 0;                  // our own car comes from the shared garage; lit: the car whose headlight beams it borrows
+let garage = null, mine = null, rows = null, chosen = '', lit = 0;                  // our own car comes from the shared garage; lit: the car whose headlight beams it borrows
 async function choose(name) {
   chosen = name; GARAGE.fit(name); if (car.at.x || car.at.z) car.height(0);
   const { THREE } = globalThis.scoot, { TSL } = THREE;
   garage ??= GARAGE.open({ Group: THREE.Group, Mesh: THREE.Mesh, Geometry: THREE.BufferGeometry, Attribute: THREE.BufferAttribute, Physical: THREE.MeshPhysicalNodeMaterial, Color: THREE.Color, Texture: THREE.Texture,
     uniform: TSL.uniform, attribute: TSL.attribute, vec3: TSL.vec3, float: TSL.float, sample: TSL.texture, scene: ctx.scene }, [name]);
   await (await garage).learn(name); if (chosen !== name) return;
-  if (mine) ctx.scene.remove(mine.root); mine = (await garage).car(name); lit = models.findIndex(m => m.name === (P.me.hl > 5 ? 'bus' : P.me.tall > 1.7 ? 'suv' : 'sedan'));
+  if (mine) ctx.scene.remove(mine.root); mine = (await garage).car(name); lit = beams(P.me.hl * 2, P.me.tall);
+  rows ??= (await garage).row(); B.stock = async wanted => (await garage).stock(models, wanted);
 }
+const beams = (length, height) => models.findIndex(m => m.name === (length > 10 ? 'bus' : height > 1.7 ? 'suv' : 'sedan'));
 let outside = false;                                                   // does this camera see our own car?
 function draw_cars(night, lamps) {
-  const { fleet } = cars, blink = brain.clock.time % .8 < .4;
+  const { fleet } = cars, eye = city.camera.position; rows?.begin();
+  const patch = (at, [x, y, z, w], hw, hl) => { const { blob, o } = fleet, i = blob.next(); blob.data.set([at.x - o.x, at.y, at.z - o.z, 1, x, y, z, w, hw + .22, hl + .2], i); };      // the dark patch under a car of the garage
   for (const r of brain.traffic.runners()) {
-    const flash = r.signal === 2 ? HAZARD : 0;
+    const flash = r.signal === 2 ? HAZARD : 0, m = models[r.model];
+    if (m.shared) {
+      const t = turned(r.yaw, (r.fy - r.by) / (r.front - r.rear), 0), [x, y, z, w] = t;
+      rows?.add(m.name, { at: r, turn: { x: -z, y: w, z: x, w: -y }, steer: r.steer, rolled: r.rolled, brake: +r.braking, night, paint: GARAGE.tint(r.look) }, Math.hypot(r.x - eye.x, r.y - eye.y, r.z - eye.z));
+      patch(r, t, m.width / 2, m.length / 2); if (lamps) fleet.beam(beams(m.length, m.height), r.x, r.y, r.z, t, night * .3, r.braking);
+      continue;
+    }
     fleet.add(models[r.model].index, r.x, r.y, r.z, turned(r.yaw, (r.fy - r.by) / (r.front - r.rear), 0), 0, r.look, r.steer, r.rolled / .34, lamps | flash | (r.braking ? BRAKE : 0), 1, false, 0);
     if (lamps) fleet.beam(models[r.model].index, r.x, r.y, r.z, q, night, r.braking);
   }
   const [x, y, z, w] = turned(car.yaw, Math.tan(car.pitch), Math.tan(-car.roll));      // the garage's cars look the other way: half a turn
   mine?.set({ at: car.at, turn: { x: -z, y: w, z: x, w: -y }, steer: P.steering_angle(), rolled: car.turned.front * P.WHEEL, brake: +(car.braking > .05), night, paint: B.paint, seen: outside });
-  if (outside) { const { blob, o } = fleet, i = blob.next(); blob.data.set([car.at.x - o.x, car.at.y, car.at.z - o.z, 1, x, y, z, w, P.me.hw + .22, P.me.hl + .2], i); }      // the dark patch under it
+  if (outside) patch(car.at, [x, y, z, w], P.me.hw, P.me.hl);
   if (lamps) fleet.beam(lit, car.at.x, car.at.y, car.at.z, turned(car.yaw, Math.tan(car.pitch), 0), night * .3, car.braking > .05);
 }
 /* parked cars stand in the tiles, ten numbers each: place in the tile, turn (4), look, -, kind */
@@ -163,6 +173,7 @@ async function open() {
   cars = scoot.features.find(f => f.name === 'cars'); people = scoot.features.find(f => f.name === 'people');
   const sizes = Object.values(await import('/cab/kinds.js')).find(v => Array.isArray(v) && v[0]?.id);
   models = sizes.map((k, index) => { const name = k.id === 'robo' ? 'robotaxi' : k.id; return { name: name === 'taxi' ? 'cab' : name, index, kind: name === 'bus' || name === 'coach' ? 'bus' : name === 'truck' ? 'truck' : name === 'van' ? 'van' : name === 'taxi' ? 'taxi' : 'car', length: k.len, width: k.wide, height: k.high, front: k.front, rear: k.rear, often: OFTEN[name] }; });
+  for (const m of GARAGE.traffic(SHARED)) if (!models.some(o => o.name === m.name)) models.push(m);
   names = Object.keys(people.herd.figures)
     .filter(n => !n.includes('+')).filter(n => { const c = people.herd.figures[n].rig?.clips; return c?.walk && c.idle; });
   if (B.live) history.replaceState(null, '', address); else hold();

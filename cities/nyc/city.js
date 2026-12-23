@@ -87,7 +87,6 @@ async function ready(full) {
 }
 /* loading takes a different course each time: place the crowd once more, from the same numbers */
 async function fresh() {
-  B.life.again();
   const crowd = B.crowd; if (crowd) { crowd.again(); crowd.sorted(); streams.crowd.next = streams.crowd.make(); }
   for (let i = 0; i < 60 && !(i > 3 && (!crowd || crowd.ready())); i++) { await draw(0); await wait(3); }
   B.smooth?.forget?.();                                                  // and forget what was seen while loading

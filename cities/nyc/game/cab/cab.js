@@ -62,6 +62,7 @@ const X = globalThis.CABX = {
   get px() { return CAB ? pick(ZOOM, s.zoom, 'medium') : ZOOM.close; },
   get view() { return s.camera === 'driver' || s.camera === 'hood' ? 'bars' : 'chase'; },
   spec, get car() { return mine; },
+  stock: async (models, wanted) => (await garage).stock(models, wanted),
   row: () => rows,                                        // draws the garage's cars in the traffic
   plain: CAB && !s.intro,                                 // go straight to the street, without waiting for the loading picture
   tier: () => query.get('q') ?? pick(TIER, booted.graphics, 'fast'),

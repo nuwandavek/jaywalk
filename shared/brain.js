@@ -129,8 +129,9 @@ function network({ edges, nodes }, footing) {
 
 /* ================= traffic lights =================
    Signals close together are one junction and share one clock. Its streets are sorted by direction into two or three groups, which get
-   green one after the other, the wide ones for longer; then amber, then a moment when all are red. */
-const AMBER = 3.5, HOLD = 1.5;
+   green one after the other, the wide ones for longer; then amber, then a moment when all are red. All junctions share one cycle, or the
+   green wave along a street would drift apart. */
+const AMBER = 3.5, HOLD = 1.5, CYCLE = 90, WAVE = 9;                  // seconds; WAVE in m/s
 function signals({ edges, nodes }, clock) {
   survey({ edges, nodes });
   const of = new Map(), half = a => (a % Math.PI + Math.PI) % Math.PI, apart = (a, b) => { const d = Math.abs(half(a) - half(b)); return Math.min(d, Math.PI - d); };
@@ -144,11 +145,14 @@ function signals({ edges, nodes }, clock) {
       arms.push({ n, i, angle: half(Math.atan2(p.z - nodes[n].z, p.x - nodes[n].x)), wide: e.left + e.right, weight: (e.rank + (e.left + e.right) / 30) * (inner ? .2 : 1), inner });
     }
     const axes = [];
-    for (let rest = arms; rest.length && axes.length < 3;) { const top = rest.reduce((a, b) => b.weight > a.weight ? b : a); if (axes.length && top.inner) break; const own = rest.filter(a => apart(a.angle, top.angle) < .56); axes.push({ angle: top.angle, wide: Math.max(...own.map(a => a.wide)) }); rest = rest.filter(a => !own.includes(a)); }
-    const lost = axes.length * (AMBER + HOLD), cycle = axes.length > 2 ? 90 : Math.max(...axes.map(a => a.wide)) > 21 ? 75 : 60, sum = axes.reduce((s, a) => s + a.wide, 0);
+    for (let rest = arms; rest.length && axes.length < 3;) { const top = rest.reduce((a, b) => b.weight > a.weight ? b : a); if (axes.length && top.inner) break; const own = rest.filter(a => apart(a.angle, top.angle) < .56); axes.push({ angle: top.angle, edge: edges[top.i], wide: Math.max(...own.map(a => a.wide)) }); rest = rest.filter(a => !own.includes(a)); }
+    const lost = axes.length * (AMBER + HOLD), cycle = CYCLE, sum = axes.reduce((s, a) => s + a.wide, 0);
     /* long enough for those who walk across the others */
     const least = axes.map((a, k) => Math.min((cycle - lost) / axes.length, 6 + Math.max(0, ...axes.filter((_, j) => j !== k).map(o => o.wide)) / 1.15)), more = cycle - lost - least.reduce((a, b) => a + b, 0);
-    let at = (nodes[members[0]].x * Math.cos(axes[0].angle) + nodes[members[0]].z * Math.sin(axes[0].angle)) / 9;      // a wave along the main street
+    /* a wave along the main street; when that is one way, the way it is driven */
+    const [main] = axes, ways = new Set(main.edge.strips.filter(s => s.dir && s.kind !== BIKE && s.kind !== 1).map(s => s.dir)), p = main.edge.path.at(0, 0, spot()), q = main.edge.path.at(main.edge.length, 0, spot());
+    const along = (q.x - p.x) * Math.cos(main.angle) + (q.z - p.z) * Math.sin(main.angle) < 0 ? -1 : 1, way = ways.size === 1 ? along * [...ways][0] : 1;
+    let at = way * (nodes[members[0]].x * Math.cos(main.angle) + nodes[members[0]].z * Math.sin(main.angle)) / WAVE;
     axes.forEach((a, k) => { a.green = least[k] + more * a.wide / sum; a.start = at; at += a.green + AMBER + HOLD; });
     const group = new Map(arms.map(a => [a.n + ',' + a.i, axes.reduce((best, x, k) => apart(a.angle, x.angle) < apart(a.angle, axes[best].angle) ? k : best, 0)]));
     const j = { axes, cycle, group }; for (const n of members) of.set(n, j); return j;
@@ -224,8 +228,11 @@ globalThis.BRAIN = ({ streets, footing, seed, cars, people, models, clock = { ti
       for (let i = 0; i < route.length && from < 70; from += route[i].length, i++) {
         const p = route[i]; if (!p.bend) continue;
         if (from > 0) goal = Math.min(goal, Math.sqrt(p.speed * p.speed + 2 * 1.6 * from)); else goal = Math.min(goal, p.speed);
-        if (this.holds.includes(p) || i === 0 || closed) continue;
-        const line = from - (p.from.length - p.from.stop); closed = 1;
+        if (i === 0 || closed) continue;
+        const line = from - (p.from.length - p.from.stop);
+        /* it may go, but then a queue held it up far from the junction: give the turn back, or everybody waits for a car that does not come */
+        if (this.holds.includes(p)) { if (line < 6 + v * v / 3 + v) continue; this.holds.splice(this.holds.indexOf(p), 1); if (inside.get(p.node)?.get(this) === p) inside.get(p.node).delete(this); }
+        closed = 1;
         if (line > 2 + v * v / 3 + v) continue;
         if (this.may(p, line, dt)) { this.holds.push(p); if (!inside.has(p.node)) inside.set(p.node, new Map()); inside.get(p.node).set(this, p); }
         else heed(Math.max(line + 1.6, .1), 0);
@@ -258,13 +265,18 @@ globalThis.BRAIN = ({ streets, footing, seed, cars, people, models, clock = { ti
     may(way, line, dt) {
       const node = nodes[way.node], v = this.speed, light = lights.cars(way.node, way.from.edge.index), signal = node.control === 'signal';
       if (signal && light === 'stop' || signal && light === 'amber' && line > v * v / 6) return false;
-      const tail = runners.find(r => r !== this && r.live && r.route[0] === way.after && r.s - r.front - r.mover.halfLength < 2 * this.mover.halfLength + 2 && r.speed < 1.5); if (tail) return false;       // keep the junction free
+      const tail = runners.find(r => r !== this && r.live && r.route[0] === way.after && r.s - r.front - r.mover.halfLength < 2 * this.mover.halfLength + 2 && r.speed < 1.5); this.full = !!tail; if (tail) return false;       // keep the junction free
       for (const [r, o] of inside.get(way.node) ?? []) if (r !== this && cross(way, o)) return false;
       if (node.control === 'stop') { if (!this.halted) { if (v < .4 && line < 3) this.halted = clock.time; return false; } if (clock.time - this.halted < .8) return false; }
       /* who else is coming, and goes first? */
       for (const r of runners) {
         if (r === this || !r.live || r.route[0].bend || r.route[0].to !== way.node || !r.route[1]?.bend || r.holds.includes(r.route[1]) || !cross(way, r.route[1])) continue;
         const o = r.route[1], far = Math.max(0, o.from.length - r.nose()), soon = far / Math.max(r.speed, 1.5) < 3.2 + way.length / 6;
+        /* take turns, where two lanes become one or two streams cross with the same green: whoever has stood at the line longest goes first */
+        if (o.after === way.after && o.from.edge === way.from.edge || signal && way.side < 0 === o.side < 0) {
+          if (r.waited > this.waited + 1 && !r.full && far - (o.from.length - o.from.stop) < 3 && (!signal || lights.cars(way.node, o.from.edge.index) === 'go')) return false;
+          continue;
+        }
         if (node.control === 'stop') { if (r.halted && (r.halted < this.halted || r.halted === this.halted && r.id < this.id)) return false; }
         else if (signal) { if (way.side < 0 && o.side >= 0 && soon && lights.cars(way.node, o.from.edge.index) !== 'stop' && this.waited < 25) return false; }
         else { const more = o.from.edge.rank - way.from.edge.rank; if (soon && this.waited < 12 && (more > 0 || !more && (way.side < 0 && o.side >= 0 || way.side >= 0 === o.side >= 0 && r.id < this.id && far < line))) return false; }

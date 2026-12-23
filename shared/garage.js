@@ -140,7 +140,9 @@ async function open(kit, names) {
     return { begin() { for (const c of out) { c.root.visible = false; (spare[c.name + c.far] ??= []).push(c); } out = []; },
       add(name, state, away) { if (!kinds[name]) { learn(name).catch(e => console.error(e)); return; } const far = away > NEAR && name !== 'gt', c = spare[name + far]?.pop() ?? build(name, far); c.set(state); out.push(c); } };
   }
-  return { learn, car: name => build(name, false), row };
+  /* everything a traffic mix can bring, and what a scene asks for: the test bench waits for it, so that no picture misses a car */
+  const stock = (models, wanted) => Promise.all(models.filter(m => m.shared && (m.often || wanted.includes(m.name))).map(m => learn(m.name)));
+  return { learn, stock, car: name => build(name, false), row };
 }
 
 /* ---------- the 3D pictures in the settings ---------- */
