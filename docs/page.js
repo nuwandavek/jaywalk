@@ -1,26 +1,25 @@
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-/* ---------- where the code lives: worked out from the address when hosted on GitHub Pages ---------- */
-const who = location.hostname.match(/^([\w-]+)\.github\.io$/)?.[1];
-if (who) {
-  const repo = `https://github.com/${who}/${location.pathname.split('/')[1] || location.hostname}`;
-  $$('[data-repo]').forEach(a => { a.href = repo + a.dataset.repo; a.hidden = false; });
-  $('#clone').textContent = `git clone ${repo} jaywalk && cd jaywalk`;
-}
+/* ---------- where the code lives: set once, at the top of index.html ---------- */
+const { repo } = document.documentElement.dataset;
+$$('[data-repo]').forEach(a => { if (a.tagName === 'A') a.href = repo; });
+$$('[data-clone]').forEach(p => p.textContent = `git clone ${repo} ${p.dataset.clone}`.trim());
 
 /* ---------- the bar is clear over the film at the top, white after it ---------- */
-const bar = $('.bar'); new IntersectionObserver(([e]) => bar.classList.toggle('past', !e.isIntersecting), { rootMargin: '-70px 0px 0px' }).observe($('.top'));
+const bar = $('.bar'); new IntersectionObserver(([e]) => bar.classList.toggle('past', !e.isIntersecting), { rootMargin: '-30% 0px 0px' }).observe($('.top'));
 
 /* ---------- films play while you can see them ---------- */
-let still = calm.matches; const seen = new Set(), films = $$('video[data-auto]');
+const still = calm.matches, seen = new Set(), films = $$('video[data-auto]');
 const roll = v => { if (still || !seen.has(v)) v.pause(); else v.play().catch(() => {}); };
 const watch = new IntersectionObserver(list => { for (const { target: v, isIntersecting: on } of list) { on ? seen.add(v) : seen.delete(v); if (on && v.dataset.src) { v.src = v.dataset.src; delete v.dataset.src; } roll(v); } }, { rootMargin: '120px 0px' });
 films.forEach(v => watch.observe(v));
-const motion = $('.motion'), tell = () => motion.textContent = still ? 'Play videos' : 'Pause videos'; tell();
-motion.onclick = () => { still = !still; tell(); films.forEach(roll); drive.play(!still); };
 const loud = $('#loud'), trailer = $('#trailer');
 loud.onclick = () => { trailer.muted = !trailer.muted; if (!trailer.muted) { trailer.currentTime = 0; trailer.play(); } loud.textContent = trailer.muted ? 'Sound on' : 'Sound off'; };
+
+/* ---------- the bridge at three times of day ---------- */
+const sky = $('#sky'), skies = $$('[data-sky]');
+skies.forEach(b => b.onclick = () => { skies.forEach(o => o.setAttribute('aria-pressed', o === b)); const { sky: name } = b.dataset; sky.poster = `media/${name}.jpg`; sky.src = `media/${name}.mp4`; $('.top').dataset.now = name; roll(sky); });
 
 /* ---------- copy ---------- */
 $$('.run').forEach(r => { const b = document.createElement('button'); b.textContent = 'Copy'; b.onclick = async () => { try { await navigator.clipboard.writeText($('pre', r).textContent.trim()); b.textContent = 'Copied'; } catch { b.textContent = 'Not allowed'; } setTimeout(() => b.textContent = 'Copy', 1500); }; r.append(b); });

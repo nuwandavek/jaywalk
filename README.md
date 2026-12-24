@@ -2,7 +2,7 @@
 
 **Hey! I'm drivin' here!** Driving school for robots.
 
-A driving simulator with the real streets of New York and San Francisco, busy traffic, and people who don't always look.
+A driving simulator with the real streets of New York and San Francisco, busy traffic, and people who don't always look both ways.
 Drive it yourself in the browser, or let your own program drive it from Python.
 
 ![A red sports car on the Golden Gate Bridge](docs/media/golden-gate.jpg)
@@ -13,7 +13,7 @@ You need Linux, a graphics card, [uv](https://docs.astral.sh/uv/) and `ffmpeg`. 
 The clone downloads about 230 MB and takes 600 MB on disk.
 
 ```bash
-git clone <address of this repository> jaywalk && cd jaywalk
+git clone https://github.com/YOUR-NAME/jaywalk && cd jaywalk
 ```
 
 Check the computer, and get what is missing:

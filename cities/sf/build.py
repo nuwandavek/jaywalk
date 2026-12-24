@@ -1,6 +1,6 @@
 """Put our driving sim into the local copy of ridearoundsf.com: original/ -> game/. Run it again after every change:
     python3 cities/sf/build.py
-The city's own code stays as it is, but for one line about shadows. Added are the shared scripts, city.js, and one small module that lets its lamps show our lights."""
+The city's own code stays as it is, but for one line about shadows and one about the cars on the Golden Gate Bridge. Added are the shared scripts, city.js, and one small module that lets its lamps show our lights."""
 import os
 import re
 import shutil
@@ -45,6 +45,10 @@ def main():
     to = SITE / 'assets' / light.name
     to.unlink(missing_ok=True)                                      # it was the same file under a second name
     to.write_text(once(light.read_text(), 't.world.height(a.position.x,a.position.z)-12', 't.world.ground(a.position.x,a.position.z,a.position.y).y-12'))
+    freeway, = (f for f in (KEEP / 'assets').glob('freeway-*.js') if 'near.length' in f.read_text())   # its stream of cars crosses the Golden Gate too: only beyond our own traffic
+    to = SITE / 'assets' / freeway.name
+    to.unlink(missing_ok=True)
+    to.write_text(once(freeway.read_text(), '(Math.hypot(A,j)-25)/30)),k<=0)continue;', '(Math.hypot(A,j)-25)/30)),A*A+j*j<67600&&globalThis.OURROAD?.(y,x)&&(k=Math.min(k,(Math.hypot(A,j)-200)/60)),k<=0)continue;'))
     (SITE / 'cab').mkdir(exist_ok=True)
     kinds, = (KEEP / 'assets').glob('kinds-*.js')                    # the sizes of its cars
     (SITE / 'cab/kinds.js').write_text(f"export * from '../assets/{kinds.name}';\n")

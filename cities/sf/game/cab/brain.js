@@ -329,12 +329,18 @@ globalThis.BRAIN = ({ streets, footing, seed, cars, people, models, clock = { ti
   const behind = (x, z) => (x - me.x) * Math.sin(me.yaw) - (z - me.z) * Math.cos(me.yaw) < -10;
   const list = [];
   function somewhere(r) { const n = graph.within(me.x, me.z, r, list); return n ? edges[list[Math.floor(chance() * n)]] : null; }
+  /* somewhere along a lane; when it is as long as a bridge over the bay, then on the part near us */
+  function place(lane, k) {
+    let from = 7, to = lane.length - 5; if (lane.length < 600) return from + k * (to - from);
+    let near = 0, least = 1e9; for (let s = 0; s < lane.length; s += 25) { const at = lane.path.at(s, 0, spot()), d = Math.hypot(at.x - me.x, at.z - me.z); if (d < least) { least = d; near = s; } }
+    from = clamp(near - 175 * wide, from, to); to = clamp(near + 175 * wide, from, to); return from + k * (to - from);
+  }
   function fill(first) {
     for (const r of [...runners]) { if (r.script) continue; const d = Math.hypot(r.x - me.x, r.z - me.z); if (d > 190 * wide || r.waited > 45 && d > 60 && behind(r.x, r.z) || r.route.length < 2 && r.speed < .1 && d > 60) remove(r); }
     for (const bike of bikes ? [false, true] : [false]) for (let tries = first ? (bike ? bikes : cars) * 12 : 6; tries > 0 && runners.filter(r => !r.script && r.bike === bike).length < (bike ? bikes : cars); tries--) {
       const e = somewhere(165 * wide); if (!e || chance() * 12 > (1 + e.rank) * Math.min(1, e.length / 60) * 2.4) continue;
       const lane = pick(lanes.of(e.index, bike).filter(l => l.use === (bike ? 'bike' : 'car'))); if (!lane || lane.length < 14 || !lanes.onward(lane).length) continue;
-      const m = bike ? -1 : model(), s = 7 + chance() * (lane.length - 12), at = lane.path.at(s, 0, spot()), d = Math.hypot(at.x - me.x, at.z - me.z);
+      const m = bike ? -1 : model(), s = place(lane, chance()), at = lane.path.at(s, 0, spot()), d = Math.hypot(at.x - me.x, at.z - me.z);
       if (d > 175 * wide || d < (first ? 16 : behind(at.x, at.z) ? 60 : 125) || !first && seen?.(at.x, e.y ? e.y(at.x, at.z) : 0, at.z) || models[m]?.length > 8 && e.rank < 2 || !free(at.x, at.z, 7)) continue;
       const r = put(lane, s, m); if (r) r.speed = Math.min(.8 * lane.speed * r.haste, Math.sqrt(2 * Math.max(0, lane.stop - r.nose() - 1)));
     }

@@ -50,6 +50,7 @@ function gate(x, z) {
   }
   return got;
 }
+globalThis.OURROAD = (x, z) => gate(x, z) !== null;                      // here the game's own stream of cars keeps away from ours (see build.py)
 function streets(g) {
   GATE.lines = g.edges.filter(e => e.name === GATE.name && e.wr === 5.5).map(e => Array.from(e.pts));
   const bad = new Set(['steps', 'footway', 'path', 'pedestrian', 'cycleway', 'service', 'track', 'busway']), degree = new Uint8Array(g.nx.length);

@@ -1,60 +1,63 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-repo="https://github.com/YOUR-NAME/jaywalk"> <!-- the one place to set the link to the code -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>jaywalk: driving school for robots</title>
-<meta name="description" content="A driving simulator with real cities, traffic, and people who don't always look. Play it in the browser, or test your own driving agent from Python.">
+<meta name="description" content="A driving simulator with real cities, traffic, and people who don't always look both ways. Play it in the browser, or test your own driving agent from Python.">
 <meta property="og:title" content="jaywalk">
 <meta property="og:description" content="Hey! I’m drivin’ here! Driving school for robots, on the real streets of New York and San Francisco.">
 <meta property="og:image" content="media/golden-gate.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23262b31'/%3E%3Cpath d='M5 6h4v20H5zM14 6h4v20h-4zM23 6h4v20h-4z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/yellowtail.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/dm-serif-display.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/overpass.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <a class="skip" href="#start">Skip to the docs</a>
-<header class="bar"><nav aria-label="Main"><a class="mark" href="#top">jaywalk</a><button class="motion" type="button">Pause videos</button><a href="#start">Docs</a><a data-repo="" href="#start" hidden>GitHub</a></nav></header>
+<header class="bar"><nav aria-label="Main"><a class="mark" href="#top">jaywalk</a><a href="#film">Trailer</a><a href="#start">Docs</a><a class="git" data-repo href="#start"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a></nav></header>
 
 <main>
 <section class="top" id="top">
-  <video src="media/hero.mp4" poster="media/hero.jpg" muted loop playsinline data-auto aria-label="A red sports car driving over the Golden Gate Bridge, with people on the footpath"></video>
+  <video id="sky" src="media/hero.mp4" poster="media/hero.jpg" muted loop playsinline data-auto aria-label="A red sports car driving over the Golden Gate Bridge, with people on the footpath"></video>
   <h1 class="script"><span>Hey! I’m</span> <span>drivin’ here!</span></h1>
   <div class="say">
-    <p>A driving simulator with the real streets of New York and San Francisco, busy traffic, and people who don’t always look.</p>
-    <div><a class="sign" href="#start">Get started</a> <a class="sign white" href="#film">Watch the trailer</a></div>
+    <div><p>A driving simulator with the real streets of New York and San Francisco, busy traffic, and people who don’t always look both ways.</p>
+      <a class="act" href="#start">Get started</a><a class="act line" href="#film">Watch the trailer</a></div>
+    <div><div class="skies" role="group" aria-label="Time of day"><button type="button" data-sky="hero" aria-pressed="true">Day</button><button type="button" data-sky="sunset" aria-pressed="false">Sunset</button><button type="button" data-sky="night" aria-pressed="false">Night</button></div>
+      <div class="run"><pre data-clone>git clone https://github.com/YOUR-NAME/jaywalk</pre></div></div>
   </div>
 </section>
 
 <section class="school" id="film"><div class="wide">
-  <h2 class="huge">Driving school for robots</h2>
-  <div class="film"><video id="trailer" data-src="media/trailer.mp4" poster="media/trailer.jpg" muted loop playsinline preload="none" data-auto aria-label="Trailer, 30 seconds"></video><button class="sign white" id="loud" type="button">Sound on</button></div>
+  <h2>Driving school <span class="script">for robots.</span></h2>
+  <div class="film"><video id="trailer" data-src="media/trailer.mp4" poster="media/trailer.jpg" muted loop playsinline preload="none" data-auto aria-label="Trailer, 30 seconds"></video><button id="loud" type="button">Sound on</button></div>
 </div></section>
 
 <section class="way play" id="play-it"><div class="wide">
-  <div class="words"><h2 class="huge">Play</h2>
+  <div class="words"><h2>Play. <span class="script">You take the wheel.</span></h2>
     <p>You drive, with the keys, in your browser. Take a sports car over the Golden Gate, or a bus down 5th Avenue, and see how the streets feel before you ask a program to handle them.</p>
     <div class="run"><pre>uv run jaywalk play sf</pre></div></div>
   <div class="clip six"><video data-src="media/play.mp4" poster="media/play.jpg" muted loop playsinline preload="none" data-auto aria-label="Six games: the Golden Gate Bridge, 42nd Street, Alamo Square, 5th Avenue, Hyde Street and Washington Square"></video></div>
 </div></section>
 
 <section class="way simulate" id="simulate-it"><div class="wide">
-  <div class="words"><h2 class="huge">Simulate</h2>
+  <div class="words"><h2>Simulate. <span class="script">Your agent takes it.</span></h2>
     <p>Create scenes in a few lines of text and test your own driving agent in them. It drives many at once, faster than real time, and each drive gets a score for how far it got and what it hit.</p>
     <div class="run"><pre>uv run jaywalk sim sf --workers 6</pre></div></div>
   <div class="clip six"><video data-src="media/wall.mp4" poster="media/wall.jpg" muted loop playsinline preload="none" data-auto aria-label="Six drives in San Francisco at the same time"></video></div>
 </div></section>
 
 <section class="way replay" id="replay-it"><div class="wide">
-  <div class="words"><h2 class="huge">Replay</h2>
+  <div class="words"><h2>Replay. <span class="script">See what went wrong.</span></h2>
     <p>Find the moment it went wrong. Every camera plays in step with the map and the plots, and runs made with <code>--depth</code> have depth maps too. The same seed gives the same drive again.</p>
     <div class="run"><pre>uv run jaywalk show</pre></div></div>
   <div class="clip"><video data-src="media/replay.mp4" poster="media/replay.jpg" muted loop playsinline preload="none" data-auto aria-label="The results page of a drive that hits a person: five cameras, depth maps, the surroundings from above, speed, gas and brake"></video></div>
 </div></section>
 
 <section class="senses" id="senses"><div class="wide">
-  <h2>Try it: one drive, everything it saw</h2>
+  <h2>One drive, <span class="script">everything it saw.</span></h2>
   <p class="lead">Mason Street, San Francisco. Seven seconds in, somebody cuts across in front of us and the agent brakes hard. Drag the line to compare the camera with the depth. The boxes and lanes come straight from the drive’s own log.</p>
   <div class="eye">
     <div class="main"><canvas width="1280" height="720" role="img" aria-label="The front camera, with boxes around cars and people"></canvas><span class="tag a">Camera</span><span class="tag b">Depth</span><button class="wipe" type="button" role="slider" aria-label="Camera or depth" aria-valuemin="0" aria-valuemax="100" aria-valuenow="62"></button></div>
@@ -94,7 +97,7 @@
 <section id="start"><h2>Get started</h2>
 <p>You need Linux, a graphics card, <a href="https://docs.astral.sh/uv/">uv</a> and <code>ffmpeg</code>. So far it has only been tried on one computer, an NVIDIA DGX Spark. To only play, you need just uv and a browser.</p>
 <p>Get the code and both cities. This downloads about 230 MB and takes 600 MB on disk.</p>
-<div class="run"><pre id="clone">git clone &lt;address of the repository&gt; jaywalk &amp;&amp; cd jaywalk</pre></div>
+<div class="run"><pre data-clone="&amp;&amp; cd jaywalk">git clone https://github.com/YOUR-NAME/jaywalk &amp;&amp; cd jaywalk</pre></div>
 <p>Check your computer. It offers to download the hidden browser that draws the simulation, then takes a short test drive. If something is missing, it tells you how to fix it.</p>
 <div class="run"><pre>uv run jaywalk doctor</pre></div>
 <p>Drive down Lombard Street, then open the link it prints.</p>
