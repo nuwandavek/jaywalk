@@ -1,7 +1,8 @@
 """uv run jaywalk play nyc  play in the browser: you drive. Or sf
 uv run jaywalk sim       drive scenes, several at the same time, and score them
 uv run jaywalk show      watch the videos of all runs in the browser
-uv run jaywalk list      the scenes and the streets"""
+uv run jaywalk list      the scenes and the streets
+uv run jaywalk doctor    is everything installed? Start here"""
 import argparse
 import json
 import math
@@ -22,11 +23,13 @@ from .agents import TRUTH, Seat, check, find
 from .camera import rig
 from .camera import size as measure
 from .city import cities, city
+from .doctor import doctor, ready
 from .engine import die_with_us
 from .live import Live
 from .play import play
 from .scene import load, scenes
 from .show import show
+
 
 def shades():
     """Colours for the depth video: near is light yellow, far is dark blue, each doubling of the distance the same step. Nothing there: black."""
@@ -162,6 +165,7 @@ def run(names, agent='rules', seeds=1, workers=4, folder=None, video=True, watch
     jobs = [s.with_seed(s.seed + k) for k in range(seeds) for s in chosen]
     for j in jobs:
         j.place()
+    ready(video)
     folder = Path(folder or Path('results') / time.strftime('%Y-%m-%d_%H%M%S')).resolve()
     folder.mkdir(parents=True, exist_ok=True)
     workers = min(workers, len(jobs))
@@ -232,8 +236,11 @@ def main():
     sub.add_parser('list', help='show the scenes')
     w = sub.add_parser('show', help='watch the videos of all runs in the browser')
     w.add_argument('folder', nargs='?', default='results')
+    sub.add_parser('doctor', help='check that everything is installed, and say how to fix what is not')
     a = p.parse_args()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
+    if a.what == 'doctor':
+        raise SystemExit(0 if doctor() else 1)
     if a.what == 'list':
         for c in map(city, cities()):
             streets = list(c.streets())

@@ -24,6 +24,7 @@ uv run jaywalk sim cut_in turn_left --agent examples/my_agent.py:MyAgent
 A city's name runs all its scenes. A scene's name alone is enough if only one city has it.
 Each run makes a folder in `results/` with a folder per episode (its videos and logs), and `results.json`.
 The bench needs `ffmpeg` for the videos and a headless Chrome (`uvx playwright install chromium-headless-shell`, or set `JAYWALK_CHROME`).
+`uv run jaywalk doctor` checks both, and the graphics card.
 
 ## Watch it live
 

@@ -7,7 +7,33 @@ A driving simulator with real cities in 3D, traffic, people and working traffic 
 | `nyc`, New York | [bikenyc.netlify.app](https://bikenyc.netlify.app/) | 10 scenes | yes |
 | `sf`, San Francisco | [ridearoundsf.com](https://ridearoundsf.com/) | 8 scenes | yes |
 
-There are three ways to use it. Run all commands in this folder.
+## Start
+
+You need Linux, a graphics card, [uv](https://docs.astral.sh/uv/) and `ffmpeg`. So far it has only been tried on one computer, an NVIDIA DGX Spark. To only play you need just uv and a browser.
+
+Get the code and both cities, a download of about 230 MB that takes 600 MB on disk:
+
+```bash
+git clone <address of this repository> jaywalk && cd jaywalk
+```
+
+Check the computer. This also offers to download the hidden browser that draws the simulation (about 130 MB), and takes a one-second test drive:
+
+```bash
+uv run jaywalk doctor
+```
+
+Drive down Lombard Street, then open the link it prints to see the video:
+
+```bash
+uv run jaywalk sim sf/lombard --show
+```
+
+If anything fails, `doctor` says what is wrong and how to fix it.
+
+## Three ways to use it
+
+Run all commands in this folder.
 
 | | Command | Open in a browser |
 |---|---|---|
@@ -16,12 +42,6 @@ There are three ways to use it. Run all commands in this folder.
 | **Look back:** videos, map, plots and logs of earlier runs | `uv run jaywalk show` | port 8772 |
 
 On this computer that is `http://localhost:<port>`. From another one in your Tailscale network, use the address the command prints.
-
-First time only: install [uv](https://docs.astral.sh/uv/) and `ffmpeg`, then the hidden browser that draws the simulation:
-
-```bash
-uvx playwright install chromium-headless-shell
-```
 
 ## Play
 
@@ -198,6 +218,6 @@ uv run python tests/physics.py
 | `cities/<city>/original/` | the downloaded game, untouched |
 | `cities/<city>/build.py` | puts everything together into `game/`; run `python3 cities/sf/build.py` after a change in `shared/` or the city |
 | `cities/<city>/scenes/` | the scenes |
-| `jaywalk/` | the Python side: engine, world, scenes, agents, score, runner, the server for playing (`play.py`), live view, results page |
+| `jaywalk/` | the Python side: engine, world, scenes, agents, score, runner, the server for playing (`play.py`), live view, results page, setup check (`doctor.py`) |
 | `ASSETS.md` | [where models, maps, sounds and fonts come from](ASSETS.md), and their licences |
 | `results/` | your runs (not in git) |

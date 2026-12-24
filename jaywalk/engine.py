@@ -20,6 +20,7 @@ from websockets.sync.server import serve
 from .city import ROOT
 from .play import running
 
+INSTALL = 'uvx playwright install chromium-headless-shell'
 
 
 class EngineError(RuntimeError):
@@ -37,7 +38,7 @@ def chrome():
     for name in ('chrome-headless-shell', 'google-chrome', 'chromium'):
         if shutil.which(name):
             return shutil.which(name)
-    raise EngineError('No Chrome found. Install one with:  uvx playwright install chromium-headless-shell')
+    raise EngineError(f'No Chrome found. Install one with:  {INSTALL}')
 
 
 def site(city):
@@ -64,6 +65,16 @@ def die_with_us():
         pass
 
 
+def launch(home, size, url, words=subprocess.DEVNULL):
+    """Start a hidden Chrome that draws on the graphics card. home: a folder for its profile."""
+    return subprocess.Popen([
+        # basic: without it Chrome waits for the desktop's password service before opening a page, sometimes forever
+        chrome(), '--headless', '--no-sandbox', '--password-store=basic', '--use-angle=vulkan', '--enable-features=Vulkan', '--ignore-gpu-blocklist', '--mute-audio',
+        '--disable-frame-rate-limit', '--disable-gpu-vsync', '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
+        '--hide-scrollbars', '--force-device-scale-factor=1', f'--window-size={size[0]},{size[1]}', f'--user-data-dir={home}',
+        '--remote-debugging-port=0', url], stdout=subprocess.DEVNULL, stderr=words, start_new_session=True, preexec_fn=die_with_us)
+
+
 class Engine:
     def __init__(self, city, options, size, cameras, timeout=90):
         """size: how large the game draws; cameras: a list of Camera.spec()"""
@@ -86,12 +97,7 @@ class Engine:
         port = self.server.socket.getsockname()[1]
         url = site(city) + '/?bench=' + quote(json.dumps({**options, 'socket': f'ws://127.0.0.1:{port}'}))
         self.home = tempfile.mkdtemp(prefix='jaywalk-')
-        self.chrome = subprocess.Popen([
-            # basic: without it Chrome waits for the desktop's password service before opening a page, sometimes forever
-            chrome(), '--headless', '--no-sandbox', '--password-store=basic', '--use-angle=vulkan', '--enable-features=Vulkan', '--ignore-gpu-blocklist', '--mute-audio',
-            '--disable-frame-rate-limit', '--disable-gpu-vsync', '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
-            '--hide-scrollbars', '--force-device-scale-factor=1', f'--window-size={size[0]},{size[1]}', f'--user-data-dir={self.home}',
-            '--remote-debugging-port=0', url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True, preexec_fn=die_with_us)
+        self.chrome = launch(self.home, size, url)
         try:
             if not connected.wait(30):
                 raise EngineError('Chrome did not open the game within 30 s')
