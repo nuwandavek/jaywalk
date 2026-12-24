@@ -66,11 +66,26 @@ h2 em { color: var(--bridge); }
 .film, .way .clip { box-shadow: 0 0 0 7px var(--paper), 0 0 0 8.5px var(--ink); }
 .film { position: relative; background: var(--deep); overflow: hidden; aspect-ratio: 16 / 9; }
 .film video { width: 100%; height: 100%; object-fit: cover; }
-.film button { position: absolute; right: 18px; top: 18px; background: #10151acc; color: var(--paint); border: 0; font-weight: 600; font-size: 16px; line-height: 1; padding: 14px 16px 10px; } .film button:hover { background: #10151a; }
+.reel { position: absolute; inset: auto 0 0; display: flex; align-items: center; gap: 18px; padding: 46px 20px 14px; background: linear-gradient(#10151a00, #10151ad0); color: var(--paint); font-weight: 600; font-size: 16px; line-height: 1; }
+.reel button { background: none; border: 0; line-height: 1; padding: 12px 0 8px; font-weight: 600; } .reel button:hover { text-decoration: underline; text-decoration-thickness: 2px; } #hold { width: 3.1em; text-align: left; } #loud { width: 4.9em; text-align: right; } .reel output { padding-top: 4px; font-variant-numeric: tabular-nums; }
+#seek { flex: 1; min-width: 0; appearance: none; height: 32px; margin: 0; background: none; cursor: pointer; }
+#seek::-webkit-slider-runnable-track { height: 4px; background: linear-gradient(90deg, var(--light) var(--at, 0%), #fff6 0); } #seek::-moz-range-track { height: 4px; background: linear-gradient(90deg, var(--light) var(--at, 0%), #fff6 0); }
+#seek::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: var(--paint); } #seek::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--paint); }
+
+/* ---------- what drives between the sections, as far as you scroll (page.js) ---------- */
+.road { position: absolute; top: 0; left: var(--side); right: var(--side); height: 0; border-top: 2px solid var(--ink); }
+.road svg { position: absolute; bottom: 1px; left: 0; overflow: visible; transform: translateX(var(--x, 0)); will-change: transform; fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.road .o { fill: var(--bridge); } .road .p { fill: var(--paper); } .road .i { fill: var(--ink); } .road .t { fill: #b9c6e2; } .road .n { stroke: none; } .road .b { stroke-width: 2.6; } .road .h { stroke-width: .7; } .road .w path { stroke-width: 1.3; } .road .w .h { stroke-width: .7; }
+.road .near, .road .far { stroke-width: 4; } .road .far { opacity: .55; }
+.road text { font: 700 7.6px Overpass, sans-serif; fill: #ffb48f; stroke: none; text-anchor: middle; }
+.road .w { transform-box: fill-box; transform-origin: center; transform: rotate(calc(var(--d, 0) / var(--r) * 1rad)); }
+.road .spin { transform-box: fill-box; transform-origin: center; transform: scaleX(var(--turn, 1)); }
+.road.last { position: relative; left: 0; right: 0; border: 0; } .road.last svg { bottom: -1px; }
+.way { padding-top: 40px; }
+@media (max-width: 560px) { .road svg { zoom: .72; } }
 
 /* ---------- play, simulate, replay ---------- */
 .way .wide { position: relative; padding-block: clamp(64px, 8vw, 120px); }
-.way .wide::before { content: ''; position: absolute; top: 0; left: var(--side); right: var(--side); height: 3px; background: repeating-linear-gradient(90deg, var(--ink) 0 34px, #0000 0 68px); }
 .way h2 em { display: block; }
 .way .words p { font-size: 1.16rem; line-height: 1.55; margin: 24px 0 24px; max-width: 27em; }
 .way .run { margin: 0; max-width: 27em; }
@@ -164,7 +179,7 @@ footer .name { font-size: 28vw; font-weight: 900; letter-spacing: -.06em; line-h
 }
 @media (max-width: 560px) {
   body { font-size: 17px; } .bar nav { gap: 18px; } .act { padding: 16px 17px 12px; } .act.line { margin-left: 8px; } .bar nav a[href='#film'] { display: none; } .small figcaption { font-size: 12px; left: 4px; bottom: 4px; padding: 5px 6px 3px; }
-  .wipe::after { transform: scale(.8); } td:first-child { white-space: normal; } .film button { right: 8px; top: 8px; } .way .run { font-size: 16px; } .way .clip, .film { margin-inline: calc(-1 * var(--side)); } .walkers h2 { font-size: 19vw; white-space: normal; }
+  .wipe::after { transform: scale(.8); } td:first-child { white-space: normal; } .reel { gap: 12px; padding: 30px 14px 4px; font-size: 15px; } .reel output { display: none; } .way .run { font-size: 16px; } .way .clip, .film { margin-inline: calc(-1 * var(--side)); } .walkers h2 { font-size: 19vw; white-space: normal; }
   .top h1 { font-size: 21vw; padding-top: calc(var(--bar) + 5svh); }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }

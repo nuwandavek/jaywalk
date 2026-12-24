@@ -11,17 +11,41 @@ const bar = $('.bar'); new IntersectionObserver(([e]) => bar.classList.toggle('p
 
 /* ---------- films play while you can see them ---------- */
 const still = calm.matches, seen = new Set(), films = $$('video[data-auto]');
-const roll = v => { if (still || !seen.has(v)) v.pause(); else v.play().catch(() => {}); };
+let held = false;                                                      // the trailer, stopped by hand, stays stopped when it comes into view again
+const roll = v => { if (still || !seen.has(v) || v.id === 'trailer' && held) v.pause(); else v.play().catch(() => {}); };
 const watch = new IntersectionObserver(list => { for (const { target: v, isIntersecting: on } of list) { on ? seen.add(v) : seen.delete(v); if (on && v.dataset.src) { v.src = v.dataset.src; delete v.dataset.src; } roll(v); } }, { rootMargin: '120px 0px' });
 films.forEach(v => watch.observe(v));
-const loud = $('#loud'), trailer = $('#trailer');
-loud.onclick = () => { trailer.muted = !trailer.muted; if (!trailer.muted) { trailer.currentTime = 0; trailer.play(); } loud.textContent = trailer.muted ? 'Sound on' : 'Sound off'; };
+const loud = $('#loud'), trailer = $('#trailer'), hold = $('#hold'), seek = $('#seek'), clock = t => `0:${String(Math.floor(t)).padStart(2, '0')}`;
+let sought = false, dragging = false;
+const place = () => { const all = trailer.duration || 30; if (!dragging) seek.value = trailer.currentTime; seek.max = all; seek.style.setProperty('--at', seek.value / all * 100 + '%'); seek.setAttribute('aria-valuetext', clock(seek.value)); seek.nextElementSibling.textContent = `${clock(seek.value)} / ${clock(all)}`; if (!trailer.paused) requestAnimationFrame(place); };
+for (const e of ['play', 'pause', 'seeked', 'loadedmetadata']) trailer.addEventListener(e, () => { hold.textContent = trailer.paused ? 'Play' : 'Pause'; place(); });
+hold.onclick = () => { held = !trailer.paused; trailer.paused ? trailer.play() : trailer.pause(); };
+seek.oninput = () => { sought = dragging = true; trailer.currentTime = +seek.value; place(); }; seek.onchange = () => { dragging = false; };
+loud.onclick = () => { trailer.muted = !trailer.muted; if (!trailer.muted) { if (!sought) trailer.currentTime = 0; held = false; trailer.play(); } loud.textContent = trailer.muted ? 'Sound on' : 'Sound off'; };
 
 /* ---------- the opening film goes from night to day to evening; the buttons show which it is, and jump to the second it begins ---------- */
 const sky = $('#sky'), skies = $$('[data-sky]');
 const lit = () => { const t = (sky.currentTime + .6) % (sky.duration || 20), now = skies.findLast(b => t >= +b.dataset.sky); skies.forEach(b => b.setAttribute('aria-pressed', b === now)); };
 sky.addEventListener('timeupdate', lit); sky.addEventListener('seeked', lit);
 skies.forEach(b => b.onclick = () => { sky.currentTime = +b.dataset.sky; });
+
+/* ---------- what drives between the sections: as far as you scroll, and backwards when you scroll back ---------- */
+const roads = $$('.road').map(el => ({ el, all: [...el.children], at: null }));
+const bend = (x, y, u, v, l) => { const d = Math.min(Math.hypot(u - x, v - y), 2 * l - .1), a = Math.atan2(v - y, u - x) - Math.acos(d / 2 / l); return `M${x} ${y}L${(x + l * Math.cos(a)).toFixed(1)} ${(y + l * Math.sin(a)).toFixed(1)} ${u.toFixed(1)} ${v.toFixed(1)}`; };      // a leg with a knee
+function steer(r, k) {
+  const wide = r.el.clientWidth, last = r.el.classList.contains('last'), scale = innerWidth <= 560 ? .72 : 1, room = wide / scale;
+  r.all.forEach((v, i) => {
+    const own = v.viewBox.baseVal.width, x = !last ? k * (room - own) : i === 2 ? room * (.66 + .1 * k) : -380 + k * (room * .64) - (i ? 0 : 74);
+    v.style.setProperty('--x', x.toFixed(1) + 'px'); v.style.setProperty('--d', x.toFixed(1)); v.style.setProperty('--turn', Math.cos(x / 14).toFixed(3));
+    if (v.classList.contains('bike')) [['.near', 0], ['.far', Math.PI]].forEach(([n, o]) => { const a = x / 22 + o; $(n, v).setAttribute('d', bend(20, -30, 26 + 5.5 * Math.cos(a), -10.5 + 5.5 * Math.sin(a), 13)); });
+    $$('.leg', v).forEach(l => { const { x: hip, k: o, d } = l.dataset, a = x / (d ? 4 : 8) + o * Math.PI, h = d ? 11 : 25, u = +hip + Math.cos(a) * (d ? 4 : 8), up = Math.max(0, Math.sin(a)) * (d ? 2 : 4); l.setAttribute('d', bend(+hip, -h, u, -up, h / 2 + .4) + (d ? '' : 'h4')); });
+  });
+}
+const goal = r => { const top = r.el.getBoundingClientRect().top, end = document.documentElement.scrollHeight - innerHeight - scrollY, stop = Math.max(60, top - end); return Math.min(1, Math.max(0, (innerHeight - top) / (innerHeight - stop))); };
+let rolling = false;
+const roll_on = () => { let more = false; for (const r of roads) { const k = still ? .5 : goal(r), d = k - (r.at ?? k); if (r.at === k) continue; r.at = Math.abs(d) < .0004 || r.at === null ? k : r.at + d * .14; steer(r, r.at); more ||= r.at !== k; } rolling = more; if (more) requestAnimationFrame(roll_on); };
+const wake = () => { if (!rolling) { rolling = true; requestAnimationFrame(roll_on); } };
+addEventListener('scroll', wake, { passive: true }); addEventListener('resize', () => { roads.forEach(r => r.at = null); wake(); }); wake();
 
 /* ---------- copy ---------- */
 $$('.run').forEach(r => { const b = document.createElement('button'); b.textContent = 'Copy'; b.onclick = async () => { try { await navigator.clipboard.writeText($('pre', r).textContent.trim()); b.textContent = 'Copied'; } catch { b.textContent = 'Not allowed'; } setTimeout(() => b.textContent = 'Copy', 1500); }; r.append(b); });
