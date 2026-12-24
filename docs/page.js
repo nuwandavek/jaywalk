@@ -17,9 +17,11 @@ films.forEach(v => watch.observe(v));
 const loud = $('#loud'), trailer = $('#trailer');
 loud.onclick = () => { trailer.muted = !trailer.muted; if (!trailer.muted) { trailer.currentTime = 0; trailer.play(); } loud.textContent = trailer.muted ? 'Sound on' : 'Sound off'; };
 
-/* ---------- the bridge at three times of day ---------- */
+/* ---------- the opening film goes from night to day to evening; the buttons show which it is, and jump to the second it begins ---------- */
 const sky = $('#sky'), skies = $$('[data-sky]');
-skies.forEach(b => b.onclick = () => { skies.forEach(o => o.setAttribute('aria-pressed', o === b)); const { sky: name } = b.dataset; sky.poster = `media/${name}.jpg`; sky.src = `media/${name}.mp4`; $('.top').dataset.now = name; roll(sky); });
+const lit = () => { const t = (sky.currentTime + .6) % (sky.duration || 20), now = skies.findLast(b => t >= +b.dataset.sky); skies.forEach(b => b.setAttribute('aria-pressed', b === now)); };
+sky.addEventListener('timeupdate', lit); sky.addEventListener('seeked', lit);
+skies.forEach(b => b.onclick = () => { sky.currentTime = +b.dataset.sky; });
 
 /* ---------- copy ---------- */
 $$('.run').forEach(r => { const b = document.createElement('button'); b.textContent = 'Copy'; b.onclick = async () => { try { await navigator.clipboard.writeText($('pre', r).textContent.trim()); b.textContent = 'Copied'; } catch { b.textContent = 'Not allowed'; } setTimeout(() => b.textContent = 'Copy', 1500); }; r.append(b); });
