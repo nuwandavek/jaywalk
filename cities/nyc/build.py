@@ -1,7 +1,7 @@
 """Turn the local Bike NYC copy into a driving game: vehicles, cameras, minimap and settings.
 
 Always patches from the untouched originals in ./original. All physics lives in ./shared/physics.js.
-Keys, cameras, minimap and settings live in ./shared/play.js; what only this city needs is in city.js and traffic.js.
+Keys, cameras, minimap and settings live in ./shared/play.js; what only this city needs is in city.js.
 Add ?bike to the address to ride the original bike.
 """
 import re
@@ -38,7 +38,7 @@ edits = [
     # some of the walkers look like the shared figures of shared/people.js: the game leaves those out
     ('return()=>{o.begin();let s=e.clock.now;', 'return()=>{o.begin();CAB&&CABX.walkers?.begin();let s=e.clock.now;'),
     ('for(let e of n.walkers){if(!e.here){', 'for(let e of n.walkers){if(!e.here||CAB&&CABX.walkers?.draw(e,n)){'),
-    # traffic and its lights: shared/brain.js, by way of traffic.js
+    # traffic and its lights: shared/brain.js, by way of city.js
     ('step(){F8?.step()}', 'step(){CAB&&CABPHYS.step(Be),F8?.step(Be)}'),
     ('F8=Yue(e,()=>Wi(e)!==void 0);', 'F8=CAB?CABTRAFFIC({game:e,lanes:que(e.world.graph,e.world.data.city.t.nodes.flags,e.world.groundY),models:$r,cars:PC,bikes:FC}):Yue(e,()=>Wi(e)!==void 0);'),
     # people
@@ -158,12 +158,11 @@ HUD = """
 <script src="cab/garage.js"></script>
 <script src="cab/people.js"></script>
 <script src="cab/play.js"></script>
-<script src="cab/traffic.js"></script>
 <script src="cab/city.js"></script>
 </head>"""
 (SITE / 'cab').mkdir(exist_ok=True)
 for file in (*(SHARED / n for n in ('physics.js', 'brain.js', 'crowd.js', 'bench.js', 'plots.js', 'picker.js', 'garage.js', 'people.js', 'play.js', 'play.css', 'figtree-500.woff2', 'figtree-700.woff2')),
-             *(HERE / n for n in ('city.js', 'city.css', 'traffic.js', 'map.json')), *(SHARED / 'people' / n for n in ('people.bin', 'people_colour.webp', 'people_mask.webp')),
+             *(HERE / n for n in ('city.js', 'city.css', 'map.json')), *(SHARED / 'people' / n for n in ('people.bin', 'people_colour.webp', 'people_mask.webp')),
              *(SHARED / 'cars' / n for n in ('cars.bin', 'sheet_a.webp', 'sheet_b.webp', 'sports.bin'))):
     shutil.copy2(file, SITE / 'cab' / file.name)
 html = page.read_text()
