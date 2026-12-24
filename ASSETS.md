@@ -6,8 +6,8 @@ What is in this repository but was made by others, and under which licence. Not 
 
 | What | Why |
 |---|---|
-| New York's game: code and data in `cities/nyc/original/` and `cities/nyc/game/` | from [bikenyc.netlify.app](https://bikenyc.netlify.app/); no licence for the game itself found in it. Ask its makers |
-| San Francisco's game: code and data in `cities/sf/original/` and `cities/sf/game/` | from [ridearoundsf.com](https://ridearoundsf.com/); no licence for the game itself found in it. Its bicycles and scooter are marked "own work". Ask its makers |
+| New York's game: code and data in `cities/nyc/original/` and `cities/nyc/game/` | [Bike NYC](https://bikenyc.netlify.app/) by [Anmol Tukrel](https://x.com/anmoltukrel) ([post](https://x.com/anmoltukrel/status/2135147978532737435)); no licence for the game itself found in it. Ask its creator |
+| San Francisco's game: code and data in `cities/sf/original/` and `cities/sf/game/` | [Ride Around SF](https://ridearoundsf.com/) by [Asadbek Noyibjonov](https://x.com/asadbek) ([post](https://x.com/asadbek/status/2135543819357819005)); no licence for the game itself found in it. Its bicycles and scooter are marked "own work". Ask its creator |
 | New York's table of bike stations (Citi Bike, Lyft) | the game's credits say it "is not offered for reuse". Ask, or take it out |
 | The website's pictures and films, `docs/media/` | recorded from both games, so they show the models above; publish them once those are settled |
 | Names and logos of Waymo and Jaguar on the robotaxi | trademarks of their owners. Safer to take them off |
