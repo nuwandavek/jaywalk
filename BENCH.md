@@ -17,6 +17,7 @@ uv run jaywalk list
 uv run jaywalk sim sf/lombard
 uv run jaywalk sim sf
 uv run jaywalk sim nyc --seeds 2 --workers 6
+uv run jaywalk sim --all --workers 6
 uv run jaywalk sim cut_in turn_left --agent examples/my_agent.py:MyAgent
 ```
 
@@ -27,7 +28,7 @@ The bench needs `ffmpeg` for the videos and a headless Chrome (`uvx playwright i
 ## Watch it live
 
 ```bash
-uv run jaywalk sim --workers 6 --watch
+uv run jaywalk sim nyc --workers 6 --watch
 uv run jaywalk sim busy_avenue --watch --realtime
 ```
 

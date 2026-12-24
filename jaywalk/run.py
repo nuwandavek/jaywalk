@@ -215,7 +215,8 @@ def main():
     g = sub.add_parser('play', help='play in the browser: you drive')
     g.add_argument('cities', nargs='*', metavar='city', help=' or '.join(cities()) + '; several are fine')
     r = sub.add_parser('sim', help='drive scenes and score them')
-    r.add_argument('scenes', nargs='*', help='names from "jaywalk list", a city for all of its scenes, or paths to your own .yaml files; default: all')
+    r.add_argument('scenes', nargs='*', help='names from "jaywalk list", a city for all of its scenes, or paths to your own .yaml files')
+    r.add_argument('--all', action='store_true', help='every scene of every city')
     r.add_argument('--agent', default='rules', help='rules, blind, or path/to/file.py:ClassName')
     r.add_argument('--seeds', type=int, default=1, help='drive each scene this many times, each with other traffic')
     r.add_argument('--workers', type=int, default=4, help='how many at the same time')
@@ -251,8 +252,14 @@ def main():
             return show(a.folder)
         except ValueError as e:
             raise SystemExit(f'jaywalk: {e}') from None
+    if a.all and a.scenes:
+        raise SystemExit('jaywalk sim: name scenes, or use --all, not both')
+    if not a.all and not a.scenes:
+        raise SystemExit('jaywalk sim: drive what?\n  uv run jaywalk sim sf/lombard   one scene; "uv run jaywalk list" shows them\n'
+                         + ''.join(f'  uv run jaywalk sim {c:<12} all {len(scenes(c))} scenes of {city(c).title}\n' for c in cities())
+                         + f'  uv run jaywalk sim --all        all {len(scenes())} scenes')
     try:
-        total = run([s for n in a.scenes or cities() for s in (scenes(n) if n in cities() else [n])], a.agent, a.seeds, a.workers, a.out, not a.no_video, a.watch, realtime=a.realtime, hz=a.hz, size=measure(a.size), cameras=a.cameras, depth=a.depth)
+        total = run([s for n in (cities() if a.all else a.scenes) for s in (scenes(n) if n in cities() else [n])], a.agent, a.seeds, a.workers, a.out, not a.no_video, a.watch, realtime=a.realtime, hz=a.hz, size=measure(a.size), cameras=a.cameras, depth=a.depth)
     except ValueError as e:
         raise SystemExit(f'jaywalk: {e}') from None
     except KeyboardInterrupt:

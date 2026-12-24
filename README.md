@@ -72,6 +72,12 @@ Drive every scene of a city, six at a time:
 uv run jaywalk sim nyc --workers 6
 ```
 
+Drive everything:
+
+```bash
+uv run jaywalk sim --all --workers 6
+```
+
 Nothing opens on the screen: hidden browsers draw on this computer's graphics card, usually faster than real time. The driver is `rules`, a built-in one that knows the exact truth. For your own, copy [examples/my_agent.py](examples/my_agent.py). As it is, it follows the route without looking and will hit things; your model goes into its `act`:
 
 ```bash

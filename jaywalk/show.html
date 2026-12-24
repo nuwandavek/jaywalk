@@ -461,7 +461,7 @@ function choose(name, which) {
 $('run').onchange = () => { choose($('run').value); $('run').blur(); };
 (async () => {
   const say = words => { document.querySelector('main').textContent = words; }, [a, l] = await Promise.all([fetch('runs'), fetch('layout')]); all = await a.json(); if (!l.ok) return say(await l.text()); defaults = await l.json();
-  if (!all.length) return say('No runs yet. Make one with: uv run jaywalk sim');
+  if (!all.length) return say('No runs yet. Make one with: uv run jaywalk sim sf/lombard');
   const day = r => { const d = new Date(r.when * 1000), t = d.toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); return /^\d{4}-/.test(r.name) ? t : `${r.name}, ${t}`; };
   $('run').append(...all.map(r => Object.assign(make('option', day(r)), { value: r.name })));
   await Promise.race([Promise.all([document.fonts.load('500 14px Figtree'), document.fonts.load('700 14px Figtree')]).catch(() => {}), new Promise(r => setTimeout(r, 800))]);
