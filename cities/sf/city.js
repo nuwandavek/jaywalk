@@ -9,7 +9,7 @@ let ctx, city, brain, car, cars, people;
 
 /* ask the game for the start, and to leave out what moves on its own or belongs to a visit in the browser */
 const HOME = { x: 1458.4, z: -3529.4, yaw: 1.41, street: 'Lombard Street', place: 'Russian Hill' };      // the top of the crooked block
-B.setup?.({ title: 'San Francisco', home: HOME, traffic: { light: { cars: 14, people: 30 }, normal: { cars: 34, people: 70 }, busy: { cars: 60, people: 130 } } });
+B.setup?.({ title: 'San Francisco', home: HOME, traffic: { light: { cars: 14, people: 60 }, normal: { cars: 34, people: 150 }, busy: { cars: 60, people: 250 } } });
 const address = location.pathname + location.search;
 { const { x, z, yaw } = B.start, q = new URLSearchParams({ at: [x, z, yaw * 180 / Math.PI], traffic: 0, q: B.live ? { fast: 'low', best: 'high' }[B.graphics] ?? 'medium' : { fast: 'high', low: 'low' }[B.graphics] ?? 'high', hour: HOUR, unseen: 0,
     skip: 'journey,guide,rider,wheels,phone,sound,cab,cablecar,streetcar,life,trail' });
@@ -58,9 +58,30 @@ B.lights = null; B.timetable = graph => { if (!map) { map = streets(graph); B.li
 /* ---------- ground and walls ---------- */
 const GROUND = [['asphalt', 'road'], ['concrete', 'walk'], ['concrete', 'yard'], ['grass', 'park'], ['concrete', 'path'], ['sand', 'park'], ['timber', 'path'], ['grass', 'park'], ['flags', 'walk'], ['asphalt', 'road'], ['sand', 'water']].map(([s, kind]) => ['ground.' + s, kind]);
 function footing(x, z, y, out) { const g = ctx.world.ground(x, z, y), [surface, kind] = GROUND[g.cls] ?? GROUND[0]; out.y = g.y; out.surface = surface; out.kind = g.deck ? 'road' : kind; out.nx = out.nz = 0; out.ny = 1; return out; }
+/* Walls, parked cars, trees and stairs come with their street. Cafe tables, fences of building sites and tents are put there some pictures later, sooner or later
+   depending on the computer: a run that must repeat leaves them out. So we note, as the obstacles of a tile are made, what is there from the start. */
+{ let game; Object.defineProperty(window, 'scoot', { configurable: true, get: () => game, set(v) {
+  game = v; const w = v.ctx.world, { obstacles, solid } = w;
+  w.obstacles = function (d) { const near = obstacles.call(this, d); near.first = near.round.length; near.late = new Set(); return near; };
+  w.solid = function (t, name, list) { const at = () => this.slots.get(`${t.i}_${t.j}`)?.near, from = at()?.fat.length; solid.call(this, t, name, list); const near = at(); if (near && name !== 'stairs') for (let i = from; i < near.fat.length; i++) near.late.add(i); };
+} }); }
+/* push a round thing out of whatever stands there; true = it touched something */
+function bump(at, r) {
+  const w = ctx.world, CELL = 8; let touched = false; if (at.y > w.height(at.x, at.z) + 2.2 && w.ground(at.x, at.z, at.y).deck) return false;
+  for (let turn = 0; turn < 3; turn++) {
+    let moved = false; const out = (x, z, far) => { const dx = at.x - x, dz = at.z - z, d = Math.hypot(dx, dz); if (d < far && d > 1e-6) { at.x += dx / d * (far - d); at.z += dz / d * (far - d); moved = touched = true; } };
+    for (let i = Math.floor((at.x - r - 1) / CELL), i1 = Math.floor((at.x + r + 1) / CELL); i <= i1; i++) for (let j = Math.floor((at.z - r - 1) / CELL), j1 = Math.floor((at.z + r + 1) / CELL); j <= j1; j++) for (const near of w.nearSlots(i, j)) {
+      const key = (i + 4096) * 8192 + j + 4096, q = near.seg;
+      for (const s of near.cells.get(key) ?? []) { if (!B.live && near.late.has(s)) continue; const x = q[4 * s], z = q[4 * s + 1], dx = q[4 * s + 2] - x, dz = q[4 * s + 3] - z, t = Math.min(1, Math.max(0, ((at.x - x) * dx + (at.z - z) * dz) / (dx * dx + dz * dz || 1))); out(x + dx * t, z + dz * t, r + near.fat[s]); }
+      for (const s of near.rcell.get(key) ?? []) { if (!B.live && s >= near.first) continue; const o = near.round[s]; out(o.x, o.z, r + o.r); }
+    }
+    if (!moved) break;
+  }
+  return touched;
+}
 const world = {
   footing, groundY: (x, z) => ctx.world.ground(x, z).y,
-  push(probe, r) { const c = ctx.world.collide(probe.x, probe.z, r, probe.y); if (c.hit) { probe.x = c.x; probe.z = c.z; } },
+  push(probe, r) { return bump(probe, r); },
   /* how much of the way from one place to another is free of houses and hills, 0 to 1; seen from y */
   sweep(ax, az, bx, bz, y) {
     const w = ctx.world, dx = bx - ax, dz = bz - az, far = Math.hypot(dx, dz), CELL = 8; let last = '';
@@ -138,18 +159,62 @@ function parked(x, z, far) {
   return out;
 }
 
-/* ---------- people, drawn by the game ---------- */
-let cast = [], shown = [], names = [];
-function draw_people() {
-  const { walkers } = brain, same = cast.length === walkers.length && walkers.every((w, i) => cast[i] === w);
-  if (!same) {
-    cast = [...walkers]; shown = cast.map(w => { const f = names[Math.floor(w.kind * names.length)], tall = .97 + w.look * .08; return { f, scale: tall, look: w.look, clip: 'idle', x: 0, y: 0, z: 0, yaw: 0, at: 0, set(row, n) { row[n + 11] = 1; } }; });
-    people.line(shown);
-  }
-  cast.forEach((w, i) => {
-    const o = shown[i], { clips } = people.herd.figures[o.f].rig, clip = w.gait > .3 ? 'walk' : 'idle', c = clips[clip];
-    o.x = w.x; o.y = w.y; o.z = w.z; o.yaw = Math.PI - w.yaw; o.clip = clip; o.at = c.dist ? w.walked / (c.dist * o.scale) % 1 : (brain.clock.time + w.look * 9) / c.time % 1;
+/* ---------- where people like to be: benches, bus stops, before the shops, on squares. From the game's own tiles ---------- */
+const kept = new WeakMap(); let hour = HOUR;
+function sights(d) {
+  let got = kept.get(d); if (got) return got; got = { spots: [], shops: [] }; kept.set(d, got); const { a, x0, z0 } = d, seed = d.i * 7919 + d.j * 104729;
+  a.p_kind?.forEach((k, i) => { if (k === 4 || k === 7) got.spots.push(...(k === 4 ? CROWD.bench : CROWD.stop)(x0 + a.p_pos[2 * i] / 50, z0 + a.p_pos[2 * i + 1] / 50, Math.PI - a.p_yaw[i] / 32768 * Math.PI, seed + i)); });
+  let ring = 0, first = 0;
+  a.b_h?.forEach((_, b) => {
+    for (let r = 0; r < a.b_rings[b]; r++) {
+      const n = a.b_ring[ring++], at = i => [x0 + a.b_pts[2 * (first + i % n)] / 50, z0 + a.b_pts[2 * (first + i % n) + 1] / 50];
+      if (!r && a.b_trade[b] && !a.b_min[b]) {
+        let area = 0; for (let i = 0; i < n; i++) { const [x, z] = at(i), [u, v] = at(i + 1); area += x * v - u * z; }
+        for (let i = 0; i < n; i++) {
+          const [x, z] = at(i), [u, v] = at(i + 1), l = Math.hypot(u - x, v - z), side = area > 0 ? 1 : -1, nx = (v - z) / l * side, nz = -(u - x) / l * side; if (l < 3) continue;
+          for (let k = 0, m = Math.max(1, Math.floor(l / 7)); k < m; k++) { const t = (k + .5) / m, px = x + (u - x) * t, pz = z + (v - z) * t; if (GROUND[d.surface(px + nx * 1.2, pz + nz * 1.2)]?.[1] !== 'walk') continue; got.shops.push([px, pz]); got.spots.push(...CROWD.front(px, pz, Math.atan2(nx, -nz), seed + (first + i) * 16 + k)); }
+        }
+      }
+      first += n;
+    }
   });
+  for (let i = 0; i < 20; i++) for (let j = 0; j < 20; j++) { const h = k => CROWD.hash(seed + i * 20 + j, k), x = x0 + (i + h(0)) * 12.8, z = z0 + (j + h(1)) * 12.8; if (h(2) < .5 && d.surface(x, z) === 8) got.spots.push(...CROWD.square(x, z, seed + i * 20 + j)); }
+  return got;
+}
+/* the tiles around a place that are there in full, always in the same order */
+function tiles(x, z, r) { const out = []; for (let i = Math.floor((x - r) / 256); i <= Math.floor((x + r) / 256); i++) for (let j = Math.floor((z - r) / 256); j <= Math.floor((z + r) / 256); j++) { const t = ctx.world.slots.get(`${i}_${j}`); if (t?.lod === 0 && t.data) out.push(t.data); } return out; }
+const town = { ...world,
+  loaded(x, z) { const t = ctx.world.slot(x, z); return t?.lod === 0 && !!t.near; }, hour: () => hour,
+  spots: (x, z, r) => tiles(x, z, r).flatMap(d => sights(d).spots.filter(s => Math.hypot(s.x - x, s.z - z) < r)),
+  busy(x, z, rank) { let n = 0; for (const d of tiles(x, z, 35)) for (const [u, v] of sights(d).shops) if (Math.hypot(u - x, v - z) < 35) n++; return Math.min(1, .1 + rank * .05 + n * .06); } };
+
+/* ---------- people: shared/crowd.js says what they do, the game draws its own figures doing it ---------- */
+const STANDS = ['idle', 'sit', 'lean', 'listen', 'text', 'call', 'idle', 'look', 'idle', 'cheer', 'wave', 'jog', 'argue', 'photo', 'idle', 'cheer', 'talk', 'wave', 'idle2', 'listen'];
+function clip(p, gait) {
+  const { DOING: D, HAS } = CROWD, still = p.seed % 100 / 100;
+  if (gait > .3) return p.pace > 1.95 ? 'jog' : p.doing === D.Phone ? 'wtext' : p.doing === D.Call ? 'wcall' : p.with & HAS.Dog ? 'wdog' : p.pace > 1.5 ? 'brisk' : p.with & (HAS.Tote | HAS.PaperBag) ? 'wbag' : p.pace < 1.05 ? 'stroll' : 'walk';
+  if (p.seat) return p.doing === D.Phone ? 'sittext' : still < .5 ? 'sit' : 'sit2';
+  if (p.doing === D.Talk || p.doing === D.Stand && p.gesture > .4) return p.gesture < .5 ? 'listen' : still < .2 ? 'laugh' : 'talk';
+  return p.doing === D.Stand && still < .4 ? 'idle2' : STANDS[p.doing] ?? 'idle';
+}
+const drawn = new Map(), owners = [];                                    // who is on the stage: person -> { who, guest }
+function draw_people() {
+  const { guests } = people, eye = city.camera.position, mix = (a, b, k) => a + (b - a) * k; owners.length = 0;
+  for (const p of brain.walkers) {
+    let has = drawn.get(p); const near = p.here && Math.hypot(p.x - eye.x, p.z - eye.z) < 140;
+    if (has && (!near || has.who !== p.who)) { guests.drop(has.guest); drawn.delete(p); has = null; } if (!near) continue;
+    const k = brain.blend(p), x = mix(p.px, p.x, k), y = mix(p.py, p.y, k), z = mix(p.pz, p.z, k), yaw = Math.PI - (p.pyaw + Math.atan2(Math.sin(p.yaw - p.pyaw), Math.cos(p.yaw - p.pyaw)) * k), does = clip(p, mix(p.pgait, p.gait, k));
+    if (!has) { const guest = guests.take({ x, y, z, yaw, clip: does, seed: p.seed }); if (!guest) continue; drawn.set(p, has = { who: p.who, guest, dog: 0 }); }
+    const g = has.guest; guests.play(g, does); Object.assign(g, { x, y, z, yaw, fade: p.shown, look: -mix(p.plook, p.look, k), pitch: p.fall?.pitch, roll: p.fall?.lean });
+    if (p.with & CROWD.HAS.Dog) owners.push(Object.assign(has.owner ??= { dog: 0, pram: -1 }, { on: true, x, y, z, yaw, v: p.pace, vx: 0, vz: 0, at: 0, fade: p.shown, f: g.f, clip: g.now, ph: g.ph, rate: 0, scale: g.scale }));
+  }
+  for (const d of people.zoo.dogs) if (d.owner && !owners.includes(d.owner)) d.owner.on = false;
+}
+/* the game's own crowd stays at home; its dogs go with our people */
+function hire() {
+  const own = people.crowd, { zoo, ways } = people; own.ready = false; own.clear(); own.step = () => ways.refresh(); own.fill = () => {};
+  people.guests.solid = () => {};                                       // figures are only pictures: nobody bumps into their own
+  zoo.crowd = { people: owners, clock: 0, density: 1, get eyeX() { return own.eyeX; }, get eyeZ() { return own.eyeZ; }, get fwdX() { return own.fwdX; }, get fwdZ() { return own.fwdZ; } };
 }
 
 /* ---------- once a tick ---------- */
@@ -175,10 +240,9 @@ async function open() {
   const sizes = Object.values(await import('/cab/kinds.js')).find(v => Array.isArray(v) && v[0]?.id);
   models = sizes.map((k, index) => { const name = k.id === 'robo' ? 'robotaxi' : k.id; return { name: name === 'taxi' ? 'cab' : name, index, kind: name === 'bus' || name === 'coach' ? 'bus' : name === 'truck' ? 'truck' : name === 'van' ? 'van' : name === 'taxi' ? 'taxi' : 'car', length: k.len, width: k.wide, height: k.high, front: k.front, rear: k.rear, often: OFTEN[name] }; });
   for (const m of GARAGE.traffic(SHARED)) if (!models.some(o => o.name === m.name)) models.push(m);
-  names = Object.keys(people.herd.figures)
-    .filter(n => !n.includes('+')).filter(n => { const c = people.herd.figures[n].rig?.clips; return c?.walk && c.idle; });
+  hire();
   if (B.live) history.replaceState(null, '', address); else hold();
-  brain = BRAIN({ streets: (B.timetable(city.graph), map), lights: B.lights, clock, footing, seed: B.seed, cars: B.amount.cars, people: B.amount.people, models });
+  brain = BRAIN({ streets: (B.timetable(city.graph), map), lights: B.lights, clock, footing, seed: B.seed, cars: B.amount.cars, people: Math.min(B.amount.people, people.guests.left - 4), models, town });
   car = P.car = CAR(footing);
   await B.city.choose(B.vehicle);
   const rider = { at: car.at, get yaw() { return car.yaw; }, get pitch() { return car.pitch; } }, bench = { camera: city.camera, renderer: city.renderer, rider, world, movers: brain.movers };
@@ -227,7 +291,7 @@ B.city = {
     for (const f of scoot.features) if (f.name !== 'light') f.frame?.(0, city); city.scene.updateMatrixWorld(); paint();
   },
   depth() { return { texture: city.renderer.backend.get(shot).texture, jitter: [0, 0] }; },
-  hour(h) { city.emit('daytime', { hour: h, now: true }); },
+  hour(h) { hour = h; city.emit('daytime', { hour: h, now: true }); },
   somebody: () => brain.somebody(),
   get brain() { return brain; },
 };

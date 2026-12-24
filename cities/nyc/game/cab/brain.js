@@ -10,6 +10,8 @@
      footing   (x, z, y, out) -> fills out.y with the height of the ground there
      models    [{ name, kind, length, width, height, front, rear, often }]: front, rear = axles, metres ahead of the middle
 
+     people    how many at most; a city that lets shared/crowd.js run here also gives
+     town      { groundY, push, sweep, loaded(x, z), hour(), busy(x, z, rank) 0..1, spots(x, z, r) } (see crowd.js)
      movers    everything that can be bumped into, when the city keeps that list itself
      reach     how far around us there is traffic, 1 = 175 m; seen(x, y, z): can we see that place? No car appears there
 
@@ -192,7 +194,7 @@ function crowd() {
 
 /* ================= the city's life ================= */
 globalThis.LIGHTS = (streets, clock) => signals(streets, clock);
-globalThis.BRAIN = ({ streets, footing, seed, cars, people, models, clock = { time: 0 }, lights = signals(streets, clock), movers = crowd(), bikes = 0, reach: wide = 1, seen }) => {
+globalThis.BRAIN = ({ streets, footing, seed, cars, people, models, clock = { time: 0 }, lights = signals(streets, clock), movers = crowd(), bikes = 0, reach: wide = 1, seen, town }) => {
   const P = globalThis.CABPHYS, feet = { y: 0 };
   const { graph, lanes, cross } = network(streets, footing), { nodes, edges } = graph;
   let chance = dice(seed), me = null, count = 0; const near = [], pick = list => list[Math.floor(chance() * list.length)];
@@ -337,84 +339,36 @@ globalThis.BRAIN = ({ streets, footing, seed, cars, people, models, clock = { ti
     }
   }
 
-  /* ---------- people. They walk along the pavements, round corners, and across streets when it is their turn ---------- */
-  const walkers = [], WALK = { near: 105, far: 135 };
-  const arms = n => nodes[n].arms ??= nodes[n].edges.map(i => { const e = edges[i], p = e.path.at(e.a === n ? Math.min(12, e.length) : Math.max(0, e.length - 12), 0, spot()); return { e, n, out: e.a === n, angle: Math.atan2(p.z - nodes[n].z, p.x - nodes[n].x) }; }).sort((a, b) => a.angle - b.angle);
-  /* where people can walk along a street: metres from the kerb, from the ground itself; null = no pavement on that side. side: 1 right, -1 left */
-  const paved = new Map();
-  function pavement(e, side) {
-    const key = side * (e.index + 1); if (paved.has(key)) return paved.get(key); if (!(e.walk > 0)) return null;
-    let good = 0, sure = true, from = -1, to = 99; const half = side > 0 ? e.right : e.left, N = 6, a = e.trim[0] + 1, b = e.length - e.trim[1] - 1, p = spot();
-    for (let i = 0; i < N; i++) {
-      const s = a + (b - a) * i / (N - 1), y = e.path.at(s, 0, p) && e.y ? e.y(p.x, p.z) + 1.5 : 1e3; if (Math.hypot(p.x - me.x, p.z - me.z) > 230) sure = false;
-      let first = null, last = null; for (let o = -1; o < e.walk + 1.5; o += .3) { e.path.at(s, side * (half + o), p); footing(p.x, p.z, y, feet); if (feet.kind === 'walk') { first ??= o; last = o; } else if (first !== null) break; }
-      if (first !== null && last - first > .8) { good++; from = Math.max(from, first); to = Math.min(to, last); }
+  /* ---------- people: shared/crowd.js knows what they do; here is where they can go ---------- */
+  let luck = dice(seed); const folk = people ? pedestrians() : null, walkers = folk?.crowd.walkers ?? [];
+  function pedestrians() {
+    const ways = CROWD.ways(graph), at = spot(), spots = [], around = new Int32Array(4000), gaps = new Map(), FAR = 165; let full = false, x = 1e9, z = 1e9, owed = 0;
+    /* a crossing without lights: when no car is about to come. Nobody walks across a big street where cars have neither lights nor a stop sign */
+    function gap(n, i) {
+      const key = n + ',' + i, had = gaps.get(key), now = Math.floor(tick / 12); if (had?.now === now) return had.free;
+      const e = edges[i]; e.path.at(e.a === n ? e.trim[0] + 1.4 : e.length - e.trim[1] - 1.4, 0, at); let free = true;
+      for (const m of movers.all) if (m.kind !== 'person' && m.speed > 1) { const dx = at.x - m.x, dz = at.z - m.z, d = Math.hypot(dx, dz); if (d < 7 + m.speed * 3.5 && dx * Math.sin(m.yaw) - dz * Math.cos(m.yaw) > .6 * d) { free = false; break; } }
+      gaps.set(key, { now, free }); return free;
     }
-    const got = good >= N - 1 && to - from > .5 ? { from: from + .25, wide: Math.max(.1, to - from - .5) } : null; if (sure) paved.set(key, got); return got;
-  }
-  const off = (e, side, lane) => { const w = pavement(e, side) ?? { from: .5, wide: 1.5 }; return side * ((side > 0 ? e.right : e.left) + w.from + w.wide * lane); };
-  /* a place on the pavement: side 1 = right hand when leaving the node */
-  function kerbside(arm, side, lane, along) { const { e, out } = arm, s = out ? side : -side; return e.path.at(out ? along : e.length - along, off(e, s, lane), spot()); }
-  const corner = arm => Math.min(arm.e.length / 2, arm.out ? arm.e.trim[0] : arm.e.trim[1]);
-  const blocked = (x, z) => { for (const m of movers.all) { if (m.kind === 'person') continue; const dx = x - m.x, dz = z - m.z; if (Math.abs(dx) + Math.abs(dz) > 9) continue; const s = Math.sin(m.yaw), k = Math.cos(m.yaw), l = dx * s - dz * k; if (Math.abs(dx * k + dz * s) < m.halfWidth + .35 && l > -m.halfLength - .3 && l < m.halfLength + .3 + m.speed * .5) return true; } return false; };
-  class Walker {
-    constructor(e, s, side, dir) {
-      Object.assign(this, { id: ++count, here: true, shown: 1, look: chance(), kind: chance(), lane: .15 + chance() * .7, pace: 0, walk: 1.1 + chance() * .5, walked: chance() * 9, gait: 0, away: 0, seat: 0, side, dir, todo: [], waits: 0, fall: null, x: 0, y: 0, z: 0, yaw: 0 });
-      this.mover = movers.add('person'); const p = this.start = e.path.at(s, off(e, side, this.lane), spot()); this.x = p.x; this.z = p.z; this.yaw = wrap(p.yaw + (dir > 0 ? 0 : Math.PI));
-      this.along(e, s, side, dir); this.stand(e.y ? e.y(p.x, p.z) + 1.5 : 1e3); this.keep();
+    const world = { ...town, footing, signals: { walk: (n, i) => (nodes[n].control === 'signal' ? lights.walk(n, i) === 'go' : gap(n, i)) ? 'go' : 'stop' } };
+    const sheet = CROWD.survey(world, ways, { busy: w => { const a = ways.from[w], b = ways.to[w]; return town.busy((ways.x[a] + ways.x[b]) / 2, (ways.z[a] + ways.z[b]) / 2, edges[ways.edge[w]]?.rank ?? 1.5); }, shut: w => ways.node[w] >= 0 && !nodes[ways.node[w]].control && edges[ways.edge[w]].rank >= 3 });
+    const crowd = CROWD.people({ world, movers, rider: { get at() { return me; }, velocity: { get x() { return P.me.vx; }, get z() { return P.me.vz; } } }, random: () => luck(), ways, survey: sheet, spots, doors: [], posts: [] }, people);
+    const tell = () => { Object.assign(crowd.view, { x: me.x, y: me.y, z: me.z, fx: Math.sin(me.yaw), fz: -Math.cos(me.yaw) }); crowd.set(clock.time, people, town.hour(), true); };
+    /* twice a second: measure the pavements that have come near, once their ground is there; after a jump everybody is placed anew */
+    function feed() {
+      if (Math.hypot(me.x - x, me.z - z) > 45) full = false; x = me.x; z = me.z;
+      for (let i = 0, n = ways.near(x, z, FAR, around); i < n; i++) { const w = around[i], a = ways.from[w], b = ways.to[w]; if (!sheet.of(w) && town.loaded(ways.x[a], ways.z[a]) && town.loaded(ways.x[b], ways.z[b])) sheet.now(w); }
+      spots.length = 0; for (const s of town.spots(x, z, 150)) spots.push(s);
+      if (!full && town.loaded(x, z)) { full = true; tell(); crowd.fill(); }
     }
-    /* points to walk to, until the end of this street */
-    along(e, from, side, dir) {
-      const end = dir > 0 ? e.length - corner({ e, out: false }) - .5 : corner({ e, out: true }) + .5;
-      for (let s = from + dir * 6; (end - s) * dir > 0; s += dir * 6) { const p = e.path.at(s, off(e, side, this.lane), spot()); this.todo.push({ x: p.x, z: p.z }); }
-      this.end = { n: dir > 0 ? e.b : e.a, e };
-    }
-    onward() {
-      const { n, e } = this.end, ring = arms(n), i = ring.findIndex(a => a.e === e), arriving = ring[i], right = (this.side > 0) === arriving.out, turn = right ? 1 : -1;
-      /* nobody walks across a big street where cars have neither lights nor a stop sign */
-      const safe = a => nodes[n].control || a.e.rank < 3, reach = new Set();
-      for (let k = 1; k < ring.length; k++) { const a = ring[(i + turn * k + ring.length * 2) % ring.length]; if (pavement(a.e, a.out ? -turn : turn)) reach.add(a); if (!safe(a)) break; }
-      const others = [...reach]; if (!others.length) { this.dir *= -1; this.along(e, this.dir > 0 ? 0 : e.length, this.side, this.dir); return; }
-      const goal = pick(others);
-      for (let k = 1; k <= ring.length; k++) {                                              // round the junction, corner by corner
-        const arm = ring[(i + turn * k + ring.length * 2) % ring.length], d = corner(arm) + 1.4, a = kerbside(arm, -turn, this.lane, d), b = kerbside(arm, turn, this.lane, d);
-        this.todo.push({ x: a.x, z: a.z });
-        if (arm === goal) { this.side = arm.out ? -turn : turn; this.dir = arm.out ? 1 : -1; this.along(arm.e, arm.out ? d : arm.e.length - d, this.side, this.dir); return; }
-        this.todo.push({ x: b.x, z: b.z, gate: arm });                                     // across this street
-      }
-    }
-    open({ n, e }, to) {
-      if (nodes[n].control === 'signal') return lights.walk(n, e.index) === 'go';
-      const x = (this.x + to.x) / 2, z = (this.z + to.z) / 2; for (const m of movers.all) if (m.kind !== 'person' && m.speed > 1) { const dx = x - m.x, dz = z - m.z, d = Math.hypot(dx, dz); if (d < 7 + m.speed * 3.5 && (dx * Math.sin(m.yaw) - dz * Math.cos(m.yaw)) > .8 * d) return false; }
-      return true;
-    }
-    step(dt) {
-      if (!this.todo.length) this.onward();
-      const to = this.todo[0]; if (!to) return;
-      const dx = to.x - this.x, dz = to.z - this.z, d = Math.hypot(dx, dz); if (d < .25) { this.todo.shift(); return; }
-      let go = this.walk; if (to.gate) { if (!this.open(to.gate, to)) go = 0; else { to.gate = null; } }
-      const yaw = heading(dx, dz); this.yaw = wrap(this.yaw + clamp(wrap(yaw - this.yaw), -4 * dt, 4 * dt));
-      if (go && blocked(this.x + Math.sin(yaw) * .9, this.z - Math.cos(yaw) * .9)) go = 0;          // a car is there: let it pass
-      this.pace += clamp(go - this.pace, -3 * dt, 3 * dt); const gone = Math.min(d, this.pace * dt); this.x += dx / d * gone; this.z += dz / d * gone; this.walked += gone; this.gait = clamp(this.pace / .8, 0, 1);
-    }
-    stand(y = this.y + .7) { footing(this.x, this.z, y, feet); this.y = feet.y; }
-    keep() { Object.assign(this.mover, { x: this.x, y: this.y, z: this.z, yaw: this.yaw, speed: this.pace }); }
-  }
-  function somebody(first) {
-    const e = somewhere(WALK.near); if (!e || !(e.walk > 0) || e.length < 8 || chance() * 70 > e.length) return null;
-    const s = e.trim[0] + 1 + chance() * Math.max(0, e.length - e.trim[0] - e.trim[1] - 2), side = chance() < .5 ? -1 : 1, p = e.path.at(s, side > 0 ? e.right : -e.left, spot()), d = Math.hypot(p.x - me.x, p.z - me.z);
-    if (!pavement(e, side)) return null;
-    if (d < (first ? 9 : behind(p.x, p.z) ? 35 : 80) || d > WALK.far - 10) return null;
-    const w = new Walker(e, s, side, chance() < .5 ? -1 : 1); walkers.push(w); return w;
-  }
-  function gather(first) {
-    for (const w of [...walkers]) if (!w.script && !w.mover.hit && Math.hypot(w.x - me.x, w.z - me.z) > WALK.far) { movers.remove(w.mover); walkers.splice(walkers.indexOf(w), 1); }
-    for (let tries = first ? people * 15 : 4; tries > 0 && walkers.length < people; tries--) somebody(first);
+    return { crowd, start() { luck = dice(seed + 7); gaps.clear(); crowd.again(); full = false; owed = 0; feed(); },
+      step(dt) { if (tick % 60 === 1) feed(); tell(); for (owed += dt * 120; owed > .999; owed--) crowd.step(); },
+      blend: p => Math.min(1, (crowd.late(p.row) + Math.max(0, owed)) / 4) };      // how far from px, py, pz to x, y, z somebody is now
   }
 
   let tick = 0;
   const brain = {
-    clock, movers, walkers, lights, graph, lanes,
+    clock, movers, walkers, lights, graph, lanes, crowd: folk?.crowd, blend: folk?.blend,
     /* the nearest place in a lane, driving more or less the way we look */
     road(x, z, yaw) {
       let best = null, least = 1e9; const n = graph.within(x, z, 60, list), at = spot();
@@ -425,19 +379,19 @@ globalThis.BRAIN = ({ streets, footing, seed, cars, people, models, clock = { ti
     /* our own car: who the others look out for */
     ego: Object.assign(movers.all.find(m => m.kind === 'rider') ?? movers.add('rider'), { solid: true }),
     follow(car) { Object.assign(this.ego, { x: car.at.x, y: car.at.y, z: car.at.z, yaw: car.yaw, speed: car.speed, halfLength: P.me.hl, halfWidth: P.me.hw, height: P.me.tall }); me = this.ego; },
-    somebody() { for (let i = 0; i < 400; i++) { const w = somebody(true); if (w) return w; } return null; },
+    /* a new face for a part in a scene */
+    somebody() { const p = walkers.find(p => !p.here); if (p) { p.who++; p.seed = Math.floor(luck() * 2147483647); p.with = 0; } return p ?? null; },
     /* begin at our car, always the same way */
     start(car) {
-      for (const r of [...runners]) remove(r); for (const w of walkers) movers.remove(w.mover); walkers.length = 0; inside.clear(); chance = dice(seed); count = tick = 0; clock.time = 1000 + chance() * 90;
-      this.follow(car); fill(true); gather(true);
+      for (const r of [...runners]) remove(r); inside.clear(); chance = dice(seed); count = tick = 0; clock.time = 1000 + chance() * 90;
+      this.follow(car); fill(true); folk?.start();
     },
     step(dt) {
-      if (!dt) return; clock.time += dt; const think = tick++ % THINK === 0; if (think && tick % 60 < THINK) { fill(); gather(); }
+      if (!dt) return; clock.time += dt; const think = tick++ % THINK === 0; if (think && tick % 60 < THINK) fill();
       if (think) for (const r of runners) { if (!r.mover.hit) r.think(dt * THINK); if (r.script) globalThis.CABBENCH?.think(r, dt * THINK); }
       for (const r of [...runners]) r.move(dt);
       if (think) for (const r of runners) { r.feel(); r.mover.y = r.y; }
-      for (const w of walkers) { w.away = Math.hypot(w.x - me.x, w.z - me.z); if (!w.script && !w.mover.hit) { w.step(dt); if (think) w.stand(); w.keep(); } }
-      if (people) P.people(walkers);
+      if (folk) { folk.step(dt); P.people(walkers); }
     },
   };
   return brain;

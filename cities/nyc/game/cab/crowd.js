@@ -3,8 +3,7 @@
      CROWD.ways(graph)                      a net of pavements, corners and crossings, made from brain.js's streets (New York brings its own net)
      CROWD.survey(world, ways, options)     where on each of these one can walk, measured on the ground itself
      CROWD.people(needs, many)              -> { walkers, step(), fill(), set(now, most, hour, riding), cast(part), view, ... }     step(): 120 times a second; everybody thinks every fourth
-     CROWD.places(ways, survey, near)       spots to stand along the house fronts, for a city that does not say where its shops are
-     CROWD.bench / stop                     spots on a bench, at a bus stop
+     CROWD.bench / stop / front / square    spots on a bench, at a bus stop, before a shop, on a square: (x, z, yaw, seed)
      CROWD.DOING, CROWD.HAS                 what somebody does, and carries (added up)
    A person: x y z yaw (px py pz pyaw: a step earlier, draw them `blend` in between), gait 0..1, walked (metres), doing, seat, with, look, nod, gesture, who (changes with every new person), seed, body */
 (() => {
@@ -63,7 +62,7 @@ function ways(graph) {
    every 1.1 m along a piece: from where to where is there ground to walk on, free of walls and things. Kept until the street changes.
    world     footing(x, z, y, out), groundY(x, z), push(point, radius, { still }) and, for a net without edges, graph { nodes, edges, at, nearest }, liveTile(x, z)
    options   crowd(x, z): how lively this part of town is, 1 = normal;  busy(way): how busy a street is, 0..1;  pits: outlines nobody walks into;  carsOnly(edge): a bridge without pavement;  shut(way): nobody walks here */
-function survey(world, ways, { crowd = () => 1, busy: feet, pits = [], carsOnly = () => false, shut = () => false } = {}) {
+function survey(world, ways, { crowd = () => 1, busy: feet, pits = [], carsOnly = null, shut = () => false } = {}) {
   const ACROSS = .42, WIDE = .3, ALONG = 1.1, LANES = 26, EDGE = .16, STILL = { still: true };
   const OPEN = { road: false, bike: false, walk: true, plaza: true, park: true, path: true, grass: false, water: false, deck: true, stairs: true, floor: false };
   const known = Array(ways.count).fill(null), stale = new Uint8Array(ways.count).fill(1), kerbs = new Map(), out = { y: 0, surface: '', kind: 'walk', nx: 0, ny: 1, nz: 0 };
@@ -96,7 +95,7 @@ function survey(world, ways, { crowd = () => 1, busy: feet, pits = [], carsOnly 
     const n = Math.max(2, Math.ceil(length / ALONG) + 1), step = length / (n - 1), square = !crossing && out.kind === 'plaza', half = Math.min(ways.half[way] + (crossing ? .3 : square ? 3 : ways.kind[way] === KIND.Pavement && !raised ? .8 : 0), 25 * ACROSS / 2), lanes = Math.max(3, Math.floor(2 * half / ACROSS) + 1), wide = 2 * half / (lanes - 1);
     const lo = new Float32Array(n), hi = new Float32Array(n), y = new Float32Array(n), result = (open, wall = 0, busy = 0, road = -1) => ({ step, n, lo, hi, y, open, wall, busy, road, square });
     if (shut(way)) return result(false);
-    if (water && !raised && world.graph.nearest(mx, mz, 30, spot) && carsOnly(world.graph.edges[spot.edge])) return result(false);
+    if (carsOnly && water && !raised && world.graph.nearest(mx, mz, 30, spot) && carsOnly(world.graph.edges[spot.edge])) return result(false);
     if (ya === ya && yb === yb && ways.busy.has(way) && world.liveTile(mx, mz)?.lod !== 0) { for (let i = 0; i < n; i++) { y[i] = y0 + (y1 - y0) * i / (n - 1); lo[i] = -Math.min(half, 1.8); hi[i] = -lo[i]; } return result(true, 0, ways.busy.get(way)); }
     if (raised && Math.abs(y1 - y0) > .8 + length * .6) return result(false);
     const Y = high;
@@ -160,19 +159,17 @@ function front(x, z, yaw, seed) {
   if (s < .235) return [put(.24, 0, (h(3) - .5) * .2, h(4) < .7 ? Phone : Lean)];
   return s < .26 ? [put(.7, 0, (h(3) - .5) * 1.4, Call, 0, true)] : [];
 }
-/* one "shop" every 8 m along the side of a pavement where the houses stand */
-function places(ways, sheet, way) {
-  const o = sheet.of(way), length = ways.length[way]; if (!o?.open || !o.wall || ways.kind[way] !== KIND.Pavement || length < 10) return [];
-  const a = ways.from[way], b = ways.to[way], ux = (ways.x[b] - ways.x[a]) / length, uz = (ways.z[b] - ways.z[a]) / length, out = [];
-  for (let s = 5; s < length - 4; s += 8) { const i = Math.min(o.n - 1, Math.round(s / o.step)); if (o.hi[i] - o.lo[i] < 1.6) continue; const off = o.wall > 0 ? o.hi[i] + .3 : o.lo[i] - .3; out.push(...front(ways.x[a] + ux * s - uz * off, ways.z[a] + uz * s + ux * off, heading(uz * o.wall, -ux * o.wall), way * 64 + Math.round(s))); }
-  return out;
+/* on a square: somebody taking a picture, on the phone, looking around, or two who talk; they wander from one such place to the next */
+function square(x, z, seed) {
+  const h = i => hash(seed, i), yaw = h(3) * TURN, f = h(4), at = (ahead, turned, doing) => Object.assign(spot(x, z, yaw, ahead, 0, turned, doing, 0, true), { square: true });
+  return f >= .45 && f < .6 ? pair(at(-.45, 0, DOING.Talk), at(.45, Math.PI, DOING.Talk)) : [at(0, 0, f < .25 ? DOING.Film : f < .45 ? DOING.Phone : DOING.Stand)];
 }
 
 /* ================= the people ================= */
 class Person {
   here = false; who = 0; body = 0; seed = 0; x = 0; y = 0; z = 0; yaw = 0; px = 0; py = 0; pz = 0; pyaw = 0; walked = 0; pwalked = 0; gait = 0; pgait = 0; pace = 0; doing = DOING.Stand; since = 0; look = 0; plook = 0; nod = 0; pnod = 0; gesture = 0; aim = 0;
   with = 0; seat = 0; speaks = 0; shown = 0; mode = MODE.Walk; way = -1; forward = true; s = 0; lane = 0; next = -1; nextForward = true; want = 1.4; habit = DOING.Stand; leader = null; beside = 0; behind = 0; mate = null; until = 0; kerb = null; place = -1; spot = null; door = null;
-  part = null; lent = null; steer = 0; leapUntil = 0; leapX = 0; leapZ = 0; watchUntil = 0; watchX = 0; watchZ = 0; cheers = false; away = 0; stuck = 0; leaving = false; round = 0; roundBy = 1;
+  part = null; lent = null; steer = 0; leapUntil = 0; leapX = 0; leapZ = 0; watchUntil = 0; watchX = 0; watchZ = 0; cheers = false; away = 0; stuck = 0; crossed = 0; leaving = false; round = 0; roundBy = 1;
   constructor(row, mover) { this.row = row; this.mover = mover; }
 }
 /* world      footing, groundY, push, sweep (1 = free view), signals.walk(junction, street) === 'go'
@@ -238,7 +235,7 @@ function people({ world, movers, rider, random, ways, survey, spots, doors, post
   }
   function appear(p, x, y, z, yaw, walking, first) {
     p.x = p.px = x; p.y = p.py = y; p.z = p.pz = z; p.yaw = p.pyaw = wrap(yaw); p.pace = walking ? p.want : 0; p.gait = p.pgait = +!!walking; p.walked = p.pwalked = random() * 10; p.look = p.plook = p.nod = p.pnod = p.gesture = p.steer = p.seat = 0; p.stuck = 0; p.aim = 0; p.leapUntil = p.watchUntil = p.speaks = 0; p.cheers = false; p.leaving = false;
-    p.next = -1; p.here = true; p.shown = +!!first; p.since = now; p.away = Math.hypot(x - view.x, z - view.z); keep(p);
+    p.next = -1; p.crossed = 0; p.here = true; p.shown = +!!first; p.since = now; p.away = Math.hypot(x - view.x, z - view.z); keep(p);
   }
   function keep(p) { const m = p.mover; m.x = p.x; m.y = p.y; m.z = p.z; m.yaw = p.yaw; m.speed = p.pace; }
   function enter(p, first) {
@@ -293,18 +290,19 @@ function people({ world, movers, rider, random, ways, survey, spots, doors, post
   }
   function queue(p, way, forward) {
     const k = survey.kerb(way, forward), n = k.taken.length;
-    for (let i = 0; i < n; i++) if (!(k.taken[i] >= 0 || i < n - 1 && maybe(.3)) && !(Math.hypot(k.at[2 * i] - view.x, k.at[2 * i + 1] - view.z) < 2.6)) { release(p); k.taken[i] = p.row; p.kerb = k; p.place = i; p.way = way; p.forward = forward; p.s = 0; p.next = -1; p.mode = MODE.Wait; p.until = 0; return true; }
+    for (let i = 0; i < n; i++) if (!(k.taken[i] >= 0 || i < n - 1 && maybe(.3)) && !(Math.hypot(k.at[2 * i] - view.x, k.at[2 * i + 1] - view.z) < 2.6)) { release(p); k.taken[i] = p.row; p.kerb = k; p.place = i; p.way = way; p.forward = forward; p.s = 0; p.next = -1; p.crossed++; p.mode = MODE.Wait; p.until = 0; return true; }
     return false;
   }
   const facing = p => { const a = p.forward ? ways.from[p.way] : ways.to[p.way], b = p.forward ? ways.to[p.way] : ways.from[p.way]; return heading(ways.x[b] - ways.x[a], ways.z[b] - ways.z[a]); };
   function goesOn(way, n) { for (let i = ways.first[n]; i < ways.first[n + 1]; i++) { const w = ways.list[i]; if (w !== way && (survey.of(w) === null || isOpen(w))) return true; } return false; }
-  const odds = new Float64Array(32);
+  /* in a net made from streets all corners hang together: who has crossed one street mostly walks on along the next, not around the junction */
+  const odds = new Float64Array(32), CIRCLE = ways.edge ? .12 : 1;
   function choose(p, not = -1) {
     const n = p.forward ? ways.to[p.way] : ways.from[p.way], yaw = facing(p), first = ways.first[n], many = Math.min(32, ways.first[n + 1] - first); let sum = 0;
     for (let i = 0; i < many; i++) {
       const w = ways.list[first + i]; if (odds[i] = 0, w === p.way || w === not || !isOpen(w)) continue;
       const to = ways.from[w] === n ? ways.to[w] : ways.from[w], bend = Math.abs(wrap(heading(ways.x[to] - ways.x[n], ways.z[to] - ways.z[n]) - yaw)), o = survey.of(w); if (ways.kind[w] === KIND.Crossing && !goesOn(w, to)) continue;
-      const worth = ways.kind[w] === KIND.Crossing ? o.road < 0 ? .6 : mayCross(w) ? 2.2 : .75 : 1; sum += odds[i] = worth * (bend < .6 ? 5 : bend < 1.9 ? 1.2 : .08) * (.15 + o.busy) * (ways.length[w] < .4 ? .3 : 1);
+      const worth = ways.kind[w] === KIND.Crossing ? (o.road < 0 ? .6 : mayCross(w) ? 2.2 : .75) * CIRCLE ** p.crossed : 1; sum += odds[i] = worth * (bend < .6 ? 5 : bend < 1.9 ? 1.2 : .08) * (.15 + o.busy) * (ways.length[w] < .4 ? .3 : 1);
     }
     if (sum <= 0) return false; let r = random() * sum, i = 0; for (; i < many - 1 && (r -= odds[i]) > 0;) i++; p.next = ways.list[first + i]; p.nextForward = ways.from[p.next] === n; return true;
   }
@@ -365,7 +363,7 @@ function people({ world, movers, rider, random, ways, survey, spots, doors, post
       } else {
         const length = ways.length[p.way]; p.s = along(p, p.way, p.forward); if (p.next < 0 && p.s > length - 3.5 && !choose(p) && p.s > length - .8) turnBack(p); const n = p.next;
         if (n >= 0) {
-          if (isOpen(n)) { if (ways.kind[n] === KIND.Crossing && ways.kind[p.way] !== KIND.Crossing && p.s > length - 3 && !mayCross(n)) { queue(p, n, p.nextForward) || choose(p, n) && (ways.kind[p.next] !== KIND.Crossing || mayCross(p.next)) || turnBack(p); } else if (p.s > length - .3 || along(p, n, p.nextForward) > .6) { p.way = n; p.forward = p.nextForward; p.next = -1; p.s = along(p, p.way, p.forward); } }
+          if (isOpen(n)) { if (ways.kind[n] === KIND.Crossing && ways.kind[p.way] !== KIND.Crossing && p.s > length - 3 && !mayCross(n)) { queue(p, n, p.nextForward) || choose(p, n) && (ways.kind[p.next] !== KIND.Crossing || mayCross(p.next)) || turnBack(p); } else if (p.s > length - .3 || along(p, n, p.nextForward) > .6) { p.way = n; p.forward = p.nextForward; p.next = -1; if (ways.kind[n] === KIND.Crossing) p.crossed++; else if (ways.length[n] > 8) p.crossed = 0; p.s = along(p, p.way, p.forward); } }
           else p.next = -1;
         }
         if (p.mode === MODE.Walk) {
@@ -420,13 +418,16 @@ function people({ world, movers, rider, random, ways, survey, spots, doors, post
     }
 
     /* round everybody and everything */
-    let ux = tx - p.x, uz = tz - p.z, slow = 1; const d = Math.hypot(ux, uz); if (d > .001) { ux /= d; uz /= d; } else { ux = Math.sin(p.yaw); uz = -Math.cos(p.yaw); }
+    let ux = tx - p.x, uz = tz - p.z, slow = 1, halt = false, hurry = false; const d = Math.hypot(ux, uz); if (d > .001) { ux /= d; uz /= d; } else { ux = Math.sin(p.yaw); uz = -Math.cos(p.yaw); }
     if (solid && going && !leaping) {
       const mx = ux * p.pace, mz = uz * p.pace, crossing = p.mode === MODE.Walk && p.way >= 0 && ways.kind[p.way] === KIND.Crossing;
-      for (let i = movers.near(p.x, p.z, crossing ? 8 : 3.4, close) - 1; i >= 0; i--) {
+      for (let i = movers.near(p.x, p.z, crossing ? 16 : 3.4, close) - 1; i >= 0; i--) {
         const m = close[i]; if (m === p.mover || !m.solid || Math.abs(m.y - p.y) > 2 || m.kind === 'rider' && !riding) continue; const dx = m.x - p.x, dz = m.z - p.z, d = Math.hypot(dx, dz), person = m.kind === 'person'; if (d < .001 || person && d > 3.4) continue;
         if (m.halfLength > 1) {
-          const s = Math.sin(m.yaw), c = -Math.cos(m.yaw), l = -(dx * s + dz * c), w = -(dz * s - dx * c), hl = m.halfLength + .35, hw = m.halfWidth + .35; if (Math.abs(w) > hw + 1.6 || Math.abs(l) > hl + .3) continue; const end = l >= 0 ? 1 : -1;
+          const s = Math.sin(m.yaw), c = -Math.cos(m.yaw), l = -(dx * s + dz * c), w = -(dz * s - dx * c), hl = m.halfLength + .35, hw = m.halfWidth + .35;
+          /* on the street: nobody steps in front of a car that moves, and who is already there hurries on */
+          if (crossing && m.speed > .5) { const c0 = dx * -c + dz * s, on = 1 + p.pace * .6, c1 = c0 - (ux * -c + uz * s) * on, l1 = l + (ux * s + uz * c) * on, reach = hl + m.speed * 1.4; if (l1 > -hl && l1 < reach && Math.abs(c1) < hw && Math.abs(c0) >= hw) halt = true; else if (l > 0 && l < reach && Math.abs(c0) < hw) hurry = true; }
+          if (Math.abs(w) > hw + 1.6 || Math.abs(l) > hl + .3) continue; const end = l >= 0 ? 1 : -1;
           if (dodge += s * end * -uz + c * end * ux > 0 ? 1.2 : -1.2, Math.abs(l) < hl && Math.abs(w) < hw) { const a = hl - Math.abs(l), b = hw - Math.abs(w); if (a < b) { p.x += s * end * Math.min(a, .05); p.z += c * end * Math.min(a, .05); } else { const k = (w >= 0 ? 1 : -1) * Math.min(b, .05); p.x -= c * k; p.z += s * k; } } continue;
         }
         if (mate !== null && m === mate.mover) continue;
@@ -439,6 +440,7 @@ function people({ world, movers, rider, random, ways, survey, spots, doors, post
     }
     if (now < p.round) { const x = ux; ux = -uz * p.roundBy; uz = x * p.roundBy; dodge = 0; }      // a parked car in between: sideways for a while
     if (p.steer += (clamp(dodge, -1, 1) - p.steer) * .22, Math.abs(p.steer) > .01) { const n = Math.sqrt(1 + p.steer * p.steer), x = (ux - uz * p.steer) / n; uz = (uz + ux * p.steer) / n; ux = x; }
+    if (hurry) slow = 1.5; else if (halt) slow = 0;
     if (pace *= slow, leaping) { const k = (p.leapUntil - now) / .45, v = 3.9 * clamp(k * 1.6, .25, 1); p.x += p.leapX * v * STEP; p.z += p.leapZ * v * STEP; p.pace = v; doing = DOING.Leap; }
     else {
       p.pace += clamp(pace - p.pace, -2.6 * STEP, 1.7 * STEP); if (pace === 0 && p.pace < .08) p.pace = 0; const to = going ? heading(ux, uz) : yaw, bend = wrap(to - p.yaw), most = (going && p.pace > .6 ? 2.4 : quick) * STEP; p.yaw = wrap(p.yaw + clamp(bend * (going ? .2 : .12), -most, most));
@@ -483,5 +485,5 @@ function people({ world, movers, rider, random, ways, survey, spots, doors, post
     },
     late: row => (tick - 1 - row % 4 + 8) % 4, blend: () => 1, count, chosen: () => wanted, total: () => total };
 }
-globalThis.CROWD = { ways, survey, people, places, bench, stop, hash, DOING, HAS };
+globalThis.CROWD = { ways, survey, people, bench, stop, front, square, hash, DOING, HAS };
 })();

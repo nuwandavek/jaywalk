@@ -206,7 +206,7 @@ Also: `cameras` (above), `turns: [left, straight, right]`, `lane`, `cars`, `peop
 | `cab`, `sedan`, `suv`, `minivan`, `pickup`, `panelvan`, `box`, `bus`, `ambulance`, `fire`, ... (`lane`: left, right, or none for ours) | `drive`, `stop`, `brake_hard` (both with `hold`: seconds), `cut_in`, `parked` |
 
 `when` is `{ego_within: metres}` or `{after: seconds}`; without it the action starts at once.
-Everybody else is ordinary traffic: `cars` and `people` say how many, `seed` which ones.
+Everybody else is ordinary traffic: `cars` and `people` say how many at most (a quiet street at night has fewer people), `seed` which ones.
 
 ## Without the runner
 
@@ -238,7 +238,7 @@ An episode ends with `goal`, `crash`, `stuck` (90 s without moving, longer than 
 
 ## Traffic
 
-Lights, cars and cyclists follow `shared/brain.js` in both cities. Cars keep their distance, stop at lights and stop signs, take turns, let people cross, and give cyclists room.
+Lights, cars and cyclists follow `shared/brain.js` in both cities, people on foot `shared/crowd.js`. Cars keep their distance, stop at lights and stop signs, take turns, let people cross, and give cyclists room.
 All lights repeat every 90 s, one after the other along a street, so a red can last over a minute.
 
 ## San Francisco: what differs
