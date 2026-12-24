@@ -44,7 +44,7 @@ uv run jaywalk sim sf --workers 6
 
 ## Replay
 
-Every camera in step with the map and the plots.
+Every camera in step with the map and the plots. Runs made with `--depth` have depth maps too.
 
 ```bash
 uv run jaywalk show
