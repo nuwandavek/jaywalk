@@ -2,60 +2,159 @@
 
 A driving simulator with real cities in 3D, traffic, people and working traffic lights. So far there are two:
 
-| | Made from | Run episodes | Play |
+| | Made from | Simulate | Play |
 |---|---|---|---|
 | `nyc`, New York | [bikenyc.netlify.app](https://bikenyc.netlify.app/) | 10 scenes | yes |
 | `sf`, San Francisco | [ridearoundsf.com](https://ridearoundsf.com/) | 8 scenes | yes |
 
-There are two ways in:
+There are three ways to use it. Run all commands in this folder.
 
-- **Play it:** drive with the keys, in your browser.
-- **Run it as an engine:** a Python program drives, many episodes at a time, and each drive is scored, filmed and logged.
+| | Command | Open in a browser |
+|---|---|---|
+| **Play:** you drive, with the keys | `uv run serve.py` | port 8770 (New York), 8773 (San Francisco) |
+| **Simulate:** a program drives, as fast as it can; add `--watch` to see it live | `uv run jaywalk run ...` | port 8771, with `--watch` |
+| **Look back:** videos, map, plots and logs of earlier runs | `uv run jaywalk show` | port 8772 |
+
+On this computer that is `http://localhost:<port>`. From another one in your Tailscale network, use the address the command prints.
+
+First time only: install [uv](https://docs.astral.sh/uv/) and `ffmpeg`, then the hidden browser that draws the simulation:
+
+```bash
+uvx playwright install chromium-headless-shell
+```
 
 ## Play
+
+New York:
 
 ```bash
 uv run serve.py
 ```
 
+San Francisco:
+
 ```bash
 uv run serve.py sf
 ```
 
-New York is on http://localhost:8770, San Francisco on http://localhost:8773; or use the same port on the Tailscale address it prints. W/S are gas and brake, A/D steer, space is the handbrake, Esc opens the settings (vehicle, camera, traffic, sound and more; in San Francisco also a list of places to jump to).
+Both can run at the same time. If it says the address is already in use, that city is already running: just open its page.
 
-Browsers only allow WebGPU on secure pages: `https://` or `localhost`. Over plain `http://` on a Tailscale address the game falls back to WebGL 2, which loads streets more slowly. From another computer, a tunnel gives you the fast version at http://localhost:8770 (close any game server on that computer first):
+| Key | |
+|---|---|
+| W, S | gas, brake |
+| A, D | steer |
+| Space | handbrake |
+| Esc | settings: vehicle, camera, traffic, sound; in San Francisco also places to jump to |
+
+**Playing from another computer:** browsers only allow the fast graphics (WebGPU) on `https://` or `localhost`. On a plain Tailscale address the game still works, but loads streets more slowly. For the fast version, run this on the computer you play on, then open http://localhost:8770 and http://localhost:8773 there (close any game server on that computer first):
 
 ```bash
-ssh -N -L 8770:127.0.0.1:8770 <user>@<Tailscale address>
+ssh -N -L 8770:127.0.0.1:8770 -L 8773:127.0.0.1:8773 <user>@<Tailscale address>
 ```
 
-## Run episodes
+## Simulate
+
+See all scenes and cities:
 
 ```bash
-uv run jaywalk run busy_avenue --size 1928x1208 --show
-uv run jaywalk run sf/lombard --show
-uv run jaywalk run nyc --seeds 2 --workers 6
-uv run jaywalk show
 uv run jaywalk list
 ```
 
-The first drives one scene at full resolution, as fast as it can, and then gives a link to watch the video. The second goes down Lombard Street. The third drives all scenes of New York twice, six at a time. `show` is the page with all earlier runs, on port 8772. Add `--watch` to look in while a run is going.
+Drive one scene, then get a link to its video, plots and logs:
 
-To test your own model, copy [examples/my_agent.py](examples/my_agent.py) and pass `--agent path/to/file.py:ClassName`. [BENCH.md](BENCH.md) is the full guide: the API, scene files, the score and the log.
+```bash
+uv run jaywalk run sf/lombard --show
+```
+
+Drive every scene of a city, six at a time:
+
+```bash
+uv run jaywalk run nyc --workers 6
+```
+
+Nothing opens on the screen: hidden browsers draw on this computer's graphics card, usually faster than real time. The driver is `rules`, a built-in one that knows the exact truth. For your own, copy [examples/my_agent.py](examples/my_agent.py). As it is, it follows the route without looking and will hit things; your model goes into its `act`:
+
+```bash
+uv run jaywalk run quiet_street --agent examples/my_agent.py:MyAgent --show
+```
+
+| Option | |
+|---|---|
+| `--watch` | see the drives live |
+| `--realtime` | not faster than real time |
+| `--show` | when it is done, serve the results page |
+| `--size 1928x1208` | size of the camera pictures (normally 960x600) |
+| `--cameras surround` | other cameras, from `jaywalk/cameras/` or your own file |
+| `--depth` | also record how far away everything is |
+| `--seeds 5` | each scene five times, each with other traffic |
+| `--no-video` | faster: only logs and scores |
+| `--out results/my_run` | name the folder (normally the date and time) |
+
+### Watch it live
+
+```bash
+uv run jaywalk run busy_avenue --watch --realtime
+```
+
+It prints `watch: http://...:8771`; open that. Leave `--realtime` out to run at full speed. You can only look, not steer, and looking does not change the drive. When the run ends the page waits for the next one with `--watch`.
+
+## See results and logs
+
+```bash
+uv run jaywalk show
+```
+
+This lists every run in `results/` and plays all cameras in step with the map and the plots. It has a download button for the videos and logs. If port 8772 is taken, it is already running: just open the page. Ctrl+C ends it.
+
+The files themselves:
+
+```
+results/2026-12-23_141500/          one run
+    results.json                    the score of every drive, and how it ended
+    sf_lombard-0/                   one drive: city, scene, seed
+        camera_1.mp4                one video for each camera, under the camera's name if it has one
+        log.csv                     120 lines a second: position, latitude, longitude, speed, acceleration, steer, gas, brake
+        log.jsonl                   20 lines a second, one per picture: also lane, traffic light, speed limit, events
+        objects.jsonl               20 lines a second: every car, cyclist and person within 80 m
+        road.json                   lanes along the way, parked cars
+```
+
+The newest log, in the terminal:
+
+```bash
+head -5 "$(ls -t results/*/*/log.csv | head -1)"
+```
+
+What happened in it, such as collisions and what scripted cars did (prints nothing if nothing did):
+
+```bash
+grep -v '"events": \[\]' "$(ls -t results/*/*/log.jsonl | head -1)"
+```
+
+In Python:
+
+```python
+import csv
+rows = list(csv.DictReader(open('results/my_run/sf_lombard-0/log.csv')))
+print(max(float(r['speed']) for r in rows), 'm/s')
+```
+
+Units are metres, seconds and radians. Playing leaves no log; only simulated drives do.
+
+[BENCH.md](BENCH.md) is the full guide: driving from your own Python loop, scene files, cameras, the score, every log field.
 
 ## What is shared, and what is not
 
-This is New York, played or run. It is one game: a change to the city, the traffic or the physics reaches both.
+Played or simulated, it is the same game: a change to the city, the traffic or the physics reaches both.
 
-| | Play | Run episodes |
+| | Play | Simulate |
 |---|---|---|
 | City, traffic, people, traffic lights | shared | shared |
 | Physics (`shared/physics.js`) | shared | shared |
 | Who drives | you, with the keys | your program |
 | Help for the driver | steering is held within the grip, slides are caught | none: the program's wheel goes straight to the wheels |
 | Where it runs and is drawn | in your browser, on your computer's graphics card | on this computer's graphics card, in hidden browsers |
-| Rendering engine | three.js, on WebGPU; on the slower WebGL 2 if the browser has no WebGPU or the page is not secure (see below) | three.js, on WebGPU (through Vulkan) |
+| Rendering engine | three.js, on WebGPU; on the slower WebGL 2 if the browser has no WebGPU or the page is not secure (see above) | three.js, on WebGPU (through Vulkan) |
 | Time | real time | waits for your program, otherwise as fast as it can |
 | Same seed | a new drive each time | the same drive each time |
 | Streets still loading | the car slows down | the clock waits |
@@ -96,7 +195,3 @@ uv run python tests/physics.py
 | `cities/nyc/addon/` | the playable car game: cameras, settings |
 | `jaywalk/` | the Python side: engine, world, scenes, agents, score, runner, live view, results page |
 | `results/` | your runs (not in git) |
-
-## Needs
-
-[uv](https://docs.astral.sh/uv/), a graphics card, `ffmpeg` for the videos, and a headless Chrome: `uvx playwright install chromium-headless-shell`.
