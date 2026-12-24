@@ -1,0 +1,1 @@
+import{Wn as e,l as t}from"./index-FpjLXnUg.js";async function n(n,r=new e){return r.image=await t(n),r.needsUpdate=!0,r}export{n as t};

@@ -1,0 +1,1420 @@
+[
+ {
+  "for": "city",
+  "name": "OpenStreetMap",
+  "by": "OpenStreetMap contributors",
+  "url": "https://www.openstreetmap.org/copyright",
+  "licence": "ODbL 1.0",
+  "changed": "streets, buildings, parks and street furniture cut into tiles; widths measured from parcels"
+ },
+ {
+  "for": "city",
+  "name": "DataSF: building footprints, parcels, assessor roll, street tree list, neighbourhoods",
+  "by": "City and County of San Francisco",
+  "url": "https://data.sf.gov",
+  "licence": "PDDL 1.0",
+  "changed": "heights, years, uses, tree kinds"
+ },
+ {
+  "for": "city",
+  "name": "Terrain tiles",
+  "by": "Mapzen, USGS 3DEP and others",
+  "url": "https://registry.opendata.aws/terrain-tiles/",
+  "licence": "open data",
+  "changed": "resampled to 4 m and smoothed"
+ },
+ {
+  "for": "engine",
+  "name": "three.js",
+  "by": "three.js authors",
+  "url": "https://threejs.org",
+  "licence": "MIT"
+ },
+ {
+  "for": "engine",
+  "name": "earcut",
+  "by": "Mapbox",
+  "url": "https://github.com/mapbox/earcut",
+  "licence": "ISC"
+ },
+ {
+  "for": "journey",
+  "name": "Commissioner",
+  "by": "The Commissioner Project Authors (Kostas Bartsokas)",
+  "url": "https://github.com/kosbarts/Commissioner",
+  "licence": "SIL Open Font License 1.1",
+  "changed": "flared cut, weights 300 to 800, Latin letters only"
+ },
+ {
+  "for": "journey",
+  "name": "DataSF: addresses (number, street, position)",
+  "by": "City and County of San Francisco",
+  "url": "https://data.sfgov.org/d/3mea-di5p",
+  "licence": "PDDL 1.0",
+  "changed": "packed for the search on the map; nothing else kept"
+ },
+ {
+  "for": "journey",
+  "name": "OpenStreetMap (named places)",
+  "by": "OpenStreetMap contributors",
+  "url": "https://www.openstreetmap.org/copyright",
+  "licence": "ODbL 1.0",
+  "changed": "2,600 parks, museums, schools, stations and buildings for the search on the map"
+ },
+ {
+  "for": "bridges",
+  "name": "Concrete044A",
+  "by": "ambientCG",
+  "url": "https://ambientcg.com/a/Concrete044A",
+  "licence": "CC0 1.0",
+  "changed": "normal and brightness packed into one picture"
+ },
+ {
+  "for": "bridges",
+  "name": "Asphalt012",
+  "by": "ambientCG",
+  "url": "https://ambientcg.com/a/Asphalt012",
+  "licence": "CC0 1.0",
+  "changed": "normal and brightness packed into one picture, 512 px"
+ },
+ {
+  "for": "ground",
+  "name": "Asphalt031",
+  "by": "ambientCG",
+  "url": "https://ambientcg.com/a/Asphalt031",
+  "licence": "CC0 1.0",
+  "changed": "streets, concrete roads, courts: resized, evened out, height and slope packed in one picture"
+ },
+ {
+  "for": "ground",
+  "name": "Concrete034",
+  "by": "ambientCG",
+  "url": "https://ambientcg.com/a/Concrete034",
+  "licence": "CC0 1.0",
+  "changed": "pavement: resized, evened out, height and slope packed in one picture"
+ },
+ {
+  "for": "ground",
+  "name": "Grass004",
+  "by": "ambientCG",
+  "url": "https://ambientcg.com/a/Grass004",
+  "licence": "CC0 1.0",
+  "changed": "lawn, dry grass, turf: resized, evened out, height and slope packed in one picture"
+ },
+ {
+  "for": "ground",
+  "name": "Ground023",
+  "by": "ambientCG",
+  "url": "https://ambientcg.com/a/Ground023",
+  "licence": "CC0 1.0",
+  "changed": "earth, leaves and needles: resized, evened out, height and slope packed in one picture"
+ },
+ {
+  "for": "ground",
+  "name": "Ground054",
+  "by": "ambientCG",
+  "url": "https://ambientcg.com/a/Ground054",
+  "licence": "CC0 1.0",
+  "changed": "sand: resized, evened out, height and slope packed in one picture"
+ },
+ {
+  "for": "ground",
+  "name": "Ground079S",
+  "by": "ambientCG",
+  "url": "https://ambientcg.com/a/Ground079S",
+  "licence": "CC0 1.0",
+  "changed": "tan gravel paths: resized, evened out, height and slope packed in one picture"
+ },
+ {
+  "for": "ground",
+  "name": "PavingStones070",
+  "by": "ambientCG",
+  "url": "https://ambientcg.com/a/PavingStones070",
+  "licence": "CC0 1.0",
+  "changed": "stone setts: resized, evened out, height and slope packed in one picture"
+ },
+ {
+  "for": "ground",
+  "name": "Planks023A",
+  "by": "ambientCG",
+  "url": "https://ambientcg.com/a/Planks023A",
+  "licence": "CC0 1.0",
+  "changed": "grain of the pier planks: resized, evened out, height and slope packed in one picture"
+ },
+ {
+  "for": "blocks",
+  "name": "Plaster001",
+  "by": "ambientCG",
+  "url": "https://ambientcg.com/a/Plaster001",
+  "licence": "CC0 1.0",
+  "changed": "resized, brightness, height and normal packed into one grey WebP sheet"
+ },
+ {
+  "for": "blocks",
+  "name": "Bricks085",
+  "by": "ambientCG",
+  "url": "https://ambientcg.com/a/Bricks085",
+  "licence": "CC0 1.0",
+  "changed": "resized, brightness, height and normal packed into one grey WebP sheet"
+ },
+ {
+  "for": "blocks",
+  "name": "Concrete034",
+  "by": "ambientCG",
+  "url": "https://ambientcg.com/a/Concrete034",
+  "licence": "CC0 1.0",
+  "changed": "resized, brightness, height and normal packed into one grey WebP sheet"
+ },
+ {
+  "for": "blocks",
+  "name": "Granite002A",
+  "by": "ambientCG",
+  "url": "https://ambientcg.com/a/Granite002A",
+  "licence": "CC0 1.0",
+  "changed": "resized, brightness, height and normal packed into one grey WebP sheet"
+ },
+ {
+  "for": "blocks",
+  "name": "Gravel041",
+  "by": "ambientCG",
+  "url": "https://ambientcg.com/a/Gravel041",
+  "licence": "CC0 1.0",
+  "changed": "resized, brightness, height and normal packed into one grey WebP sheet"
+ },
+ {
+  "for": "houses",
+  "name": "PaintedWood006A",
+  "by": "ambientCG",
+  "url": "https://ambientcg.com/a/PaintedWood006A",
+  "licence": "CC0 1.0",
+  "changed": "resized, mixed with drawn patterns into public/houses/skin.webp and skin2.webp: clapboard, shingles, slats, painted wood"
+ },
+ {
+  "for": "houses",
+  "name": "Plaster003",
+  "by": "ambientCG",
+  "url": "https://ambientcg.com/a/Plaster003",
+  "licence": "CC0 1.0",
+  "changed": "resized, mixed with drawn patterns into public/houses/skin.webp and skin2.webp: stucco"
+ },
+ {
+  "for": "houses",
+  "name": "PaintedPlaster017",
+  "by": "ambientCG",
+  "url": "https://ambientcg.com/a/PaintedPlaster017",
+  "licence": "CC0 1.0",
+  "changed": "resized, mixed with drawn patterns into public/houses/skin.webp and skin2.webp: painted trim"
+ },
+ {
+  "for": "houses",
+  "name": "Gravel041",
+  "by": "ambientCG",
+  "url": "https://ambientcg.com/a/Gravel041",
+  "licence": "CC0 1.0",
+  "changed": "resized, mixed with drawn patterns into public/houses/skin.webp and skin2.webp: tar-and-gravel roofs"
+ },
+ {
+  "for": "houses",
+  "name": "Concrete034",
+  "by": "ambientCG",
+  "url": "https://ambientcg.com/a/Concrete034",
+  "licence": "CC0 1.0",
+  "changed": "resized, mixed with drawn patterns into public/houses/skin.webp and skin2.webp: concrete, brick, panels"
+ },
+ {
+  "for": "houses",
+  "name": "WoodSiding008",
+  "by": "ambientCG",
+  "url": "https://ambientcg.com/a/WoodSiding008",
+  "licence": "CC0 1.0",
+  "changed": "resized, mixed with drawn patterns into public/houses/skin.webp and skin2.webp: wood grain"
+ },
+ {
+  "for": "furniture",
+  "name": "Overpass (letters on signs)",
+  "by": "The Overpass Project Authors / Red Hat",
+  "url": "https://github.com/RedHatOfficial/Overpass",
+  "licence": "SIL OFL 1.1",
+  "changed": "capitals and digits drawn into a distance-field atlas and onto our own sign pictures"
+ },
+ {
+  "for": "far",
+  "name": "WorldCover 2021 v200",
+  "by": "ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium",
+  "url": "https://esa-worldcover.org",
+  "licence": "CC BY 4.0",
+  "changed": "land cover painted into the map of the bay and the city; woods for the far trees"
+ },
+ {
+  "for": "far",
+  "name": "Terrain tiles (the hills round the bay)",
+  "by": "Mapzen, USGS 3DEP and others",
+  "url": "https://registry.opendata.aws/terrain-tiles/",
+  "licence": "open data",
+  "changed": "resampled to 16, 32 and 128 m"
+ },
+ {
+  "for": "far",
+  "name": "OpenStreetMap (houses in Marin and on the Peninsula, shores)",
+  "by": "OpenStreetMap contributors",
+  "url": "https://www.openstreetmap.org/copyright",
+  "licence": "ODbL 1.0",
+  "changed": "buildings turned into boxes"
+ },
+ {
+  "for": "trees",
+  "name": "LeafSet 002, 003, 007, 010, 019, 021, 022, 028, 029, 030",
+  "by": "ambientCG (Lennart Demes)",
+  "url": "https://ambientcg.com/list?type=atlas&q=leafset",
+  "licence": "CC0 1.0",
+  "changed": "single leaves cut out, recoloured and laid together into twigs"
+ },
+ {
+  "for": "trees",
+  "name": "Bark 001, 003, 004, 005, 007, 009, 010, 011, 012, 014, 015",
+  "by": "ambientCG (Lennart Demes)",
+  "url": "https://ambientcg.com/list?type=material&q=bark",
+  "licence": "CC0 1.0",
+  "changed": "recoloured, turned, mixed with drawn patterns, 512 px"
+ },
+ {
+  "for": "shops",
+  "name": "Abril Fatface",
+  "by": "Veronika Burian, José Scaglione (TypeTogether)",
+  "url": "https://fonts.google.com/specimen/Abril+Fatface",
+  "licence": "SIL Open Font License 1.1",
+  "changed": "the letters on the signs, drawn as distance fields in one picture"
+ },
+ {
+  "for": "shops",
+  "name": "Oleo Script",
+  "by": "Soytutype",
+  "url": "https://fonts.google.com/specimen/Oleo+Script",
+  "licence": "SIL Open Font License 1.1",
+  "changed": "the letters on the signs, drawn as distance fields in one picture"
+ },
+ {
+  "for": "shops",
+  "name": "Montserrat",
+  "by": "The Montserrat Project Authors (Julieta Ulanovsky)",
+  "url": "https://fonts.google.com/specimen/Montserrat",
+  "licence": "SIL Open Font License 1.1",
+  "changed": "the letters on the signs, drawn as distance fields in one picture"
+ },
+ {
+  "for": "shops",
+  "name": "Tilt Neon",
+  "by": "The Tilt Project Authors (Andy Clymer)",
+  "url": "https://fonts.google.com/specimen/Tilt+Neon",
+  "licence": "SIL Open Font License 1.1",
+  "changed": "the letters on the signs, drawn as distance fields in one picture"
+ },
+ {
+  "for": "shops",
+  "name": "Pacifico",
+  "by": "The Pacifico Project Authors (Vernon Adams)",
+  "url": "https://fonts.google.com/specimen/Pacifico",
+  "licence": "SIL Open Font License 1.1",
+  "changed": "the letters on the signs, drawn as distance fields in one picture"
+ },
+ {
+  "for": "shops",
+  "name": "Josefin Sans",
+  "by": "The Josefin Sans Project Authors (Santiago Orozco)",
+  "url": "https://fonts.google.com/specimen/Josefin+Sans",
+  "licence": "SIL Open Font License 1.1",
+  "changed": "the letters on the signs, drawn as distance fields in one picture"
+ },
+ {
+  "for": "shops",
+  "name": "Limelight",
+  "by": "Nicole Fally, Sorkin Type Co",
+  "url": "https://fonts.google.com/specimen/Limelight",
+  "licence": "SIL Open Font License 1.1",
+  "changed": "the letters on the signs, drawn as distance fields in one picture"
+ },
+ {
+  "for": "shops",
+  "name": "Rye",
+  "by": "Nicole Fally, Sorkin Type Co",
+  "url": "https://fonts.google.com/specimen/Rye",
+  "licence": "SIL Open Font License 1.1",
+  "changed": "the letters on the signs, drawn as distance fields in one picture"
+ },
+ {
+  "for": "shops",
+  "name": "Shrikhand",
+  "by": "Jonny Pinhorn",
+  "url": "https://fonts.google.com/specimen/Shrikhand",
+  "licence": "SIL Open Font License 1.1",
+  "changed": "the letters on the signs, drawn as distance fields in one picture"
+ },
+ {
+  "for": "shops",
+  "name": "Caveat Brush",
+  "by": "Pablo Impallari",
+  "url": "https://fonts.google.com/specimen/Caveat+Brush",
+  "licence": "SIL Open Font License 1.1",
+  "changed": "the letters on the signs, drawn as distance fields in one picture"
+ },
+ {
+  "for": "shops",
+  "name": "Lilita One",
+  "by": "Juan Montoreano",
+  "url": "https://fonts.google.com/specimen/Lilita+One",
+  "licence": "SIL Open Font License 1.1",
+  "changed": "the letters on the signs, drawn as distance fields in one picture"
+ },
+ {
+  "for": "shops",
+  "name": "Alfa Slab One",
+  "by": "The Alfa Slab One Project Authors (JM Solé)",
+  "url": "https://fonts.google.com/specimen/Alfa+Slab+One",
+  "licence": "SIL Open Font License 1.1",
+  "changed": "the letters on the signs, drawn as distance fields in one picture"
+ },
+ {
+  "for": "shops",
+  "name": "Oswald",
+  "by": "The Oswald Project Authors (Vernon Adams)",
+  "url": "https://fonts.google.com/specimen/Oswald",
+  "licence": "SIL Open Font License 1.1",
+  "changed": "the letters on the signs, drawn as distance fields in one picture"
+ },
+ {
+  "for": "shops",
+  "name": "Noto Serif TC",
+  "by": "Adobe, Google",
+  "url": "https://fonts.google.com/specimen/Noto+Serif+TC",
+  "licence": "SIL Open Font License 1.1",
+  "changed": "the letters on the signs, drawn as distance fields in one picture"
+ },
+ {
+  "for": "shops",
+  "name": "WDXL Lubrifont TC",
+  "by": "The WDXL Lubrifont Project Authors (NightFurySL2001, Skr-ZERO)",
+  "url": "https://fonts.google.com/specimen/WDXL+Lubrifont+TC",
+  "licence": "SIL Open Font License 1.1",
+  "changed": "the letters on the signs, drawn as distance fields in one picture"
+ },
+ {
+  "for": "shops",
+  "name": "PaintedPlaster017",
+  "by": "ambientCG",
+  "url": "https://ambientcg.com/a/PaintedPlaster017",
+  "licence": "CC0 1.0",
+  "changed": "made smaller, colour evened out so that it can be painted"
+ },
+ {
+  "for": "shops",
+  "name": "PaintedWood009C",
+  "by": "ambientCG",
+  "url": "https://ambientcg.com/a/PaintedWood009C",
+  "licence": "CC0 1.0",
+  "changed": "made smaller, colour evened out so that it can be painted"
+ },
+ {
+  "for": "shops",
+  "name": "WoodFloor064",
+  "by": "ambientCG",
+  "url": "https://ambientcg.com/a/WoodFloor064",
+  "licence": "CC0 1.0",
+  "changed": "made smaller, colour evened out so that it can be painted"
+ },
+ {
+  "for": "shops",
+  "name": "Tiles010",
+  "by": "ambientCG",
+  "url": "https://ambientcg.com/a/Tiles010",
+  "licence": "CC0 1.0",
+  "changed": "made smaller, colour evened out so that it can be painted"
+ },
+ {
+  "for": "shops",
+  "name": "Tiles036",
+  "by": "ambientCG",
+  "url": "https://ambientcg.com/a/Tiles036",
+  "licence": "CC0 1.0",
+  "changed": "made smaller, colour evened out so that it can be painted"
+ },
+ {
+  "for": "shops",
+  "name": "Tiles071",
+  "by": "ambientCG",
+  "url": "https://ambientcg.com/a/Tiles071",
+  "licence": "CC0 1.0",
+  "changed": "made smaller, colour evened out so that it can be painted"
+ },
+ {
+  "for": "shops",
+  "name": "Terrazzo005",
+  "by": "ambientCG",
+  "url": "https://ambientcg.com/a/Terrazzo005",
+  "licence": "CC0 1.0",
+  "changed": "made smaller, colour evened out so that it can be painted"
+ },
+ {
+  "for": "shops",
+  "name": "Marble006",
+  "by": "ambientCG",
+  "url": "https://ambientcg.com/a/Marble006",
+  "licence": "CC0 1.0",
+  "changed": "made smaller, colour evened out so that it can be painted"
+ },
+ {
+  "for": "people",
+  "name": "Rocketbox avatars, dogs and motion clips",
+  "by": "Microsoft / Rocketbox Studios",
+  "url": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "licence": "MIT",
+  "changed": "22 grown-ups, 4 children and 2 dogs thinned to three levels, clothes, hair and skin made recolourable, lettering removed, hats, helmets, scarves, aprons, bags and tools added, clips cut into loops, further movements made by hand on the same skeletons"
+ },
+ {
+  "for": "people",
+  "name": "Pigeon 3",
+  "by": "tomkranis",
+  "url": "https://sketchfab.com/3d-models/pigeon-3-4383b3f88d9646c7b2f336266eaad947",
+  "licence": "CC BY 4.0",
+  "changed": "thinned, new bones and movement"
+ },
+ {
+  "for": "people",
+  "name": "Seagull (standing)",
+  "by": "Bwinji Shamutete",
+  "url": "https://sketchfab.com/3d-models/seagull-dd79fddb754f47caa3145e7d184e3e58",
+  "licence": "CC BY 4.0",
+  "changed": "thinned, repainted, new bones and movement"
+ },
+ {
+  "for": "people",
+  "name": "Seagull (flying)",
+  "by": "Dayvable",
+  "url": "https://sketchfab.com/3d-models/seagull-dc42ffc81c86480e9e7f7752fa134174",
+  "licence": "CC BY 4.0",
+  "changed": "thinned, new bones and movement; reshaped and repainted for the flying pigeons and the parrots"
+ },
+ {
+  "for": "people",
+  "name": "Sealion!!!!",
+  "by": "Lizzy Koopa",
+  "url": "https://sketchfab.com/3d-models/sealion-0525b008eea34f7a895a9d20cb7dd59c",
+  "licence": "CC BY 4.0",
+  "changed": "thinned, new bones and movement"
+ },
+ {
+  "for": "sound",
+  "name": "Financial (Financial District, San Francisco)",
+  "by": "radio aporee ::: maps contributor",
+  "url": "https://archive.org/details/aporee_20379_23701",
+  "licence": "public domain (Public Domain Mark 1.0)",
+  "changed": "cut, cleaned, mixed"
+ },
+ {
+  "for": "sound",
+  "name": "Highway from Bernal Heights Park, San Francisco",
+  "by": "Virgile Loiseau, radio aporee",
+  "url": "https://archive.org/details/aporee_71000_82805",
+  "licence": "public domain (Public Domain Mark 1.0)",
+  "changed": "cut, cleaned, mixed"
+ },
+ {
+  "for": "sound",
+  "name": "Rolling surf onto the beach",
+  "by": "Adam Johnson, radio aporee",
+  "url": "https://archive.org/details/aporee_69842_81323",
+  "licence": "public domain (Public Domain Mark 1.0)",
+  "changed": "cut, cleaned, mixed"
+ },
+ {
+  "for": "sound",
+  "name": "Glassy Winter Surf, Silver Strand, California",
+  "by": "Rolf Yngve, radio aporee",
+  "url": "https://archive.org/details/aporee_15707_18266",
+  "licence": "public domain (Public Domain Mark 1.0)",
+  "changed": "cut, cleaned, mixed"
+ },
+ {
+  "for": "sound",
+  "name": "Dawn Chorus, El Polin Spring, Presidio of San Francisco",
+  "by": "Dan Dugan, radio aporee",
+  "url": "https://archive.org/details/aporee_13252_15487",
+  "licence": "public domain (Public Domain Mark 1.0)",
+  "changed": "cut, cleaned, mixed"
+ },
+ {
+  "for": "sound",
+  "name": "Birds of Lake Merced, San Francisco",
+  "by": "danaj33, radio aporee",
+  "url": "https://archive.org/details/aporee_64372_74288",
+  "licence": "public domain (Public Domain Mark 1.0)",
+  "changed": "cut, cleaned, mixed"
+ },
+ {
+  "for": "sound",
+  "name": "Sunday afternoon at Castro, San Francisco",
+  "by": "radio aporee ::: maps contributor",
+  "url": "https://archive.org/details/aporee_14922_17393",
+  "licence": "public domain (Public Domain Mark 1.0)",
+  "changed": "cut, cleaned, mixed"
+ },
+ {
+  "for": "sound",
+  "name": "Walking through the market, Taipei",
+  "by": "Wu, Tsan-Cheng, radio aporee",
+  "url": "https://archive.org/details/aporee_22925_26626",
+  "licence": "public domain (Public Domain Mark 1.0)",
+  "changed": "cut, cleaned, mixed"
+ },
+ {
+  "for": "sound",
+  "name": "Traditional Market, Taipei",
+  "by": "Wu, Tsan-Cheng, radio aporee",
+  "url": "https://archive.org/details/aporee_22795_26454",
+  "licence": "public domain (Public Domain Mark 1.0)",
+  "changed": "cut, cleaned, mixed"
+ },
+ {
+  "for": "sound",
+  "name": "Wan Chai Market, Hong Kong",
+  "by": "radio aporee ::: maps contributor",
+  "url": "https://archive.org/details/aporee_58481_67104",
+  "licence": "public domain (Public Domain Mark 1.0)",
+  "changed": "cut, cleaned, mixed"
+ },
+ {
+  "for": "sound",
+  "name": "Boats and Birds, Fisherman's Wharf, San Francisco",
+  "by": "radio aporee ::: maps contributor",
+  "url": "https://archive.org/details/aporee_25598_29652",
+  "licence": "public domain (Public Domain Mark 1.0)",
+  "changed": "cut, cleaned, mixed"
+ },
+ {
+  "for": "sound",
+  "name": "Wave Organ, San Francisco",
+  "by": "Kristine Rytter, radio aporee",
+  "url": "https://archive.org/details/aporee_25597_29651",
+  "licence": "public domain (Public Domain Mark 1.0)",
+  "changed": "cut, cleaned, mixed"
+ },
+ {
+  "for": "sound",
+  "name": "Jangling masts",
+  "by": "Bradley Davies, radio aporee",
+  "url": "https://archive.org/details/aporee_50172_57246",
+  "licence": "public domain (Public Domain Mark 1.0)",
+  "changed": "cut, cleaned, mixed"
+ },
+ {
+  "for": "sound",
+  "name": "California Sea Lions at Goodridge Point",
+  "by": "sawvens, radio aporee",
+  "url": "https://archive.org/details/aporee_74310_86958",
+  "licence": "public domain (Public Domain Mark 1.0)",
+  "changed": "cut, cleaned, mixed"
+ },
+ {
+  "for": "sound",
+  "name": "Cherry-Top Parrots of San Francisco",
+  "by": "danaj33, radio aporee",
+  "url": "https://archive.org/details/aporee_64373_74289",
+  "licence": "public domain (Public Domain Mark 1.0)",
+  "changed": "cut, cleaned, mixed"
+ },
+ {
+  "for": "sound",
+  "name": "Parrots and Other Birds on Twin Peaks, San Francisco",
+  "by": "dlabrecq, radio aporee",
+  "url": "https://archive.org/details/aporee_62968_72432",
+  "licence": "public domain (Public Domain Mark 1.0)",
+  "changed": "cut, cleaned, mixed"
+ },
+ {
+  "for": "sound",
+  "name": "Dogs barking",
+  "by": "Piotrek Zyla, radio aporee",
+  "url": "https://archive.org/details/aporee_53327_60933",
+  "licence": "public domain (Public Domain Mark 1.0)",
+  "changed": "cut, cleaned, mixed"
+ },
+ {
+  "for": "sound",
+  "name": "Dog barking at night",
+  "by": "Piotrek Zyla, radio aporee",
+  "url": "https://archive.org/details/aporee_54167_61923",
+  "licence": "public domain (Public Domain Mark 1.0)",
+  "changed": "cut, cleaned, mixed"
+ },
+ {
+  "for": "sound",
+  "name": "Angry seagulls at noon",
+  "by": "radio aporee ::: maps contributor",
+  "url": "https://archive.org/details/aporee_54263_62038",
+  "licence": "public domain (Public Domain Mark 1.0)",
+  "changed": "cut, cleaned, mixed"
+ },
+ {
+  "for": "sound",
+  "name": "Western Gull, Golden Gate National Recreation Area",
+  "by": "U.S. National Park Service",
+  "url": "https://commons.wikimedia.org/wiki/File:Western_Gull_Golden_Gate_National_Recreation_Area.ogg",
+  "licence": "public domain",
+  "changed": "cut, cleaned, mixed"
+ },
+ {
+  "for": "sound",
+  "name": "hey (Lingua Libre)",
+  "by": "Wodencafe",
+  "url": "https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Wodencafe-hey.wav",
+  "licence": "CC0 1.0",
+  "changed": "cut, cleaned, mixed"
+ },
+ {
+  "for": "sound",
+  "name": "whoa (Lingua Libre)",
+  "by": "Wodencafe",
+  "url": "https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Wodencafe-whoa.wav",
+  "licence": "CC0 1.0",
+  "changed": "cut, cleaned, mixed"
+ },
+ {
+  "for": "sound",
+  "name": "Short Poetry Collection 203",
+  "by": "LibriVox volunteers",
+  "url": "https://archive.org/details/spc203_2005_librivox",
+  "licence": "public domain (Public Domain Mark 1.0)",
+  "changed": "cut, cleaned, mixed; speech cut into syllables and shuffled"
+ },
+ {
+  "for": "sound",
+  "name": "La Edad de Oro",
+  "by": "LibriVox volunteers",
+  "url": "https://archive.org/details/edad_de_oro_1001_librivox",
+  "licence": "public domain (Creative Commons Public Domain Dedication)",
+  "changed": "cut, cleaned, mixed; speech cut into syllables and shuffled"
+ },
+ {
+  "for": "sound",
+  "name": "Call to Arms",
+  "by": "LibriVox volunteers",
+  "url": "https://archive.org/details/call_to_arms_jl_librivox",
+  "licence": "public domain (Public Domain Mark 1.0)",
+  "changed": "cut, cleaned, mixed; speech cut into syllables and shuffled"
+ },
+ {
+  "for": "sound",
+  "name": "Three Hundred Tang Poems, Volume 5",
+  "by": "LibriVox volunteers",
+  "url": "https://archive.org/details/three_hundred_tang_poems_volume_5_1501_librivox",
+  "licence": "public domain (Public Domain Mark 1.0)",
+  "changed": "cut, cleaned, mixed; speech cut into syllables and shuffled"
+ },
+ {
+  "for": "sound",
+  "name": "whoa, another voice (Lingua Libre)",
+  "by": "Grendelkhan",
+  "url": "https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-whoa.wav",
+  "licence": "CC0 1.0",
+  "changed": "cut, cleaned, mixed"
+ },
+ {
+  "for": "cars",
+  "name": "Generic passenger car pack",
+  "by": "Comrade1280",
+  "url": "https://sketchfab.com/3d-models/20f9af9b8a404d5cb022ac6fe87f21f5",
+  "licence": "CC BY 4.0",
+  "changed": "large SUV, pickup, minivan and small hatchback taken from the pack; badges and plates removed, resized, repainted, simplified to four levels of detail"
+ },
+ {
+  "for": "cars",
+  "name": "Generic civil service vehicles pack",
+  "by": "Comrade1280",
+  "url": "https://sketchfab.com/3d-models/8ff2a13f30914932a70c7950cfa58465",
+  "licence": "CC BY 4.0",
+  "changed": "delivery van, taxi and city bus taken from the pack; lettering removed, bus band recoloured; badges and plates removed, resized, repainted, simplified to four levels of detail"
+ },
+ {
+  "for": "cars",
+  "name": "Modern Hatchback - Low Poly model",
+  "by": "Daniel Zhabotinsky",
+  "url": "https://sketchfab.com/3d-models/055ff8a21b8d4d279debca089e2fafcd",
+  "licence": "CC BY 4.0",
+  "changed": "small hatchback; badges and plates removed, resized, repainted, simplified to four levels of detail"
+ },
+ {
+  "for": "cars",
+  "name": "Generic sedan 2010 - Low poly model",
+  "by": "Daniel Zhabotinsky",
+  "url": "https://sketchfab.com/3d-models/7fd6e15785fa4aa9bfd6e31eb7c97ba6",
+  "licence": "CC BY 4.0",
+  "changed": "hybrid sedan; badges and plates removed, resized, repainted, simplified to four levels of detail"
+ },
+ {
+  "for": "cars",
+  "name": "Generic SUV - Low poly model",
+  "by": "Daniel Zhabotinsky",
+  "url": "https://sketchfab.com/3d-models/2866efdfa943484391ef8313768e074d",
+  "licence": "CC BY 4.0",
+  "changed": "compact SUV; badges and plates removed, resized, repainted, simplified to four levels of detail"
+ },
+ {
+  "for": "cars",
+  "name": "'80s Generic USA Station wagon - Low poly model",
+  "by": "Daniel Zhabotinsky",
+  "url": "https://sketchfab.com/3d-models/aa0becb6e854422596cac6b21bf79787",
+  "licence": "CC BY 4.0",
+  "changed": "old wagon; badges and plates removed, resized, repainted, simplified to four levels of detail"
+ },
+ {
+  "for": "cars",
+  "name": "Light Commercial Truck '07- Low poly model",
+  "by": "Daniel Zhabotinsky",
+  "url": "https://sketchfab.com/3d-models/3be03b6a43aa41898c9ca806b8787052",
+  "licence": "CC BY 4.0",
+  "changed": "box truck; badges and plates removed, resized, repainted, simplified to four levels of detail"
+ },
+ {
+  "for": "cars",
+  "name": "Japanese sedan '86 - Low poly model",
+  "by": "Daniel Zhabotinsky",
+  "url": "https://sketchfab.com/3d-models/5c17c582ef9549798f694b660feea42a",
+  "licence": "CC BY 4.0",
+  "changed": "old sedan; badges and plates removed, resized, repainted, simplified to four levels of detail"
+ },
+ {
+  "for": "cars",
+  "name": "Generic Electric sedan vector",
+  "by": "Antonis_zks",
+  "url": "https://sketchfab.com/3d-models/95f32d0d23bf4db48b1b28843385685f",
+  "licence": "CC BY 4.0",
+  "changed": "electric sedan; badges and plates removed, resized, repainted, simplified to four levels of detail"
+ },
+ {
+  "for": "rider",
+  "name": "FP Arms",
+  "by": "DJMaesen",
+  "url": "https://sketchfab.com/3d-models/8416c380544949bb9b224278819cbe6b",
+  "licence": "CC BY 4.0",
+  "changed": "gloves and forearms: posed round the grips, recoloured to tan leather and sage cloth, new sleeve seam, own bones"
+ },
+ {
+  "for": "rider",
+  "name": "Bomber Jacket",
+  "by": "cahendricks",
+  "url": "https://sketchfab.com/3d-models/92fa765da6504d2e8ee2c0fe3f41f7df",
+  "licence": "CC BY 4.0",
+  "changed": "posed, thinned, recoloured, forearms cut"
+ },
+ {
+  "for": "rider",
+  "name": "Male jeans",
+  "by": "assetfactory",
+  "url": "https://sketchfab.com/3d-models/42c9ae9b6b724735851cb72417c296c5",
+  "licence": "CC BY 4.0",
+  "changed": "posed, thinned, recoloured, top cut"
+ },
+ {
+  "for": "rider",
+  "name": "sneakers",
+  "by": "abazibiz",
+  "url": "https://sketchfab.com/3d-models/689c29ec3a8a4f44b32f616bcb97cfaa",
+  "licence": "CC BY 4.0",
+  "changed": "fitted, recoloured, brand marks removed"
+ },
+ {
+  "for": "rider",
+  "name": "Bicycle Hat",
+  "by": "MR.Sirapop",
+  "url": "https://sketchfab.com/3d-models/660183838e9f4a16b53043e639ad8609",
+  "licence": "CC BY 4.0",
+  "changed": "helmet: thinned, fitted, painted anew"
+ },
+ {
+  "for": "rider",
+  "name": "Male Body",
+  "by": "Alexander Antipov",
+  "url": "https://sketchfab.com/3d-models/15a422001834483c9750ce6117d59cc1",
+  "licence": "CC BY 4.0",
+  "changed": "head and neck only, thinned, painted anew"
+ },
+ {
+  "for": "rider",
+  "name": "Sunglasses_Free",
+  "by": "AlvaWong",
+  "url": "https://sketchfab.com/3d-models/deeb41e3f5f1480bb6f79f474c9f7ef5",
+  "licence": "CC BY 4.0",
+  "changed": "thinned, fitted, painted anew"
+ },
+ {
+  "for": "cablecar",
+  "name": "Wood030",
+  "by": "ambientCG",
+  "url": "https://ambientcg.com/a/Wood030",
+  "licence": "CC0 1.0",
+  "changed": "resized, colour and roughness packed together"
+ },
+ {
+  "for": "cablecar",
+  "name": "Playfair Display SC (font)",
+  "by": "Claus Eggers Sørensen",
+  "url": "https://github.com/google/fonts/tree/main/ofl/playfairdisplaysc",
+  "licence": "SIL OFL 1.1",
+  "changed": "lettering drawn into a picture"
+ },
+ {
+  "for": "cablecar",
+  "name": "Old Standard TT (font)",
+  "by": "Alexey Kryukov",
+  "url": "https://github.com/google/fonts/tree/main/ofl/oldstandardtt",
+  "licence": "SIL OFL 1.1",
+  "changed": "lettering drawn into a picture"
+ },
+ {
+  "for": "cablecar",
+  "name": "Cinzel (font)",
+  "by": "Natanael Gama",
+  "url": "https://github.com/google/fonts/tree/main/ofl/cinzel",
+  "licence": "SIL OFL 1.1",
+  "changed": "lettering drawn into a picture"
+ },
+ {
+  "for": "cablecar",
+  "name": "League Gothic (font)",
+  "by": "The League of Moveable Type",
+  "url": "https://github.com/google/fonts/tree/main/ofl/leaguegothic",
+  "licence": "SIL OFL 1.1",
+  "changed": "lettering drawn into a picture"
+ },
+ {
+  "for": "streetcar",
+  "name": "League Gothic (font)",
+  "by": "The League of Moveable Type",
+  "url": "https://github.com/google/fonts/tree/main/ofl/leaguegothic",
+  "licence": "SIL OFL 1.1",
+  "changed": "street names drawn as a picture for the destination rolls"
+ },
+ {
+  "for": "wheels",
+  "name": "City bicycle, road bicycle, electric bicycle and stand-up scooter",
+  "by": "Ride Around SF",
+  "licence": "own work"
+ },
+ {
+  "for": "sound",
+  "name": "Tram ride, Foz do Douro, Porto",
+  "by": "Maciej Janasik, radio aporee",
+  "url": "https://archive.org/details/aporee_20129_23437",
+  "licence": "public domain (Public Domain Mark 1.0)",
+  "changed": "a few seconds cut out, filtered, closed to a loop"
+ },
+ {
+  "for": "sound",
+  "name": "Bus idling and departing, bus depot, Poznan",
+  "by": "Maciej Janasik, radio aporee",
+  "url": "https://archive.org/details/aporee_19056_22101",
+  "licence": "public domain (Public Domain Mark 1.0)",
+  "changed": "a few seconds cut out, filtered, closed to a loop"
+ },
+ {
+  "for": "sound",
+  "name": "Squeaky bus 90, Poznan",
+  "by": "Maciej Janasik, radio aporee",
+  "url": "https://archive.org/details/aporee_41247_47063",
+  "licence": "public domain (Public Domain Mark 1.0)",
+  "changed": "a few seconds cut out, filtered, closed to a loop"
+ },
+ {
+  "for": "sound",
+  "name": "Shopping cart sound walk, Monheim am Rhein",
+  "by": "Frank Schulte, radio aporee",
+  "url": "https://archive.org/details/aporee_58822_67489",
+  "licence": "public domain (Public Domain Mark 1.0)",
+  "changed": "a few seconds cut out, filtered, closed to a loop"
+ },
+ {
+  "for": "sound",
+  "name": "Pigeon bastion, Barcelona",
+  "by": "Maciej Janasik, radio aporee",
+  "url": "https://archive.org/details/aporee_64613_74566",
+  "licence": "public domain (Public Domain Mark 1.0)",
+  "changed": "a few seconds cut out, filtered, closed to a loop"
+ },
+ {
+  "for": "sound",
+  "name": "The pigeons always come back to the same spots, Cordes-sur-Ciel",
+  "by": "kaoss012, radio aporee",
+  "url": "https://archive.org/details/aporee_68092_78849",
+  "licence": "public domain (Public Domain Mark 1.0)",
+  "changed": "a few seconds cut out, filtered, closed to a loop"
+ },
+ {
+  "for": "sound",
+  "name": "Bicycle bell 1",
+  "by": "Soundscape_Leuphana, Wikimedia Commons",
+  "url": "https://commons.wikimedia.org/wiki/File:Bicycle-bell-1.wav",
+  "licence": "CC0 1.0",
+  "changed": "a few seconds cut out, filtered, closed to a loop"
+ },
+ {
+  "for": "sound",
+  "name": "Rotating bicycle bell",
+  "by": "AntumDeluge, Wikimedia Commons",
+  "url": "https://commons.wikimedia.org/wiki/File:Rotating-bicycle-bell.wav",
+  "licence": "CC0 1.0",
+  "changed": "a few seconds cut out, filtered, closed to a loop"
+ },
+ {
+  "for": "camps",
+  "name": "Tents, tarps, carts and belongings, with their cloth texture",
+  "by": "Ride Around SF",
+  "licence": "own work"
+ },
+ {
+  "for": "sound",
+  "name": "Button accordion HN",
+  "by": "Jeff Stauffer, michael02022, Piotr Barz, FreePats",
+  "url": "https://freepats.zenvoid.org/Organ/accordion.html",
+  "licence": "CC0 1.0",
+  "changed": "single notes cut out, tuned, made even and packed for the music from shop doors"
+ },
+ {
+  "for": "sound",
+  "name": "Spanish classical guitar",
+  "by": "Roberto, FreePats",
+  "url": "https://freepats.zenvoid.org/Guitar/acoustic-guitar.html",
+  "licence": "CC0 1.0",
+  "changed": "single notes cut out, tuned, made even and packed for the music from shop doors"
+ },
+ {
+  "for": "sound",
+  "name": "Electric Guitar FSBS (clean)",
+  "by": "FreePats",
+  "url": "https://freepats.zenvoid.org/ElectricGuitar/clean-electric-guitar.html",
+  "licence": "CC0 1.0",
+  "changed": "single notes cut out, tuned, made even and packed for the music from shop doors"
+ },
+ {
+  "for": "sound",
+  "name": "Upright piano KW",
+  "by": "Gonzalo and Roberto, FreePats",
+  "url": "https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html",
+  "licence": "CC0 1.0",
+  "changed": "single notes cut out, tuned, made even and packed for the music from shop doors"
+ },
+ {
+  "for": "sound",
+  "name": "Finger Bass YR",
+  "by": "Andrea Biasior, FreePats",
+  "url": "https://freepats.zenvoid.org/ElectricGuitar/clean-electric-bass.html",
+  "licence": "CC0 1.0",
+  "changed": "single notes cut out, tuned, made even and packed for the music from shop doors"
+ },
+ {
+  "for": "sound",
+  "name": "World percussion",
+  "by": "Xavimart, Gonzalo and Roberto, Versilian Studios, FreePats",
+  "url": "https://freepats.zenvoid.org/Percussion/world-and-rare-percussion.html",
+  "licence": "CC0 1.0",
+  "changed": "single notes cut out, tuned, made even and packed for the music from shop doors"
+ },
+ {
+  "name": "Lowpoly Fruits & Vegetables",
+  "by": "Loïc Norgeot",
+  "url": "https://sketchfab.com/3d-models/d3be8fed96eb48be88b47bbe8d2951e1",
+  "licence": "CC BY 4.0",
+  "changed": "made light, turned into heaps, colours changed",
+  "for": "market"
+ },
+ {
+  "name": "Game Ready Fruit Asset Pack",
+  "by": "Meerschaum Digital",
+  "url": "https://sketchfab.com/3d-models/105da0b01b414fceb2feac631b0f64e8",
+  "licence": "CC BY 4.0",
+  "changed": "made light, turned into heaps, colours changed",
+  "for": "market"
+ },
+ {
+  "name": "Game Ready Fruit & Vegetable Asset Pack",
+  "by": "Meerschaum Digital",
+  "url": "https://sketchfab.com/3d-models/9846beef2c6b46caadc4a547a4dcd144",
+  "licence": "CC BY 4.0",
+  "changed": "made light, turned into heaps, colours changed",
+  "for": "market"
+ },
+ {
+  "name": "Tomatillo",
+  "by": "Meerschaum Digital",
+  "url": "https://sketchfab.com/3d-models/8f7e5f222f244ecba017e237a9835109",
+  "licence": "CC BY 4.0",
+  "changed": "made light, turned into heaps, colours changed",
+  "for": "market"
+ },
+ {
+  "name": "Papaya 3D photogrammetry",
+  "by": "Grasiele Bastos",
+  "url": "https://sketchfab.com/3d-models/3331e1a05cad48ecb95d11e8d7930a20",
+  "licence": "CC BY 4.0",
+  "changed": "made light, turned into heaps, colours changed",
+  "for": "market"
+ },
+ {
+  "name": "3D Scan: Dragon Fruit / Pitaya",
+  "by": "Z3D Scanning Services",
+  "url": "https://sketchfab.com/3d-models/c7833d1adf434d66a694d732f6dc5446",
+  "licence": "CC BY 4.0",
+  "changed": "made light, turned into heaps, colours changed",
+  "for": "market"
+ },
+ {
+  "name": "food_lime_01",
+  "by": "Poly Haven",
+  "url": "https://polyhaven.com/a/food_lime_01",
+  "licence": "CC0 1.0",
+  "changed": "made light, turned into heaps, colours changed",
+  "for": "market"
+ },
+ {
+  "name": "food_avocado_01",
+  "by": "Poly Haven",
+  "url": "https://polyhaven.com/a/food_avocado_01",
+  "licence": "CC0 1.0",
+  "changed": "made light, turned into heaps, colours changed",
+  "for": "market"
+ },
+ {
+  "name": "bananas",
+  "by": "Poly Haven",
+  "url": "https://polyhaven.com/a/bananas",
+  "licence": "CC0 1.0",
+  "changed": "made light, turned into heaps, colours changed",
+  "for": "market"
+ },
+ {
+  "name": "yellow_onion",
+  "by": "Poly Haven",
+  "url": "https://polyhaven.com/a/yellow_onion",
+  "licence": "CC0 1.0",
+  "changed": "made light, turned into heaps, colours changed",
+  "for": "market"
+ },
+ {
+  "name": "food_lychee_01",
+  "by": "Poly Haven",
+  "url": "https://polyhaven.com/a/food_lychee_01",
+  "licence": "CC0 1.0",
+  "changed": "made light, turned into heaps, colours changed",
+  "for": "market"
+ },
+ {
+  "name": "food_ginger_01",
+  "by": "Poly Haven",
+  "url": "https://polyhaven.com/a/food_ginger_01",
+  "licence": "CC0 1.0",
+  "changed": "made light, turned into heaps, colours changed",
+  "for": "market"
+ },
+ {
+  "name": "Permanent Marker",
+  "by": "Font Diner",
+  "url": "https://fonts.google.com/specimen/Permanent+Marker",
+  "licence": "Apache 2.0",
+  "changed": "price cards, as a picture",
+  "for": "market"
+ },
+ {
+  "name": "Gochi Hand",
+  "by": "Huerta Tipografica",
+  "url": "https://fonts.google.com/specimen/Gochi+Hand",
+  "licence": "OFL 1.1",
+  "changed": "price cards, as a picture",
+  "for": "market"
+ },
+ {
+  "name": "LXGW WenKai TC",
+  "by": "LXGW",
+  "url": "https://fonts.google.com/specimen/LXGW+WenKai+TC",
+  "licence": "OFL 1.1",
+  "changed": "price cards, as a picture",
+  "for": "market"
+ },
+ {
+  "name": "Lobster",
+  "by": "The Lobster Project Authors",
+  "url": "https://fonts.google.com/specimen/Lobster",
+  "licence": "OFL 1.1",
+  "changed": "signs of the carts, as a picture",
+  "for": "market"
+ },
+ {
+  "for": "sound",
+  "name": "Kokoro 82M, speech model (people who call out)",
+  "by": "hexgrad",
+  "url": "https://huggingface.co/hexgrad/Kokoro-82M",
+  "licence": "Apache 2.0",
+  "changed": "voices blended, raised to a call, street echo added"
+ },
+ {
+  "for": "sound",
+  "name": "Pneumatic drill, Rue des Hirondelles, Brussels",
+  "by": "Flavien Gillié, radio aporee",
+  "url": "https://archive.org/details/aporee_62918_77257",
+  "licence": "public domain (Public Domain Mark 1.0)",
+  "changed": "a few seconds cut out, filtered, closed to a loop"
+ },
+ {
+  "for": "sound",
+  "name": "From behind the window, Maribor",
+  "by": "OR poiesis, radio aporee",
+  "url": "https://archive.org/details/aporee_14326_17268",
+  "licence": "public domain (Public Domain Mark 1.0)",
+  "changed": "a few seconds cut out, filtered, closed to a loop"
+ },
+ {
+  "for": "sound",
+  "name": "Bosch sliding mitre saw",
+  "by": "Work With Sounds / Werstas, Wikimedia Commons",
+  "url": "https://commons.wikimedia.org/wiki/File:WWS_Boschslidingmitresaw.ogg",
+  "licence": "CC BY 4.0",
+  "changed": "a few seconds cut out, filtered, closed to a loop"
+ },
+ {
+  "for": "sound",
+  "name": "Loud building site, Queen Victoria Street, London",
+  "by": "Peter Cusack, radio aporee",
+  "url": "https://archive.org/details/aporee_56865_65045",
+  "licence": "public domain (Public Domain Mark 1.0)",
+  "changed": "a few seconds cut out, filtered, closed to a loop"
+ },
+ {
+  "for": "sound",
+  "name": "Fast Steps on Concrete",
+  "by": "Joseph Sardin, BigSoundBank.com",
+  "url": "https://bigsoundbank.com/fast-steps-on-concrete-s1318.html",
+  "licence": "CC0 1.0",
+  "changed": "single steps cut out, filtered"
+ },
+ {
+  "for": "sound",
+  "name": "Fast Steps on Concrete (running)",
+  "by": "Joseph Sardin, BigSoundBank.com",
+  "url": "https://bigsoundbank.com/fast-steps-on-concrete-s1319.html",
+  "licence": "CC0 1.0",
+  "changed": "single steps cut out, filtered"
+ },
+ {
+  "for": "sound",
+  "name": "Footsteps, Shoe on Concrete",
+  "by": "Joseph Sardin, BigSoundBank.com",
+  "url": "https://bigsoundbank.com/footsteps-shoe-on-concrete-s0514.html",
+  "licence": "CC0 1.0",
+  "changed": "single steps cut out, filtered"
+ },
+ {
+  "for": "sound",
+  "name": "Steps in the short grass",
+  "by": "Joseph Sardin, BigSoundBank.com",
+  "url": "https://bigsoundbank.com/steps-in-the-short-grass-s0854.html",
+  "licence": "CC0 1.0",
+  "changed": "single steps cut out, filtered"
+ },
+ {
+  "for": "sound",
+  "name": "Footsteps on Gravels #3",
+  "by": "Joseph Sardin, BigSoundBank.com",
+  "url": "https://bigsoundbank.com/footsteps-on-gravels-3-s3202.html",
+  "licence": "CC0 1.0",
+  "changed": "single steps cut out, filtered"
+ },
+ {
+  "for": "sound",
+  "name": "Feet in Leaves #1",
+  "by": "Joseph Sardin, BigSoundBank.com",
+  "url": "https://bigsoundbank.com/feet-in-leaves-s0137.html",
+  "licence": "CC0 1.0",
+  "changed": "single steps cut out, filtered"
+ },
+ {
+  "for": "sound",
+  "name": "Walk on Pontoon",
+  "by": "Joseph Sardin, BigSoundBank.com",
+  "url": "https://bigsoundbank.com/walk-on-pontoon-s1845.html",
+  "licence": "CC0 1.0",
+  "changed": "single steps cut out, filtered"
+ },
+ {
+  "for": "sound",
+  "name": "Synthetic Coat Rubbed",
+  "by": "Joseph Sardin, BigSoundBank.com",
+  "url": "https://bigsoundbank.com/synthetic-coat-rubbed-s1104.html",
+  "licence": "CC0 1.0",
+  "changed": "single steps cut out, filtered"
+ },
+ {
+  "for": "sound",
+  "name": "Breathless Man",
+  "by": "Joseph Sardin, BigSoundBank.com",
+  "url": "https://bigsoundbank.com/breathless-man-s1103.html",
+  "licence": "CC0 1.0",
+  "changed": "single steps cut out, filtered"
+ },
+ {
+  "for": "sound",
+  "name": "Fantozzi's Footsteps (Grass/Sand & Stone)",
+  "by": "Fantozzi, OpenGameArt",
+  "url": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+  "licence": "CC0 1.0",
+  "changed": "six steps on sand, filtered"
+ },
+ {
+  "for": "fuel",
+  "name": "Montserrat",
+  "by": "The Montserrat Project Authors (Julieta Ulanovsky)",
+  "url": "https://fonts.google.com/specimen/Montserrat",
+  "licence": "SIL Open Font License 1.1",
+  "changed": "names, prices and labels, drawn into one picture"
+ },
+ {
+  "for": "fuel",
+  "name": "Oswald",
+  "by": "The Oswald Project Authors (Vernon Adams)",
+  "url": "https://fonts.google.com/specimen/Oswald",
+  "licence": "SIL Open Font License 1.1",
+  "changed": "names, prices and labels, drawn into one picture"
+ },
+ {
+  "for": "fuel",
+  "name": "Lilita One",
+  "by": "Juan Montoreano",
+  "url": "https://fonts.google.com/specimen/Lilita+One",
+  "licence": "SIL Open Font License 1.1",
+  "changed": "names, prices and labels, drawn into one picture"
+ },
+ {
+  "for": "fuel",
+  "name": "Josefin Sans",
+  "by": "The Josefin Sans Project Authors (Santiago Orozco)",
+  "url": "https://fonts.google.com/specimen/Josefin+Sans",
+  "licence": "SIL Open Font License 1.1",
+  "changed": "names, prices and labels, drawn into one picture"
+ },
+ {
+  "for": "fuel",
+  "name": "Alfa Slab One",
+  "by": "The Alfa Slab One Project Authors (JM Solé)",
+  "url": "https://fonts.google.com/specimen/Alfa+Slab+One",
+  "licence": "SIL Open Font License 1.1",
+  "changed": "names, prices and labels, drawn into one picture"
+ },
+ {
+  "for": "fuel",
+  "name": "Shrikhand",
+  "by": "Jonny Pinhorn",
+  "url": "https://fonts.google.com/specimen/Shrikhand",
+  "licence": "SIL Open Font License 1.1",
+  "changed": "names, prices and labels, drawn into one picture"
+ },
+ {
+  "for": "fuel",
+  "name": "Pacifico",
+  "by": "The Pacifico Project Authors (Vernon Adams)",
+  "url": "https://fonts.google.com/specimen/Pacifico",
+  "licence": "SIL Open Font License 1.1",
+  "changed": "names, prices and labels, drawn into one picture"
+ },
+ {
+  "for": "fuel",
+  "name": "League Gothic",
+  "by": "The League of Moveable Type",
+  "url": "https://github.com/google/fonts/tree/main/ofl/leaguegothic",
+  "licence": "SIL Open Font License 1.1",
+  "changed": "names, prices and labels, drawn into one picture"
+ },
+ {
+  "for": "sites",
+  "name": "DataSF: projects in construction, building permits (dates, storeys, homes, floor area)",
+  "by": "City and County of San Francisco",
+  "url": "https://data.sfgov.org/d/6jgi-cpb4",
+  "licence": "PDDL 1.0",
+  "changed": "matched to lots and houses; no names, contacts or descriptions kept"
+ },
+ {
+  "for": "blocks",
+  "name": "OpenStreetMap (outlines, names, years and storeys of buildings downtown)",
+  "by": "OpenStreetMap contributors",
+  "url": "https://www.openstreetmap.org/copyright",
+  "licence": "ODbL 1.0",
+  "changed": "329 outlines and 868 places with a look set by hand or by rule: src/features/blocks/real.json"
+ },
+ {
+  "for": "blocks",
+  "name": "DataSF: assessor roll (year and use of buildings downtown)",
+  "by": "City and County of San Francisco",
+  "url": "https://data.sfgov.org/d/wv5m-vpq2",
+  "licence": "PDDL 1.0",
+  "changed": "used to choose the kind of front"
+ },
+ {
+  "for": "city",
+  "name": "Lidar survey San Francisco Bay - Delta Estuary 2025",
+  "by": "NOAA Office for Coastal Management",
+  "url": "https://www.fisheries.noaa.gov/inport/item/80225",
+  "licence": "CC0 1.0",
+  "changed": "heights of buildings in the eastern half of the city"
+ },
+ {
+  "for": "city",
+  "name": "Lidar survey CA_SanFrancisco_1_B23 (2023)",
+  "by": "U.S. Geological Survey, 3D Elevation Program",
+  "url": "https://registry.opendata.aws/usgs-lidar/",
+  "licence": "public domain",
+  "changed": "heights of buildings in the rest of the city"
+ },
+ {
+  "for": "shops",
+  "name": "DataSF: registered business locations (kind of business, position, first and last day)",
+  "by": "City and County of San Francisco",
+  "url": "https://data.sfgov.org/d/g8m3-pdis",
+  "licence": "PDDL 1.0",
+  "changed": "used to confirm, add or close shop fronts and to check that a named shop is still running; no names, owners or addresses kept"
+ },
+ {
+  "for": "shops",
+  "name": "OpenStreetMap (kinds, places and names of shops)",
+  "by": "OpenStreetMap contributors",
+  "url": "https://www.openstreetmap.org/copyright",
+  "licence": "ODbL 1.0",
+  "changed": "brought to the street wall of their building; names in our own lettering"
+ },
+ {
+  "for": "shops",
+  "name": "Overture Maps: places (names and kinds of shops)",
+  "by": "Overture Maps Foundation; data from Meta, Microsoft and Foursquare",
+  "url": "https://docs.overturemaps.org/attribution/",
+  "licence": "CDLA Permissive 2.0, Apache 2.0",
+  "changed": "used where the street map has no name or no shop, after a check that the business is still running"
+ },
+ {
+  "for": "cars",
+  "name": "Jaguar I-pace Concept",
+  "by": "David_Holiday",
+  "url": "https://sketchfab.com/3d-models/3ea106994ec9442eb4b72906026fa215",
+  "licence": "CC BY 4.0",
+  "changed": "body and seats of the driverless taxi: resized, sorted into our materials, one rear door cut free, simplified to four levels of detail; wheels, grilles, plates, lettering, screens and all sensors made new"
+ },
+ {
+  "for": "cars",
+  "name": "Waymo name and logo",
+  "by": "Waymo LLC",
+  "url": "https://waymo.com",
+  "licence": "trademarks of Waymo LLC, which has nothing to do with this game and does not endorse it",
+  "changed": "drawn anew after the cars in the streets of San Francisco"
+ },
+ {
+  "for": "phone",
+  "name": "iPhone 18 Pro",
+  "by": "Apple Inc.",
+  "url": "https://support.apple.com/en-us/148590",
+  "licence": "iPhone is a trademark of Apple Inc., which has nothing to do with this game and does not endorse it",
+  "changed": "our own drawing and model after the published measurements, without a logo"
+ }
+]

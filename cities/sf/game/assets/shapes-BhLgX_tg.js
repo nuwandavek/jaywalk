@@ -1,0 +1,1 @@
+import"./index-FpjLXnUg.js";var e=(e,t=0)=>{let n=Math.imul(e+1,374761393)^Math.imul(t+7,668265263);return(((n=Math.imul(n^n>>>13,0x4bf19f61))^n>>>16)>>>0)/4294967296};export{e as t};

@@ -1,0 +1,1 @@
+import{D as e}from"./index-FpjLXnUg.js";var t=[],n,r=()=>n??=e(new URL(`sites/sites.json`,document.baseURI)).then(e=>{for(let[n,r,i,a,o,s]of e.places)t.push({x:n,z:r,stage:e.stages[i],size:a,top:o,busy:s});return e}),i=()=>r().then(()=>t),a=e=>e>=7&&e<16.75;export{r as all,i as load,t as sites,a as working};

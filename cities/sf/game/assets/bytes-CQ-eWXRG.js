@@ -1,0 +1,1 @@
+import{T as e}from"./index-FpjLXnUg.js";var t=new Map;function n(n){let r=e(n,{priority:`low`});return t.set(n,r),r.then(e=>e.slice(0))}function r(n){let r=t.get(n);return t.delete(n),r?r.catch(()=>e(n)):e(n)}export{r as n,n as t};
