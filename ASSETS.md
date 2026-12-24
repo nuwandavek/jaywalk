@@ -11,8 +11,12 @@ What is in this repository but was made by others, and under which licence. Not 
 | New York's table of bike stations (Citi Bike, Lyft) | the game's credits say it "is not offered for reuse". Ask, or take it out |
 | The website's pictures and films, `docs/media/` | recorded from both games, so they show the models above; publish them once those are settled |
 | Names and logos of Waymo and Jaguar on the robotaxi | trademarks of their owners. Safer to take them off |
-| A licence for our own code (`jaywalk/`, `shared/*.js`, `cities/*/city.js` ...) | none chosen yet |
 | The text of the licences | MIT, ISC, Apache and OFL ask that their text comes along; for the fonts in `shared/` it does not yet |
+
+## Our own
+
+Jaywalk's own code (`jaywalk/`, `shared/*.js`, `cities/*/city.js`, scenes, tests, examples and the website) is [MIT](LICENSE).
+Who made what in each city: [New York](cities/nyc/LICENSE.md), [San Francisco](cities/sf/LICENSE.md).
 
 ## Shared by all cities
 

@@ -3,6 +3,8 @@ name = "jaywalk"
 version = "0.1.0"
 description = "Drive through real cities in 3D from Python: a small test bench for driving models"
 requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = ["numpy>=1.26", "websockets>=13", "pyyaml>=6", "pillow>=10"]
 
 [project.scripts]

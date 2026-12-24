@@ -52,6 +52,17 @@ uv run jaywalk show
 
 ![The results page of a drive that hits somebody: five cameras, depth, map and plots](docs/media/replay.gif)
 
+## Cities
+
+| New York | San Francisco |
+|---|---|
+| ![A yellow cab on Times Square at night](docs/media/nyc.jpg) | ![A red sports car at the top of Lombard Street](docs/media/sf.jpg) |
+| Built on **[Bike NYC](https://bikenyc.netlify.app/)** | Built on **[Ride Around SF](https://ridearoundsf.com/)** |
+| `uv run jaywalk play nyc` | `uv run jaywalk play sf` |
+| [Who made what](cities/nyc/LICENSE.md) | [Who made what](cities/sf/LICENSE.md) |
+
+Both cities were first built by others, as games in the browser. Jaywalk adds the driving, the shared traffic and people, the sensors and the Python side.
+
 ## Under the hood
 
 | | |
@@ -97,4 +108,6 @@ uv run jaywalk sim quiet_street --agent examples/my_agent.py:MyAgent --show
 - [BENCH.md](BENCH.md) is the full guide: agents, cameras, scenes, logs, score, memory, and how the code is laid out.
 - [ASSETS.md](ASSETS.md) lists where models, maps, sounds and fonts come from, and their licences.
 
-The cities were first built by others, as browser games: [Bike NYC](https://bikenyc.netlify.app/) and [Ride Around SF](https://ridearoundsf.com/).
+## Licence
+
+Jaywalk's own code is [MIT](LICENSE). That does not cover the two city games, which belong to their makers ([New York](cities/nyc/LICENSE.md), [San Francisco](cities/sf/LICENSE.md)), nor the models, sounds and fonts, which have [their own licences](ASSETS.md).
