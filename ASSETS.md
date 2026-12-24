@@ -9,6 +9,7 @@ What is in this repository but was made by others, and under which licence. Not 
 | New York's game: code and data in `cities/nyc/original/` and `cities/nyc/game/` | from [bikenyc.netlify.app](https://bikenyc.netlify.app/); no licence for the game itself found in it. Ask its makers |
 | San Francisco's game: code and data in `cities/sf/original/` and `cities/sf/game/` | from [ridearoundsf.com](https://ridearoundsf.com/); no licence for the game itself found in it. Its bicycles and scooter are marked "own work". Ask its makers |
 | New York's table of bike stations (Citi Bike, Lyft) | the game's credits say it "is not offered for reuse". Ask, or take it out |
+| The website's pictures and films, `docs/media/` | recorded from both games, so they show the models above; publish them once those are settled |
 | Names and logos of Waymo and Jaguar on the robotaxi | trademarks of their owners. Safer to take them off |
 | A licence for our own code (`jaywalk/`, `shared/*.js`, `cities/*/city.js` ...) | none chosen yet |
 | The text of the licences | MIT, ISC, Apache and OFL ask that their text comes along; for the fonts in `shared/` it does not yet |
@@ -19,6 +20,7 @@ What is in this repository but was made by others, and under which licence. Not 
 |---|---|---|
 | `shared/cars/` | 21 car models | CC BY 4.0, [who made them](shared/cars/CREDITS.md) |
 | `shared/people/` | 22 people and their movements, Microsoft Rocketbox | MIT, [credits](shared/people/CREDITS.md) |
+| `docs/fonts/` | the typefaces Overpass and Overpass Mono, by The Overpass Project Authors | SIL OFL 1.1, text included |
 | `shared/figtree-*.woff2` | the typeface Figtree, by The Figtree Project Authors | SIL OFL 1.1 |
 
 ## New York

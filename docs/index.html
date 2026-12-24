@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jaywalk: test your driving agent on real streets</title>
+<meta name="description" content="A driving simulator with real cities, traffic, and people who don't always look. Play it in the browser, or test your own driving agent from Python.">
+<meta property="og:title" content="jaywalk">
+<meta property="og:description" content="Test your driving agent before it meets a jaywalker.">
+<meta property="og:image" content="media/times-square.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23262b31'/%3E%3Cpath d='M5 6h4v20H5zM14 6h4v20h-4zM23 6h4v20h-4z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/overpass.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#start">Skip to the docs</a>
+<header class="bar"><nav aria-label="Main"><button class="motion" type="button">Pause videos</button><a href="#start">Docs</a><a data-repo="" href="#start" hidden>GitHub</a></nav></header>
+<a class="mark" href="#top" aria-label="jaywalk, to the top">jaywalk</a>
+
+<main>
+<section class="top" id="top">
+  <video src="media/hero.mp4" poster="media/hero.jpg" muted loop playsinline data-auto aria-label="Driving along Marina Boulevard in San Francisco at sunset"></video>
+  <div class="say">
+    <h1>Test your driving agent before it meets a jaywalker</h1>
+    <p>A driving simulator with the real streets of New York and San Francisco, busy traffic, and people who don’t always look.</p>
+    <a class="sign" href="#start">Get started</a> <a class="sign white" href="#film">Watch the trailer</a>
+  </div>
+</section>
+
+<section class="trailer wide" id="film">
+  <div class="film"><video id="trailer" data-src="media/trailer.mp4" poster="media/trailer.jpg" muted loop playsinline preload="none" data-auto aria-label="Trailer"></video><button class="sign white" id="loud" type="button">Sound on</button></div>
+</section>
+
+<section class="three wide" aria-label="Three ways to use it">
+  <div class="verbs"><a href="#play-it">Play.</a><a href="#simulate-it">Simulate.</a><a href="#replay-it">Replay.</a></div>
+  <div>
+    <div class="what" id="play-it"><h3>Play.</h3>
+      <div class="clip six"><video data-src="media/play.mp4" poster="media/play.jpg" muted loop playsinline preload="none" data-auto aria-label="Six games: the Golden Gate Bridge, 42nd Street, Alamo Square, 5th Avenue, Hyde Street and Washington Square"></video></div>
+      <p>You drive, with the keys, in your browser. Pick a cab, a bus or a fire engine, and see how the streets feel before you ask a program to handle them.</p>
+      <div class="run"><pre>uv run jaywalk play nyc</pre></div>
+    </div>
+    <div class="what" id="simulate-it"><h3>Simulate.</h3>
+      <div class="clip six"><video data-src="media/wall.mp4" poster="media/wall.jpg" muted loop playsinline preload="none" data-auto aria-label="Six drives in San Francisco at the same time"></video></div>
+      <p>Your program drives, faster than real time, in many drives at once. Each one gets a score for how far it got and what it hit.</p>
+      <div class="run"><pre>uv run jaywalk sim sf --workers 6</pre></div>
+    </div>
+    <div class="what" id="replay-it"><h3>Replay.</h3>
+      <div class="clip"><video data-src="media/replay.mp4" poster="media/replay.jpg" muted loop playsinline preload="none" data-auto aria-label="The results page: all cameras, the map and the plots of one drive"></video></div>
+      <p>Watch every camera in step with the map and the plots, and find the moment it went wrong. The same seed gives the same drive again, down to the last digit.</p>
+      <div class="run"><pre>uv run jaywalk show</pre></div>
+    </div>
+  </div>
+</section>
+
+<section class="senses" id="senses"><div class="wide">
+  <h2>One drive, everything it saw</h2>
+  <p class="lead">Mason Street, San Francisco. Seven seconds in, somebody cuts across in front of us and the agent brakes hard. Drag the line to compare the camera with the depth. The boxes and lanes come straight from the drive’s own log.</p>
+  <div class="eye">
+    <div class="main"><canvas width="1280" height="720" role="img" aria-label="The front camera, with boxes around cars and people"></canvas><span class="tag a">Camera</span><span class="tag b">Depth</span><button class="wipe" type="button" role="slider" aria-label="Camera or depth" aria-valuemin="0" aria-valuemax="100" aria-valuenow="62"></button></div>
+    <div class="around">
+      <figure class="small"><canvas width="480" height="300"></canvas><figcaption>Left</figcaption></figure>
+      <figure class="small"><canvas width="480" height="300"></canvas><figcaption>Rear</figcaption></figure>
+      <figure class="small"><canvas width="480" height="300"></canvas><figcaption>Right</figcaption></figure>
+      <figure class="small"><canvas width="300" height="300"></canvas><figcaption>Fisheye</figcaption></figure>
+    </div>
+  </div>
+  <div class="tools"><button id="go" type="button">Pause</button><button type="button" data-show="objects" aria-pressed="true">Objects</button><button type="button" data-show="lanes" aria-pressed="true">Lanes</button><output></output></div>
+  <div class="trace"><canvas aria-label="Speed and brake over the drive. Click to jump."></canvas></div>
+  <div class="key"><span style="--c:#ff7a1a">People</span><span style="--c:#46a6ff">Moving cars</span><span style="--c:#dfe5ea">Parked cars</span><span style="--c:#f6b60d">Lane lines</span></div>
+</div></section>
+
+<section class="walkers wide" id="people">
+  <div class="pair"><h2>Your agent will brake for someone looking at their phone</h2>
+  <p>People stroll in pairs, window-shop, walk dogs, jump out of the way and tell you what they think of your driving. About one in seven crosses without checking. Turn that up to everybody, or down to nobody, with one line in a scene: <code>careless: 0.15</code></p></div>
+  <div class="clip"><video data-src="media/people.mp4" poster="media/people.jpg" muted loop playsinline preload="none" data-auto aria-label="A crowd waving and pointing at a cab on Times Square"></video></div>
+</section>
+
+<section class="cities wide" id="cities">
+  <h2>Two cities so far</h2>
+  <div class="both">
+    <div class="city"><div class="clip"><video data-src="media/nyc.mp4" poster="media/nyc.jpg" muted loop playsinline preload="none" data-auto aria-label="A yellow cab on West 42nd Street at night"></video></div><span class="blade ny">New York</span>
+      <p>752 streets of Manhattan, from the Battery to Inwood. Ten scenes: a bus that won’t move, a taxi that brakes hard, someone cutting in.</p><div class="run"><pre>uv run jaywalk sim nyc</pre></div></div>
+    <div class="city"><div class="clip"><video data-src="media/sf.mp4" poster="media/sf.jpg" muted loop playsinline preload="none" data-auto aria-label="Driving down Lombard Street"></video></div><span class="blade sf">San Francisco</span>
+      <p>1,883 streets, hills included. Eight scenes: the bends of Lombard Street, the Painted Ladies, one of the steepest climbs in town.</p><div class="run"><pre>uv run jaywalk sim sf</pre></div></div>
+  </div>
+</section>
+
+<div class="zebra" aria-hidden="true"></div>
+
+<div class="docs wide">
+<nav class="toc" aria-label="Docs"><ul>
+<li><a href="#start">Get started</a></li><li><a href="#play">Play</a></li><li><a href="#simulate">Simulate</a></li><li><a href="#replay">Replay</a></li><li><a href="#agent">Your own agent</a></li><li><a href="#streams">What it can see</a></li><li><a href="#cameras">Cameras</a></li><li><a href="#scenes">Scenes</a></li><li><a href="#score">Score</a></li><li><a href="#needs">Speed and memory</a></li><li><a href="#physics">Is it real?</a></li><li><a href="#credits">Credits</a></li>
+</ul></nav>
+<div>
+
+<section id="start"><h2>Get started</h2>
+<p>You need Linux, a graphics card, <a href="https://docs.astral.sh/uv/">uv</a> and <code>ffmpeg</code>. So far it has only been tried on one computer, an NVIDIA DGX Spark. To only play, you need just uv and a browser.</p>
+<p>Get the code and both cities. This downloads about 230 MB and takes 600 MB on disk.</p>
+<div class="run"><pre id="clone">git clone &lt;address of the repository&gt; jaywalk &amp;&amp; cd jaywalk</pre></div>
+<p>Check your computer. It offers to download the hidden browser that draws the simulation, then takes a short test drive. If something is missing, it tells you how to fix it.</p>
+<div class="run"><pre>uv run jaywalk doctor</pre></div>
+<p>Drive down Lombard Street, then open the link it prints.</p>
+<div class="run"><pre>uv run jaywalk sim sf/lombard --show</pre></div>
+</section>
+
+<section id="play"><h2>Play</h2>
+<div class="run"><pre>uv run jaywalk play sf</pre></div>
+<p>It prints the address to open. Use <code>nyc</code> for New York, or name both.</p>
+<div class="table"><table><tr><th>Key</th><th>Does</th></tr>
+<tr><td><kbd>W</kbd> <kbd>S</kbd></td><td>Gas and brake</td></tr><tr><td><kbd>A</kbd> <kbd>D</kbd></td><td>Steer</td></tr><tr><td><kbd>Space</kbd></td><td>Handbrake</td></tr><tr><td><kbd>Esc</kbd></td><td>Settings: vehicle, camera, traffic, sound</td></tr></table></div>
+<p>Playing on another computer than the one that serves the game? Browsers only allow the fast graphics on <code>https://</code> or <code>localhost</code>. Forward the ports, then open <code>localhost:8770</code> for New York or <code>localhost:8773</code> for San Francisco:</p>
+<div class="run"><pre>ssh -N -L 8770:127.0.0.1:8770 -L 8773:127.0.0.1:8773 &lt;user&gt;@&lt;address&gt;</pre></div>
+</section>
+
+<section id="simulate"><h2>Simulate</h2>
+<p>Name a scene, a city, or a scene file of your own. <code>uv run jaywalk list</code> shows what there is.</p>
+<div class="run"><pre>uv run jaywalk sim sf/lombard          <i># one scene</i>
+uv run jaywalk sim nyc --workers 6     <i># a whole city, six at a time</i>
+uv run jaywalk sim --all               <i># all 18 scenes</i></pre></div>
+<p>Unless you bring your own, the driver is <code>rules</code>. It is told exactly where everything is, so it makes a good yardstick.</p>
+<div class="table"><table><tr><th>Option</th><th>Does</th></tr>
+<tr><td><code>--agent file.py:Name</code></td><td>Your agent drives</td></tr>
+<tr><td><code>--watch</code></td><td>See the drives live, in a browser on any of your computers</td></tr>
+<tr><td><code>--show</code></td><td>Open the results page when done</td></tr>
+<tr><td><code>--seeds 5</code></td><td>Each scene five times, each with other traffic</td></tr>
+<tr><td><code>--workers 6</code></td><td>Six drives at the same time (normally 4)</td></tr>
+<tr><td><code>--size 1928x1208</code></td><td>Size of the pictures (normally 960x600)</td></tr>
+<tr><td><code>--cameras surround</code></td><td>Five cameras around the car</td></tr>
+<tr><td><code>--depth</code></td><td>Also how far away everything is</td></tr>
+<tr><td><code>--no-video</code></td><td>Only logs and scores, which is faster</td></tr></table></div>
+</section>
+
+<section id="replay"><h2>Replay</h2>
+<div class="run"><pre>uv run jaywalk show</pre></div>
+<p>Every run is in there, with all its cameras, the map and the plots. Drag panels around until the view suits you, and click a plot to jump to that moment.</p>
+<p>The files are plain videos and text, so you can also use them without us:</p>
+<div class="run"><pre>results/2026-12-23_141500/
+  results.json            <i>the score of every drive</i>
+  sf_lombard-0/           <i>city, scene, seed</i>
+    camera_1.mp4          <i>one video per camera</i>
+    log.csv               <i>120 lines a second: position, speed, steer, gas, brake</i>
+    log.jsonl             <i>one line per picture: also lane, light, events</i>
+    objects.jsonl         <i>every car, cyclist and person within 80 m</i>
+    road.json             <i>the lanes, and the parked cars</i></pre></div>
+<p>Units are metres, seconds and radians. Positions also come as latitude and longitude, because the cities lie on the real map.</p>
+</section>
+
+<section id="agent"><h2>Your own agent</h2>
+<p>An agent says what it wants to see and answers with how to drive. The simulator runs the loop. It asks your agent, waits for the answer and moves time on, so a slow model gets the same drive as a fast one.</p>
+<div class="run"><pre>from jaywalk import Agent, Plan
+
+class MyAgent(Agent):
+    subscribe = ['images', 'speed', 'route']   <i># it gets only these</i>
+    cameras = [{'name': 'front', 'fov': 90, 'size': '640x400'}]
+    hz = 10                                    <i># asked 10 times a second</i>
+    latency = .1                               <i># and heard 0.1 s later</i>
+
+    def setup(self):
+        ...                                    <i># load your model, once</i>
+
+    def act(self, seen):
+        return Plan(path=seen.route, speed=6)  <i># your model goes here</i></pre></div>
+<p>Return a <code>Plan</code> (points to follow, and a speed) or a <code>Control</code> (steer, gas and brake). The example in the repository follows the route without looking, and will hit things.</p>
+<div class="run"><pre>uv run jaywalk sim quiet_street --agent examples/my_agent.py:MyAgent --show</pre></div>
+<h3>Changing the world on the way</h3>
+<p>To train, or to stage something yourself, take the loop into your own hands:</p>
+<div class="run"><pre>from jaywalk import World, drive
+
+agent = MyAgent()
+with World.of(agent, city='nyc', start='6th Avenue', metres=200, seed=3) as world:
+    taxi = world.spawn('cab', ahead=25, speed=8)
+    for state in drive(world, agent):
+        if state.time &gt; 5:
+            taxi.do('brake_hard')
+    print(world.score)</pre></div>
+</section>
+
+<section id="streams"><h2>What it can see</h2>
+<p>An agent gets only what it subscribes to. Some of it is what a real car could measure, and some is the exact truth, which no real car has. Results say which truth an agent used, so you only compare like with like.</p>
+<h3>Sensors</h3>
+<div class="table"><table><tr><th>Name</th><th>What it is</th></tr>
+<tr><td><code>images</code></td><td>All its cameras, as RGB arrays</td></tr>
+<tr><td><code>speed</code>, <code>accel</code>, <code>yaw_rate</code>, …</td><td>How the car moves</td></tr>
+<tr><td><code>position</code></td><td>Latitude, longitude and heading</td></tr>
+<tr><td><code>route</code></td><td>The way to go, 60 m ahead</td></tr>
+<tr><td><code>speed_limit</code></td><td>In metres per second</td></tr></table></div>
+<h3>Exact truth</h3>
+<div class="table"><table><tr><th>Name</th><th>What it is</th></tr>
+<tr><td><code>depths</code></td><td>Metres to everything, for each camera</td></tr>
+<tr><td><code>objects</code></td><td>Every car, cyclist and person within 80 m: place, size, speed, and whether a building hides them</td></tr>
+<tr><td><code>lane</code>, <code>lanes</code></td><td>Where we are in our lane, and all lanes around</td></tr>
+<tr><td><code>light</code></td><td>The next traffic light: colour and distance</td></tr></table></div>
+<p>There is no lidar or radar yet, and the sensors have no noise.</p>
+</section>
+
+<section id="cameras"><h2>Cameras</h2>
+<p>Put as many as you like on the car, ordinary or fisheye. Places are in metres from the middle of the car, angles in degrees.</p>
+<div class="run"><pre>cameras:
+  - {name: front, fov: 50}
+  - {name: left, forward: .9, right: -1.05, up: 1.1, yaw: -90, fov: 100}
+  - {name: fisheye, forward: 2.45, up: .9, pitch: -10, lens: fisheye, fov: 190}</pre></div>
+<p>This goes in a scene, or in a file of its own for <code>--cameras</code>. Adding cameras never changes the drive.</p>
+</section>
+
+<section id="scenes"><h2>Scenes</h2>
+<p>A scene is a few lines of text: where the drive starts, how far it goes, and who gets in the way.</p>
+<div class="run"><pre>city: nyc
+about: Somebody steps out from the right
+start: West 12th Street
+metres: 200
+speed: 6
+actors:
+  - {type: person, ahead: 50, side: right, speed: 1.6, do: cross, when: {ego_within: 24}}</pre></div>
+<p>Save it anywhere and name the file: <code>uv run jaywalk sim my_scene.yaml</code>. You can also set:</p>
+<ul><li><code>cars</code> and <code>people</code>: how many there are at most</li><li><code>careless</code>: the share of people who cross without looking, from 0 to 1</li><li><code>hour</code>: the time of day, from 0 to 24</li><li><code>light_cycle</code> and <code>light_start</code>: how long the traffic lights take, and where in their cycle they begin</li><li><code>turns</code>, <code>vehicle</code>, <code>seed</code> and <code>cameras</code></li></ul>
+</section>
+
+<section id="score"><h2>Score</h2>
+<p>The score is the share of the route you finished, from 0 to 100, cut for every mistake. A crash also ends the drive.</p>
+<div class="table"><table><tr><th>Mistake</th><th>Score times</th></tr><tr><td>Hitting a person or cyclist</td><td>0.5</td></tr><tr><td>Hitting a vehicle</td><td>0.6</td></tr><tr><td>Hitting something else</td><td>0.65</td></tr><tr><td>Running a red light</td><td>0.7</td></tr></table></div>
+<p>The style follows the CARLA leaderboard. Being hit while standing still is not your mistake.</p>
+</section>
+
+<section id="needs"><h2>Speed and memory</h2>
+<p>These are the highest values seen in drives of up to a minute, on a DGX Spark:</p>
+<div class="table"><table><tr><th>What</th><th>Main memory</th><th>Graphics memory</th></tr>
+<tr><td>Play</td><td>3.3 GB</td><td>2.2 GB</td></tr><tr><td>One drive</td><td>3.2 GB</td><td>2.3 GB</td></tr><tr><td>Four at once</td><td>11 GB</td><td>8.5 GB</td></tr><tr><td>Six at once</td><td>16.5 GB</td><td>14 GB</td></tr><tr><td>One, with five large cameras</td><td>4.5 GB</td><td>5.2 GB</td></tr></table></div>
+<p>Your own model comes on top. With less memory, use fewer <code>--workers</code>.</p>
+<p>At 1928x1208, one drive runs at about 50 steps a second and six together at about 190. Twenty steps are one second of driving.</p>
+</section>
+
+<section id="physics"><h2>Is it real?</h2>
+<p>The streets are laid out on the real map. The car has mass, an engine with limits, weight that shifts, and tyres that share their grip between braking and turning. Crashes pass on momentum. A test puts the cars on a track and compares them with published measurements of real ones:</p>
+<div class="run"><pre>uv run python tests/physics.py</pre></div>
+<p>Playing and simulating share the same city, traffic and physics. Only the driver and the clock differ: when you play, time runs by itself, and in a simulation it waits for the agent.</p>
+<p>Everything else, setting by setting, is in <code>BENCH.md</code> in the repository.</p>
+</section>
+
+<section id="credits"><h2>Credits</h2>
+<p>The cities were first built by others, as games in the browser. New York comes from <a href="https://bikenyc.netlify.app/">Bike NYC</a>, San Francisco from <a href="https://ridearoundsf.com/">Ride Around SF</a>. Jaywalk adds the driving, the shared traffic and people, the sensors and the Python side.</p>
+<p>Where models, maps, sounds and fonts come from is listed in <code>ASSETS.md</code> in the repository.</p>
+</section>
+</div></div>
+</main>
+<footer><div class="wide"><p>jaywalk. Please look both ways.</p></div></footer>
+<script src="page.js"></script>
+</body>
+</html>

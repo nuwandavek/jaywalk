@@ -129,6 +129,21 @@ More cameras cost more drawing. One copy at 1928x1208: 46 steps a second with on
 With `surround` at that size the graphics card is full: six copies together were no faster than one.
 The same seed gives the same drive, to the last digit in the log. The pictures are the same except for faint noise (on average below 1 of 255).
 
+## Memory
+
+Most it used at any moment, in drives of up to a minute on the Spark:
+
+| | Main memory | Graphics memory | Graphics card busy |
+|---|---|---|---|
+| Play, in the browser (1600x900) | 3.3 GB | 2.2 GB | 10 to 25% |
+| Simulate, one drive (one camera, 960x600) | 3.2 GB | 2.3 GB | 10 to 20% |
+| Four drives at once (`--workers 4`, the normal number) | 11 GB | 8.5 GB | 45% |
+| Six drives at once (`--workers 6`) | 16.5 GB | 14 GB | 55% |
+| One drive with `--cameras surround --size 1928x1208` | 4.5 GB | 5.2 GB | 45% |
+
+So count about 3 GB of main memory and 2.3 GB of graphics memory for each drive at a time, plus whatever your own model needs.
+With less, use fewer `--workers`. On the Spark both come out of the same 128 GB. Playing uses the memory of the computer the browser runs on.
+
 ## Your own agent
 
 The world runs the loop. On every tick it shows the agent what it subscribed to, takes its answer, and moves on. The agent cannot touch the world: no spawning, no clock, no score.
@@ -263,6 +278,60 @@ All lights repeat every 90 s, one after the other along a street, so a red can l
 
 A city is a folder in `cities/` with `city.yaml` (title, port, how metres become latitude and longitude), `streets.json` and `map.json` (for start places and the map), `scenes/`, `build.py`, and `city.js`.
 `city.js` tells the shared part where the streets and the ground are, and draws the cars, people and lights it is given. `cities/sf/city.js` is the one to copy.
+
+## What is shared, and what is not
+
+Played or simulated, it is the same game: a change to the city, the traffic or the physics reaches both.
+
+| | Play | Simulate |
+|---|---|---|
+| City, traffic, people, traffic lights | shared | shared |
+| Physics (`shared/physics.js`) | shared | shared |
+| Who drives | you, with the keys | your program |
+| Help for the driver | steering is held within the grip, slides are caught | none: the program's wheel goes straight to the wheels |
+| Where it runs and is drawn | in your browser, on your computer's graphics card | on this computer's graphics card, in hidden browsers |
+| Rendering engine | three.js, on WebGPU; on the slower WebGL 2 if the browser has no WebGPU or the page is not secure (see above) | three.js, on WebGPU (through Vulkan) |
+| Time | real time | waits for your program, otherwise as fast as it can |
+| Same seed | a new drive each time | the same drive each time |
+| Streets still loading | the car slows down | the clock waits |
+| View | four cameras, minimap, plots | any number of cameras on the car, also fisheye, set by you |
+| What is left afterwards | nothing | video, log and score in `results/` |
+
+Between the cities:
+
+| | |
+|---|---|
+| Shared by both | physics, scenes, actors, agents, cameras, depth, score, log, results page |
+| How lights, cars and cyclists behave | shared (`shared/brain.js`) |
+| How people on foot behave | shared (`shared/crowd.js`): they walk alone or in pairs, wait at the kerb, look at shop windows, sit on benches, talk, phone, walk a dog, jump aside |
+| The play screen | shared (`shared/play.js`): keys, cameras, minimap, plots, vehicle picker, settings |
+| Cars | 21 shared ones (`shared/garage.js`, models in `shared/cars/`). You can drive all of them in every city, and some are in the traffic; each city chooses which, beside its own |
+| People | 22 shared figures (`shared/people/`). San Francisco has them from the start, a third of New York's walkers use them (`shared/people.js`) |
+| Each city's own | map, buildings, how things are drawn, scene files, its own cars and people, and where its benches, bus stops and shops are |
+
+## Is the physics real?
+
+The car has mass, tyres that share their grip between braking and turning, weight that shifts, engine power, rolling and air resistance, and crashes that pass on momentum. The equations are explained in [shared/physics.js](shared/physics.js). This puts the cars on a test track and compares them with published measurements of real ones:
+
+```bash
+uv run python tests/physics.py
+```
+
+## Where things are
+
+| | |
+|---|---|
+| `shared/` | the same for every city: `physics.js`, `car.js` (our car), `brain.js` (lights, traffic), `crowd.js` (what people on foot do), `bench.js` (lets a program drive), `play.js` (lets you drive), `plots.js`, `picker.js`, `garage.js` (the shared cars), `people.js` (how the shared figures are drawn) |
+| `shared/cars/` | the car models, [who made them](shared/cars/CREDITS.md), and the scripts that made the files |
+| `shared/people/` | the shared figures, [who made them](shared/people/CREDITS.md), and the script that made the files |
+| `cities/<city>/city.js` | connects a city's game to the shared part |
+| `cities/<city>/original/` | the downloaded game, untouched |
+| `cities/<city>/build.py` | puts everything together into `game/`; run `python3 cities/sf/build.py` after a change in `shared/` or the city |
+| `cities/<city>/scenes/` | the scenes |
+| `jaywalk/` | the Python side: engine, world, scenes, agents, score, runner, the server for playing (`play.py`), live view, results page, setup check (`doctor.py`) |
+| `docs/` | the website, for GitHub Pages |
+| `ASSETS.md` | [where models, maps, sounds and fonts come from](ASSETS.md), and their licences |
+| `results/` | your runs (not in git) |
 
 ## How it is built
 
