@@ -183,6 +183,7 @@ pre i { font-style: normal; color: var(--soft); }
 .toc a[aria-current] { color: var(--ink); font-weight: 700; }
 .docs > div > section + section { margin-top: 88px; }
 .docs h2 { font-size: clamp(2.1rem, 3.4vw, 3rem); margin-bottom: .55em; }
+.wip { display: inline-block; vertical-align: .42em; margin-left: .3em; background: var(--bridge); color: #fff; font: 700 15px/1 Overpass, sans-serif; letter-spacing: 0; padding: 7px 9px 4px; text-decoration: none; }
 .docs h3 { font-family: Overpass, sans-serif; font-size: 1.24rem; letter-spacing: -.01em; line-height: 1.2; margin: 2em 0 .55em; font-weight: 700; }
 .docs ul:not(.toc ul) { padding-left: 1.15em; } .docs li { margin-bottom: .4em; }
 .docs .toc li { margin: 0; }
