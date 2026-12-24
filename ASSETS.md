@@ -22,7 +22,7 @@ What is in this repository but was made by others, and under which licence. Not 
 | `shared/people/` | 22 people and their movements, Microsoft Rocketbox | MIT, [credits](shared/people/CREDITS.md) |
 | `docs/fonts/` | the typefaces Overpass and Overpass Mono, by The Overpass Project Authors | SIL OFL 1.1, text included |
 | `docs/fonts/yellowtail.woff2` | the typeface Yellowtail, by Astigmatic | Apache 2.0, text included |
-| `docs/fonts/dm-serif-display.woff2` | the typeface DM Serif Display, by Colophon Foundry | SIL OFL 1.1, text included |
+| `docs/fonts/instrument-serif-*.woff2` | the typeface Instrument Serif, by Rodrigo Fuenzalida and Jordan Egstad | SIL OFL 1.1, text included |
 | `shared/figtree-*.woff2` | the typeface Figtree, by The Figtree Project Authors | SIL OFL 1.1 |
 
 ## New York

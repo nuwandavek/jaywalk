@@ -8,9 +8,9 @@
 <meta property="og:title" content="jaywalk">
 <meta property="og:description" content="Hey! I’m drivin’ here! Driving school for robots, on the real streets of New York and San Francisco.">
 <meta property="og:image" content="media/golden-gate.jpg">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23262b31'/%3E%3Cpath d='M5 6h4v20H5zM14 6h4v20h-4zM23 6h4v20h-4z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c4536'/%3E%3Cpath d='M5 6h4v20H5zM14 6h4v20h-4zM23 6h4v20h-4z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/yellowtail.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/dm-serif-display.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/instrument-serif-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/overpass.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -31,33 +31,33 @@
 </section>
 
 <section class="school" id="film"><div class="wide">
-  <h2>Driving school <span class="script">for robots.</span></h2>
+  <h2>Driving school <em>for robots.</em></h2>
   <div class="film"><video id="trailer" data-src="media/trailer.mp4" poster="media/trailer.jpg" muted loop playsinline preload="none" data-auto aria-label="Trailer, 30 seconds"></video><button id="loud" type="button">Sound on</button></div>
 </div></section>
 
 <section class="way play" id="play-it"><div class="wide">
-  <div class="words"><h2>Play. <span class="script">You take the wheel.</span></h2>
+  <div class="words"><h2>Play. <em>You take the wheel.</em></h2>
     <p>You drive, with the keys, in your browser. Take a sports car over the Golden Gate, or a bus down 5th Avenue, and see how the streets feel before you ask a program to handle them.</p>
     <div class="run"><pre>uv run jaywalk play sf</pre></div></div>
   <div class="clip six"><video data-src="media/play.mp4" poster="media/play.jpg" muted loop playsinline preload="none" data-auto aria-label="Six games: the Golden Gate Bridge, 42nd Street, Alamo Square, 5th Avenue, Hyde Street and Washington Square"></video></div>
 </div></section>
 
 <section class="way simulate" id="simulate-it"><div class="wide">
-  <div class="words"><h2>Simulate. <span class="script">Your agent takes it.</span></h2>
+  <div class="words"><h2>Simulate. <em>Your agent takes it.</em></h2>
     <p>Create scenes in a few lines of text and test your own driving agent in them. It drives many at once, faster than real time, and each drive gets a score for how far it got and what it hit.</p>
     <div class="run"><pre>uv run jaywalk sim sf --workers 6</pre></div></div>
   <div class="clip six"><video data-src="media/wall.mp4" poster="media/wall.jpg" muted loop playsinline preload="none" data-auto aria-label="Six drives in San Francisco at the same time"></video></div>
 </div></section>
 
 <section class="way replay" id="replay-it"><div class="wide">
-  <div class="words"><h2>Replay. <span class="script">See what went wrong.</span></h2>
+  <div class="words"><h2>Replay. <em>See what went wrong.</em></h2>
     <p>Find the moment it went wrong. Every camera plays in step with the map and the plots, and runs made with <code>--depth</code> have depth maps too. The same seed gives the same drive again.</p>
     <div class="run"><pre>uv run jaywalk show</pre></div></div>
   <div class="clip"><video data-src="media/replay.mp4" poster="media/replay.jpg" muted loop playsinline preload="none" data-auto aria-label="The results page of a drive that hits a person: five cameras, depth maps, the surroundings from above, speed, gas and brake"></video></div>
 </div></section>
 
 <section class="senses" id="senses"><div class="wide">
-  <h2>All sensors, <span class="script">batteries included.</span></h2>
+  <h2>All sensors, <em>batteries included.</em></h2>
   <p class="lead">Five cameras, depth, and every object and lane, all from one drive down Mason Street, San Francisco. Seven seconds in, somebody cuts across in front of us and the agent brakes hard. Drag the line to compare the camera with the depth.</p>
   <div class="eye">
     <div class="main"><canvas width="1280" height="720" role="img" aria-label="The front camera, with boxes around cars and people"></canvas><span class="tag a">Camera</span><span class="tag b">Depth</span><button class="wipe" type="button" role="slider" aria-label="Camera or depth" aria-valuemin="0" aria-valuemax="100" aria-valuenow="62"></button></div>
@@ -75,7 +75,7 @@
 
 <section class="walkers" id="people">
   <video data-src="media/people.mp4" poster="media/people.jpg" muted loop playsinline preload="none" data-auto aria-label="A crowd around a cab on Times Square, waving and pointing at it"></video>
-  <div class="wide"><p class="script" role="heading" aria-level="2">“I’m walkin’ here!”</p>
+  <div class="wide"><h2>“I’m walkin’ here!”</h2>
   <p>People stroll in pairs, walk dogs, jump out of the way and tell you what they think of your driving. About one in seven crosses without checking. Turn that up to everybody, or down to nobody, with one line in a scene: <code>careless: 0.15</code></p></div>
 </section>
 
@@ -243,7 +243,7 @@ actors:
 </section>
 </div></div>
 </main>
-<footer><p class="script">Look both ways!</p><p class="name" aria-hidden="true">jaywalk</p></footer>
+<footer><p class="ways">Look both ways!</p><p class="name" aria-hidden="true">jaywalk</p></footer>
 <script src="page.js"></script>
 </body>
 </html>

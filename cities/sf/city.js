@@ -153,8 +153,8 @@ function glow() {
     const colour = T.varying(T.vec3(0)), shape = T.varying(T.vec3(0)), at = T.attribute('at', 'vec4'), to = T.attribute('to', 'vec4'), corner = T.positionGeometry;
     m.vertexNode = T.Fn(() => {
       const f = T.vec3(to.x, to.y, to.z), eye = T.cameraPosition.sub(at.xyz), far = T.max(T.length(eye), 1).toVar(), face = T.dot(f, eye).div(far).toVar(), front = T.step(0, face);
-      const p = T.cameraViewMatrix.mul(T.vec4(at.xyz.add(f.mul(at.w).mul(front.mul(2).sub(1))).add(T.vec3(0, .72, 0)), 1)), least = T.mix(T.float(.5), T.float(.8), front);
-      const size = T.max(least, far.mul(.0012)).toVar(), strong = T.pow(T.min(least.div(size), 1), .62).mul(T.clamp(far.sub(12).div(70), 0, 1)).mul(shine.night).toVar(), apart = T.abs(face).mul(to.w).toVar();
+      const p = T.cameraViewMatrix.mul(T.vec4(at.xyz.add(f.mul(at.w).mul(front.mul(2).sub(1))).add(T.vec3(0, .72, 0)), 1)), least = T.mix(T.float(.28), T.float(.4), front);
+      const size = T.max(least, far.mul(.0012)).toVar(), strong = T.pow(T.min(least.div(size), 1), .62).mul(T.clamp(far.sub(12).div(90), 0, 1)).mul(shine.night).toVar(), apart = T.abs(face).mul(to.w).toVar();
       colour.assign(T.mix(T.vec3(1, .035, .012).mul(T.abs(face).mul(4.2).add(1.4)), T.vec3(1, .9, .74).mul(T.abs(face).pow(2).mul(9).add(1.1)), front).mul(strong));
       const o = T.vec2(corner.x.mul(size.add(apart)), corner.y.mul(size)).toVar(); shape.assign(T.vec3(o.div(size), apart.div(size)));
       return T.cameraProjectionMatrix.mul(T.vec4(p.xy.add(o), p.z.add(.3), 1));
