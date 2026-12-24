@@ -31,6 +31,21 @@ uv run jaywalk sim sf/lombard --show
 
 If anything fails, `doctor` says what is wrong and how to fix it.
 
+### How much memory it needs
+
+Most it used at any moment, in drives of up to a minute on the Spark:
+
+| | Main memory | Graphics memory | Graphics card busy |
+|---|---|---|---|
+| Play, in the browser (1600x900) | 3.3 GB | 2.2 GB | 10 to 25% |
+| Simulate, one drive (one camera, 960x600) | 3.2 GB | 2.3 GB | 10 to 20% |
+| Four drives at once (`--workers 4`, the normal number) | 11 GB | 8.5 GB | 45% |
+| Six drives at once (`--workers 6`) | 16.5 GB | 14 GB | 55% |
+| One drive with `--cameras surround --size 1928x1208` | 4.5 GB | 5.2 GB | 45% |
+
+So count about 3 GB of main memory and 2.3 GB of graphics memory for each drive at a time, plus whatever your own model needs.
+With less, use fewer `--workers`. On the Spark both come out of the same 128 GB. Playing uses the memory of the computer the browser runs on.
+
 ## Three ways to use it
 
 Run all commands in this folder.
