@@ -11,17 +11,23 @@ const bar = $('.bar'); new IntersectionObserver(([e]) => bar.classList.toggle('p
 
 /* ---------- films play while you can see them ---------- */
 const still = calm.matches, seen = new Set(), films = $$('video[data-auto]');
-let held = false;                                                      // the trailer, stopped by hand, stays stopped when it comes into view again
-const roll = v => { if (still || !seen.has(v) || v.id === 'trailer' && held) v.pause(); else v.play().catch(() => {}); };
+const roll = v => { if (still || !seen.has(v)) v.pause(); else v.play().catch(() => {}); };
 const watch = new IntersectionObserver(list => { for (const { target: v, isIntersecting: on } of list) { on ? seen.add(v) : seen.delete(v); if (on && v.dataset.src) { v.src = v.dataset.src; delete v.dataset.src; } roll(v); } }, { rootMargin: '120px 0px' });
 films.forEach(v => watch.observe(v));
-const loud = $('#loud'), trailer = $('#trailer'), hold = $('#hold'), seek = $('#seek'), clock = t => `0:${String(Math.floor(t)).padStart(2, '0')}`;
-let sought = false, dragging = false;
+
+/* ---------- the trailer waits for a click, so it can start with its sound ---------- */
+const trailer = $('#trailer'), film = trailer.parentElement, hold = $('#hold'), loud = $('#loud'), seek = $('#seek'), clock = t => `0:${String(Math.floor(t)).padStart(2, '0')}`;
+let dragging = false, idle;
 const place = () => { const all = trailer.duration || 30; if (!dragging) seek.value = trailer.currentTime; seek.max = all; seek.style.setProperty('--at', seek.value / all * 100 + '%'); seek.setAttribute('aria-valuetext', clock(seek.value)); seek.nextElementSibling.textContent = `${clock(seek.value)} / ${clock(all)}`; if (!trailer.paused) requestAnimationFrame(place); };
-for (const e of ['play', 'pause', 'seeked', 'loadedmetadata']) trailer.addEventListener(e, () => { hold.textContent = trailer.paused ? 'Play' : 'Pause'; place(); });
-hold.onclick = () => { held = !trailer.paused; trailer.paused ? trailer.play() : trailer.pause(); };
-seek.oninput = () => { sought = dragging = true; trailer.currentTime = +seek.value; place(); }; seek.onchange = () => { dragging = false; };
-loud.onclick = () => { trailer.muted = !trailer.muted; if (!trailer.muted) { if (!sought) trailer.currentTime = 0; held = false; trailer.play(); } loud.textContent = trailer.muted ? 'Sound on' : 'Sound off'; };
+const near = () => { film.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => film.classList.toggle('idle', !trailer.paused && !dragging), 2500); };      // the controls step aside while it plays
+const flip = () => { trailer.paused ? trailer.play().catch(() => {}) : trailer.pause(); };
+for (const e of ['play', 'pause', 'seeked', 'loadedmetadata']) trailer.addEventListener(e, () => { const on = !trailer.paused; film.classList.toggle('playing', on); hold.setAttribute('aria-label', on ? 'Pause' : 'Play'); place(); near(); });
+trailer.addEventListener('volumechange', () => { film.classList.toggle('mute', trailer.muted); loud.setAttribute('aria-label', trailer.muted ? 'Unmute' : 'Mute'); });
+trailer.addEventListener('ended', () => { const back = film.contains(document.activeElement); film.classList.add('fresh'); trailer.load(); if (back) $('#begin').focus({ preventScroll: true }); });      // back to the picture and the big button
+$('#begin').onclick = () => { film.classList.remove('fresh'); flip(); hold.focus({ preventScroll: true }); };
+hold.onclick = flip; trailer.onclick = () => { if (!film.classList.contains('fresh')) flip(); }; loud.onclick = () => { trailer.muted = !trailer.muted; };
+for (const e of ['pointermove', 'pointerdown', 'focusin', 'keydown']) film.addEventListener(e, near);
+seek.oninput = () => { dragging = true; trailer.currentTime = +seek.value; place(); }; seek.onchange = () => { dragging = false; near(); };
 
 /* ---------- the opening film goes from night to day to evening; the buttons show which it is, and jump to the second it begins ---------- */
 const sky = $('#sky'), skies = $$('[data-sky]');
