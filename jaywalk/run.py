@@ -1,6 +1,7 @@
-"""uv run jaywalk run      drive scenes, several at the same time, and score them
-uv run jaywalk show     watch the videos of all runs in the browser
-uv run jaywalk list     the scenes and the streets"""
+"""uv run jaywalk play nyc  play in the browser: you drive. Or sf
+uv run jaywalk run       drive scenes, several at the same time, and score them
+uv run jaywalk show      watch the videos of all runs in the browser
+uv run jaywalk list      the scenes and the streets"""
 import argparse
 import json
 import math
@@ -23,6 +24,7 @@ from .camera import size as measure
 from .city import cities, city
 from .engine import die_with_us
 from .live import Live
+from .play import play
 from .scene import load, scenes
 from .show import show
 
@@ -210,6 +212,8 @@ def run(names, agent='rules', seeds=1, workers=4, folder=None, video=True, watch
 def main():
     p = argparse.ArgumentParser(prog='jaywalk', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest='what', required=True)
+    g = sub.add_parser('play', help='play in the browser: you drive')
+    g.add_argument('cities', nargs='*', metavar='city', help=' or '.join(cities()) + '; several are fine')
     r = sub.add_parser('run', help='drive scenes and score them')
     r.add_argument('scenes', nargs='*', help='names from "jaywalk list", a city for all of its scenes, or paths to your own .yaml files; default: all')
     r.add_argument('--agent', default='rules', help='rules, blind, or path/to/file.py:ClassName')
@@ -237,6 +241,11 @@ def main():
                 print(f'  {n:<24} {load(n).about}')
             print(f'  {len(streets)} streets to start from, for example ' + ', '.join(streets[::len(streets) // 5 or 1][:6]) + '\n')
         return
+    if a.what == 'play':
+        try:
+            return play(a.cities)
+        except ValueError as e:
+            raise SystemExit(f'jaywalk play: {e}') from None
     if a.what == 'show':
         try:
             return show(a.folder)

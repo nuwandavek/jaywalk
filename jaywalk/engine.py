@@ -13,12 +13,12 @@ from pathlib import Path
 from queue import Empty, Queue
 from threading import Event, Thread
 from urllib.parse import quote
-from urllib.request import urlopen
 
 import numpy as np
 from websockets.sync.server import serve
 
 from .city import ROOT
+from .play import running
 
 
 
@@ -41,23 +41,17 @@ def chrome():
 
 
 def site(city):
-    """The address of this city's files; starts serve.py if it is not running yet."""
+    """The address of this city's files; starts giving them out if nobody does yet."""
     url = f'http://127.0.0.1:{city.port}'
-
-    def up():
-        try:
-            return b'cab/city.js' in urlopen(url, timeout=2).read()
-        except OSError:
-            return None
-    state = up()
+    state = running(url)
     if state is False:
-        raise EngineError(f'{url} serves something else than this game. Run `python3 cities/{city.name}/build.py`, or free the port.')
+        raise EngineError(f'{url} serves something else than this game. Stop what runs there, or run `python3 cities/{city.name}/build.py`.')
     if state is None:
-        subprocess.Popen([sys.executable, str(ROOT / 'serve.py'), city.name, '127.0.0.1'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        subprocess.Popen([sys.executable, '-m', 'jaywalk.play', city.name], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         end = time.time() + 10
-        while not up():
+        while not running(url):
             if time.time() > end:
-                raise EngineError(f'serve.py did not start on {url}')
+                raise EngineError(f'the game files did not appear on {url}')
             time.sleep(.1)
     return url
 

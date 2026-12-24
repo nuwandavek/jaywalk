@@ -11,7 +11,7 @@ There are three ways to use it. Run all commands in this folder.
 
 | | Command | Open in a browser |
 |---|---|---|
-| **Play:** you drive, with the keys | `uv run serve.py` | port 8770 (New York), 8773 (San Francisco) |
+| **Play:** you drive, with the keys | `uv run jaywalk play nyc` or `sf` | port 8770 (New York), 8773 (San Francisco) |
 | **Simulate:** a program drives, as fast as it can; add `--watch` to see it live | `uv run jaywalk run ...` | port 8771, with `--watch` |
 | **Look back:** videos, map, plots and logs of earlier runs | `uv run jaywalk show` | port 8772 |
 
@@ -28,16 +28,16 @@ uvx playwright install chromium-headless-shell
 New York:
 
 ```bash
-uv run serve.py
+uv run jaywalk play nyc
 ```
 
 San Francisco:
 
 ```bash
-uv run serve.py sf
+uv run jaywalk play sf
 ```
 
-Both can run at the same time. If it says the address is already in use, that city is already running: just open its page.
+It prints the address to open. For both at once: `uv run jaywalk play nyc sf`. Ctrl+C ends it.
 
 | Key | |
 |---|---|
@@ -46,7 +46,7 @@ Both can run at the same time. If it says the address is already in use, that ci
 | Space | handbrake |
 | Esc | settings: vehicle, camera, traffic, sound; in San Francisco also places to jump to |
 
-**Playing from another computer:** browsers only allow the fast graphics (WebGPU) on `https://` or `localhost`. On a plain Tailscale address the game still works, but loads streets more slowly. For the fast version, run this on the computer you play on, then open http://localhost:8770 and http://localhost:8773 there (close any game server on that computer first):
+**Playing from another computer:** browsers only allow the fast graphics (WebGPU) on `https://` or `localhost`. On a plain Tailscale address the game still works, but loads streets more slowly. For the fast version, run this on the computer you play on, then open http://localhost:8770 and http://localhost:8773 there (stop `jaywalk play` on that computer first, if it runs there):
 
 ```bash
 ssh -N -L 8770:127.0.0.1:8770 -L 8773:127.0.0.1:8773 <user>@<Tailscale address>
@@ -192,6 +192,6 @@ uv run python tests/physics.py
 | `cities/<city>/original/` | the downloaded game, untouched |
 | `cities/<city>/build.py` | puts everything together into `game/`; run `python3 cities/sf/build.py` after a change in `shared/` or the city |
 | `cities/<city>/scenes/` | the scenes |
-| `jaywalk/` | the Python side: engine, world, scenes, agents, score, runner, live view, results page |
+| `jaywalk/` | the Python side: engine, world, scenes, agents, score, runner, the server for playing (`play.py`), live view, results page |
 | `ASSETS.md` | [where models, maps, sounds and fonts come from](ASSETS.md), and their licences |
 | `results/` | your runs (not in git) |
