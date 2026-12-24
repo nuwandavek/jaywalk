@@ -196,7 +196,7 @@ actors:
   - {type: person, ahead: 50, side: right, speed: 1.6, do: cross, when: {ego_within: 24}}
 ```
 
-Also: `cameras` (above), `turns: [left, straight, right]`, `lane`, `cars`, `people`, `hour`, `vehicle`, `time_limit`, `seed`.
+Also: `cameras` (above), `turns: [left, straight, right]`, `lane`, `cars`, `people`, `careless`, `hour`, `vehicle`, `time_limit`, `seed`.
 
 `vehicle` is any car of the shared garage, in every city: `gt`, `cab`, `robotaxi`, `sedan`, `coupe`, `electric`, `hybrid`, `hatch`, `classic`, `wagon`, `cuv`, `suv`, `minivan`, `pickup`, `van`, `truck`, `police`, `ambulance`, `fire`, `bus`, `coach`.
 
@@ -207,6 +207,8 @@ Also: `cameras` (above), `turns: [left, straight, right]`, `lane`, `cars`, `peop
 
 `when` is `{ego_within: metres}` or `{after: seconds}`; without it the action starts at once.
 Everybody else is ordinary traffic: `cars` and `people` say how many at most (a quiet street at night has fewer people), `seed` which ones.
+
+`careless` is the share of people who cross without looking, also against the light; 0.15 if not given, 0 for nobody, 1 for everybody. They can force hard braking, but keep away from a car that could no longer stop (7.5 m/s², a quarter of a second to react).
 
 ## Without the runner
 

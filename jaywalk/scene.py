@@ -20,6 +20,7 @@ class Scene:
     seed: int = 0                                   # another seed = other traffic
     cars: int = 30
     people: int = 70
+    careless: float = .15                           # share of the people who cross without looking, 0-1
     hour: float = None                              # time of day, 0-24
     vehicle: str = 'sedan'
     time_limit: float = None                        # seconds; default: 3 m/s on average, and one whole round of a traffic light
@@ -30,6 +31,8 @@ class Scene:
     def __post_init__(self):
         if self.time_limit is None:
             self.time_limit = 90 + self.metres / 3
+        if not 0 <= self.careless <= 1:
+            raise ValueError(f'{self.name}: careless is a share from 0 to 1, not {self.careless}')
         for a in self.actors:
             check(a, self.name)
         try:

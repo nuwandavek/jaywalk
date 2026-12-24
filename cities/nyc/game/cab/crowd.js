@@ -182,6 +182,9 @@ function people({ world, movers, rider, random, ways, survey, spots, doors, post
   const between = (a, b) => a + (b - a) * random(), maybe = p => random() < p;
   for (let i = 0; i < many; i++) { const m = movers.add('person'); m.halfLength = .2; m.halfWidth = .25; m.height = 1.75; m.x = m.z = 1e6; all.push(new Person(i, m)); }
 
+  /* some people do not look: they walk on in front of a car, and against the light, as long as it can just stop: braking at 7.5 m/s2, a quarter of a second after it sees them */
+  const CARELESS = (globalThis.CABBENCH ?? globalThis.CABPLAY)?.careless ?? .15, careless = p => hash(p.seed, 33) < CARELESS, stops = v => v * .25 + v * v / 15 + .5;
+
   /* a place on the net */
   const at = { x: 0, z: 0, y: 0 };
   function locate(way, forward, s, lane) {
@@ -386,7 +389,7 @@ function people({ world, movers, rider, random, ways, survey, spots, doors, post
       const k = p.kerb, n = p.place; tx = k.at[2 * n]; tz = k.at[2 * n + 1]; const d = Math.hypot(tx - p.x, tz - p.z); pace = d < .18 ? 0 : Math.min(p.want, .25 + d * 1.6); going = pace > 0; ty = solid ? p.y : world.groundY(p.x, p.z) + .12; yaw = facing(p) + (hash(p.seed, 3) - .5) * .9;
       doing = p.habit === DOING.Stand ? hash(p.seed, 9) < .25 && p.with & HAS.Phone ? DOING.Phone : DOING.Stand : p.habit; const l = p.leader !== null && p.leader.here ? p.leader : null; if (l && l.mode === MODE.Walk && l.way === p.way) p.until = Math.min(p.until || 1 / 0, now);
       if (mayCross(p.way)) { if (p.until === 0) p.until = now + between(.1, 1.3) + (n > 5 ? .5 : 0); } else if (p.until > now || !l) p.until = 0;
-      if (p.until === 0 && hash(p.seed, 21) < .3 && maybe(STEP / 4) && roadIsClear(p.way) || p.until > 0 && now >= p.until) { release(p); p.mode = MODE.Walk; p.s = 0; p.until = 0; }      // some do not wait for the light when nothing comes
+      if (p.until === 0 && (careless(p) ? maybe(STEP / 3) : hash(p.seed, 21) < .3 && maybe(STEP / 4) && roadIsClear(p.way)) || p.until > 0 && now >= p.until) { release(p); p.mode = MODE.Walk; p.s = 0; p.until = 0; }      // some do not wait for the light when nothing comes
     } else if (p.mode === MODE.Visit) {
       const d = p.door, s = Math.sin(d.yaw), c = Math.cos(d.yaw), out = (p.x - d.x) * s - (p.z - d.z) * c, to = Math.abs((p.x - d.x) * c + (p.z - d.z) * s) > .35 ? .9 : -.4; tx = d.x + s * to; tz = d.z - c * to; ty = d.y; going = true; pace = p.want * .8; quick = 4; if (out < .3) p.leaving = true;
     } else if (p.mode === MODE.Spot) {
@@ -425,8 +428,8 @@ function people({ world, movers, rider, random, ways, survey, spots, doors, post
         const m = close[i]; if (m === p.mover || !m.solid || Math.abs(m.y - p.y) > 2 || m.kind === 'rider' && !riding) continue; const dx = m.x - p.x, dz = m.z - p.z, d = Math.hypot(dx, dz), person = m.kind === 'person'; if (d < .001 || person && d > 3.4) continue;
         if (m.halfLength > 1) {
           const s = Math.sin(m.yaw), c = -Math.cos(m.yaw), l = -(dx * s + dz * c), w = -(dz * s - dx * c), hl = m.halfLength + .35, hw = m.halfWidth + .35;
-          /* on the street: nobody steps in front of a car that moves, and who is already there hurries on */
-          if (crossing && m.speed > .5) { const c0 = dx * -c + dz * s, on = 1 + p.pace * .6, c1 = c0 - (ux * -c + uz * s) * on, l1 = l + (ux * s + uz * c) * on, reach = hl + m.speed * 1.4; if (l1 > -hl && l1 < reach && Math.abs(c1) < hw && Math.abs(c0) >= hw) halt = true; else if (l > 0 && l < reach && Math.abs(c0) < hw) hurry = true; }
+          /* on the street: wait for a car that comes (the careless only if it could not stop any more); who is already in its way hurries on */
+          if (crossing && m.speed > .5) { const c0 = dx * -c + dz * s, on = 1 + p.pace * .6, c1 = c0 - (ux * -c + uz * s) * on, l1 = l + (ux * s + uz * c) * on, reach = hl + m.speed * 1.4; if (l1 > -hl && l1 < (careless(p) ? hl + stops(m.speed) : reach) && Math.abs(c1) < hw && Math.abs(c0) >= hw) halt = true; else if (l > 0 && l < reach && Math.abs(c0) < hw) hurry = true; }
           if (Math.abs(w) > hw + 1.6 || Math.abs(l) > hl + .3) continue; const end = l >= 0 ? 1 : -1;
           if (dodge += s * end * -uz + c * end * ux > 0 ? 1.2 : -1.2, Math.abs(l) < hl && Math.abs(w) < hw) { const a = hl - Math.abs(l), b = hw - Math.abs(w); if (a < b) { p.x += s * end * Math.min(a, .05); p.z += c * end * Math.min(a, .05); } else { const k = (w >= 0 ? 1 : -1) * Math.min(b, .05); p.x -= c * k; p.z += s * k; } } continue;
         }
