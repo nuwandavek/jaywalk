@@ -290,7 +290,7 @@ B.city = {
     if (v !== views[0]) city.renderer._nodes.nodeFrame.update();         // it draws a scene once per frame: this is another one
     for (const f of scoot.features) if (f.name !== 'light') f.frame?.(0, city); city.scene.updateMatrixWorld(); paint();
   },
-  depth() { return { texture: city.renderer.backend.get(shot).texture, jitter: [0, 0] }; },
+  depth() { return shot && { texture: city.renderer.backend.get(shot).texture, jitter: [0, 0] }; },
   hour(h) { hour = h; city.emit('daytime', { hour: h, now: true }); },
   somebody: () => brain.somebody(),
   get brain() { return brain; },

@@ -7,7 +7,7 @@
      paint(v, paint)    optional: draw one view, with what this city remembers between pictures
      start()            optional: a drive begins
      cut()              optional: the next picture has nothing to do with the last one
-     depth()            the depth texture of the last picture: { texture, jitter: [x, y] }
+     depth()            the depth texture of the last picture: { texture, jitter: [x, y] }; nothing before the first
      hour(h)            set the time of day
      parked(x, z, far)  parked cars near a point: [{ key, x, z, yaw, length, width, height }]
    ctx = { camera, renderer, rider: { at, yaw, pitch }, world: { footing, push, sweep, groundY }, movers }.
@@ -450,6 +450,7 @@ const orders = {
     mount(o.cameras); B.unseen = !!o.unseen;
     if (canvas.width !== o.size[0] || canvas.height !== o.size[1]) throw Error(`the picture is ${canvas.width} x ${canvas.height}, not ${o.size.join(' x ')}`);
     let why = '';
+    if (o.cameras.some(c => c.depth) && !B.city.depth()) await B.city.step(0);        // the depth is there once something was drawn
     if (!B.slow) direct ??= await shortcut(o.cameras).catch(e => (why = `: ${e?.message ?? e}`, null));
     if (!direct && (!alone || o.cameras[0].depth || String(o.cameras[0].size) !== String(o.size))) throw Error('several cameras, another lens, or depth need WebGPU' + why);
     pen = direct ? null : new OffscreenCanvas(...o.size).getContext('2d', { willReadFrequently: true });
