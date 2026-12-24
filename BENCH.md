@@ -122,8 +122,8 @@ Units are m, s, rad. Positions are of the car's middle. Latitude and longitude a
 ## Speed
 
 Pictures are packed on the graphics card and handed over through a file in memory, so they cost almost nothing.
-On a DGX Spark at 1928x1208: one copy about 50 steps a second; six copies with video about 190 together. 20 steps are one second of driving.
-With `--no-video` and an agent that does not look, nothing is drawn: about 110 steps a second in `busy_avenue`.
+On a DGX Spark at 1928x1208: one copy about 50 steps a second; six copies about 145 together, eight about 155. 20 steps are one second of driving.
+With `--no-video` and an agent that does not look, nothing is drawn: about 165 steps a second for one copy, 1,070 for six together, 1,300 for eight.
 Depth costs little: 44 steps a second instead of about 50.
 More cameras cost more drawing. One copy at 1928x1208: 46 steps a second with one camera, 39 with two, 30 with four, 18 with `surround` (its fisheye alone takes five drawings).
 With `surround` at that size the graphics card is full: six copies together were no faster than one.

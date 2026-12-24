@@ -52,6 +52,34 @@ uv run jaywalk show
 
 ![The results page of a drive that hits somebody: five cameras, depth, map and plots](docs/media/replay.gif)
 
+## Under the hood
+
+| | |
+|---|---|
+| Rendering | [three.js](https://threejs.org/) on WebGPU, or WebGL 2 in browsers without it. Simulations run in headless Chrome, on Vulkan |
+| Physics | our own, 120 steps a second: tyre grip, weight transfer, engine power, crashes. [Compared](tests/physics.py) with track tests of real cars |
+| Cameras | as many as you like, pinhole or fisheye; you set the place, lens and size of each |
+| Depth | in metres, for every camera, out to 655 m |
+| Ground truth | every car, cyclist and person within 80 m, all lanes, the next traffic light |
+| Motion | latitude and longitude, speed, acceleration, turning, steering; logged 120 times a second |
+| Repeatable | the clock waits for your agent, and the same seed gives the same drive, to the last digit |
+| Scale | each drive is its own process: `--workers` says how many at once |
+| Python | NumPy, Pillow, PyYAML and websockets; no game engine to install |
+
+There is no lidar or radar yet, and the sensors have no noise.
+
+How fast it is on one DGX Spark, all drives together, as a multiple of real time:
+
+| Drives at once | With a camera at 1928x1208 | Without pictures |
+|---|---|---|
+| 1 | 2.4x | 8x |
+| 2 | 3.8x | 22x |
+| 4 | 6.0x | 39x |
+| 6 | 7.2x | 53x |
+| 8 | 7.8x | 66x |
+
+With cameras, the graphics card is the limit. Count about 3 GB of memory and 2.3 GB of graphics memory for each drive.
+
 ## Your own agent
 
 `uv run jaywalk list` shows all scenes. To let your own model drive, start from [examples/my_agent.py](examples/my_agent.py):

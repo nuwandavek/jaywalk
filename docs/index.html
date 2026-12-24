@@ -76,6 +76,8 @@
   <div class="tools"><button id="go" type="button">Pause</button><button type="button" data-show="objects" aria-pressed="true">Objects</button><button type="button" data-show="lanes" aria-pressed="true">Lanes</button><output></output></div>
   <div class="trace"><canvas aria-label="Speed and brake over the drive. Click to jump."></canvas></div>
   <div class="key"><span style="--c:#ff7a1a">People</span><span style="--c:#46a6ff">Moving cars</span><span style="--c:#dfe5ea">Parked cars</span><span style="--c:#f6b60d">Lane lines</span></div>
+  <h3 class="under">Under the hood</h3>
+  <dl class="specs"><div><dt>Rendering</dt><dd>three.js on WebGPU, in any modern browser. Without WebGPU it falls back to WebGL 2. Simulations run in headless Chrome, on Vulkan.</dd></div><div><dt>Physics</dt><dd>Our own, at 120 steps a second: tyre grip, weight transfer, engine power, crashes. Compared with track tests of real cars.</dd></div><div><dt>Cameras</dt><dd>As many as you like, pinhole or fisheye. You set the place, lens and size of each.</dd></div><div><dt>Depth</dt><dd>In metres, for every camera, out to 655 m.</dd></div><div><dt>Ground truth</dt><dd>Every car, cyclist and person within 80 m, all lanes, and the next traffic light.</dd></div><div><dt>Motion</dt><dd>Position in latitude and longitude, speed, acceleration, turning and steering, logged 120 times a second.</dd></div><div><dt>Repeatable</dt><dd>The clock waits for your agent. The same seed gives the same drive, to the last digit.</dd></div><div><dt>Scale</dt><dd>Each drive is its own process. On one DGX Spark, eight together run at 7.8 times real time with a 1928x1208 camera each, and at 66 times without pictures.</dd></div><div><dt>Python</dt><dd>Four small packages: NumPy, Pillow, PyYAML and websockets. No game engine to install. About 3 GB of memory and 2.3 GB of graphics memory for each drive.</dd></div></dl>
 </div></section>
 
 <section class="walkers" id="people">
@@ -95,7 +97,7 @@
 
 <div class="docs wide">
 <nav class="toc" aria-label="Docs"><ul>
-<li><a href="#start">Get started</a></li><li><a href="#play">Play</a></li><li><a href="#simulate">Simulate</a></li><li><a href="#replay">Replay</a></li><li><a href="#agent">Your own agent</a></li><li><a href="#streams">What it can see</a></li><li><a href="#cameras">Cameras</a></li><li><a href="#scenes">Scenes</a></li><li><a href="#score">Score</a></li><li><a href="#needs">Speed and memory</a></li><li><a href="#physics">Is it real?</a></li><li><a href="#credits">Credits</a></li>
+<li><a href="#start">Get started</a></li><li><a href="#play">Play</a></li><li><a href="#simulate">Simulate</a></li><li><a href="#replay">Replay</a></li><li><a href="#agent">Your own agent</a></li><li><a href="#streams">What it can see</a></li><li><a href="#cameras">Cameras</a></li><li><a href="#scenes">Scenes</a></li><li><a href="#score">Score</a></li><li><a href="#needs">Speed and memory</a></li><li><a href="#physics">Is it real?</a></li><li><a href="#credits">Credits</a></li><li><a href="#next">What next</a></li>
 </ul></nav>
 <div>
 
@@ -232,7 +234,7 @@ actors:
 <div class="table"><table><tr><th>What</th><th>Main memory</th><th>Graphics memory</th></tr>
 <tr><td>Play</td><td>3.3 GB</td><td>2.2 GB</td></tr><tr><td>One drive</td><td>3.2 GB</td><td>2.3 GB</td></tr><tr><td>Four at once</td><td>11 GB</td><td>8.5 GB</td></tr><tr><td>Six at once</td><td>16.5 GB</td><td>14 GB</td></tr><tr><td>One, with five large cameras</td><td>4.5 GB</td><td>5.2 GB</td></tr></table></div>
 <p>Your own model comes on top. With less memory, use fewer <code>--workers</code>.</p>
-<p>At 1928x1208, one drive runs at about 50 steps a second and six together at about 190. Twenty steps are one second of driving.</p>
+<p>With one camera at 1928x1208, one drive runs at about 50 steps a second and six together at about 145. Without pictures it is about 165 and 1,070. Twenty steps are one second of driving.</p>
 </section>
 
 <section id="physics"><h2>Is it real?</h2>
@@ -245,6 +247,9 @@ actors:
 <section id="credits"><h2>Credits</h2>
 <p>The cities were first built by others, as games in the browser. New York comes from <a href="https://bikenyc.netlify.app/">Bike NYC</a>, San Francisco from <a href="https://ridearoundsf.com/">Ride Around SF</a>. Jaywalk adds the driving, the shared traffic and people, the sensors and the Python side.</p>
 <p>Where models, maps, sounds and fonts come from is listed in <code>ASSETS.md</code> in the repository.</p>
+</section>
+<section id="next"><h2>What next</h2>
+<div class="trip"><ol><li class=done><svg class="flag" viewBox="0 0 34 46" width="34" height="46" aria-hidden="true"><path class="cloth" d="M4 3 30 11 4 20Z"/><path class="pole" d="M4 2v44"/></svg><b>Start</b><time datetime="2026-12-21">Monday, Dec 21</time></li><li class=done><svg class="flag" viewBox="0 0 34 46" width="34" height="46" aria-hidden="true"><path class="cloth" d="M4 3 30 11 4 20Z"/><path class="pole" d="M4 2v44"/></svg><b>Make it work</b><time datetime="2026-12-24">Dec 24</time></li><li><svg class="flag" viewBox="0 0 34 46" width="34" height="46" aria-hidden="true"><path class="cloth" d="M4 3 30 11 4 20Z"/><path class="pole" d="M4 2v44"/></svg><b>Make it fast</b></li><li><svg class="flag" viewBox="0 0 34 46" width="34" height="46" aria-hidden="true"><path class="cloth" d="M4 3 30 11 4 20Z"/><path class="pole" d="M4 2v44"/></svg><b>Make it simple</b></li><li><svg class="flag" viewBox="0 0 34 46" width="34" height="46" aria-hidden="true"><path class="cloth" d="M4 3h28v18H4Z"/><path class="i n" d="M4 3h7v6H4ZM18 3h7v6h-7ZM11 9h7v6h-7ZM25 9h7v6h-7ZM4 15h7v6H4ZM18 15h7v6h-7Z"/><path class="pole" d="M4 2v44"/></svg><b>Make it great</b></li></ol><p class="now"><span>We are here</span><svg aria-hidden=true class="car" viewBox="-2 -44 142 45" width="142" height="45" ><path class="o" d="M3-9 5-23C18-27 32-28 42-30 54-38 76-39 88-31L105-24C120-22 131-19 135-13V-7H3Z"/><path class="p" d="M50-29C58-35 74-36 84-30L93-24.500 54-24Z"/><circle class="i" cx="70" cy="-28" r="3.800"/><path d="M70-24.500 71-35M56-23V-9M92-23 88-9M56-18h9M8-17h12"/><path class="i" d="M0-30H15L13-27H1ZM5-27h3v5H5Z"/><path class="p" d="M121-20 131-16 123-15Z"/><g class="w" style="--r:10.5"><circle class="i" cx="27" cy="-10.5" r="10.5"/><circle class="p" cx="27" cy="-10.5" r="6.5"/><path d="M27 -10.5l6.3 0.0M27 -10.5l1.9 6.0M27 -10.5l-5.1 3.7M27 -10.5l-5.1 -3.7M27 -10.5l1.9 -6.0"/></g><g class="w" style="--r:10.5"><circle class="i" cx="111" cy="-10.5" r="10.5"/><circle class="p" cx="111" cy="-10.5" r="6.5"/><path d="M111 -10.5l6.3 0.0M111 -10.5l1.9 6.0M111 -10.5l-5.1 3.7M111 -10.5l-5.1 -3.7M111 -10.5l1.9 -6.0"/></g></svg></p></div>
 </section>
 </div></div>
 </main>
