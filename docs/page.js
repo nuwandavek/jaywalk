@@ -1,5 +1,5 @@
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
-const calm = matchMedia('(prefers-reduced-motion: reduce)'), mix = (a, b, t) => a + (b - a) * t;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ---------- where the code lives: worked out from the address when hosted on GitHub Pages ---------- */
 const who = location.hostname.match(/^([\w-]+)\.github\.io$/)?.[1];
@@ -9,24 +9,8 @@ if (who) {
   $('#clone').textContent = `git clone ${repo} jaywalk && cd jaywalk`;
 }
 
-/* ---------- the name: painted on the road, then peeled off it into the bar as you scroll ---------- */
-const mark = $('.mark'), bar = $('.bar'), top_ = $('.top'), say = $('.say');
-let wide = 0, tall = 0;
-function measure() { wide = mark.offsetWidth; tall = mark.offsetHeight; peel(); }
-function peel() {
-  const W = document.documentElement.clientWidth, H = top_.offsetHeight, side = parseFloat(getComputedStyle(bar.firstElementChild).paddingLeft);
-  let t = Math.min(1, Math.max(0, scrollY / (H * .78))); if (calm.matches) t = t > .5 ? 1 : 0;
-  const e = t * t * (3 - 2 * t), small = 30 / 200;
-  // on the road: its foot near the bottom edge, lying nearly flat, stretched as road lettering is, so that a driver reads it
-  const big = Math.min(W * .78, H * 1.4) / wide, foot = H - H * .035;
-  const s = Math.exp(mix(Math.log(big), Math.log(small), e)), x = mix(W * .455, side + wide * small / 2, e), y = mix(foot, 47, e ** .8);
-  mark.style.transform = `translate(${x - wide / 2}px, ${y - tall}px) scale(${s}) perspective(${mix(420, 4000, e)}px) rotateX(${mix(58, 0, Math.min(1, e * 1.25))}deg) scaleY(${mix(W < H ? 4 : 2.1, 1, e)})`;
-  const c = Math.min(1, Math.max(0, (t - .6) / .3)); mark.style.color = `rgb(${[27, 32, 38].map(v => Math.round(mix(255, v, c)))})`; mark.style.opacity = mix(.93, 1, e);
-  mark.classList.toggle('painted', t < .4); say.style.opacity = Math.max(0, 1 - t * 1.9); say.inert = t > .5; bar.style.setProperty('--arrived', Math.min(1, Math.max(0, (t - .7) / .3)));
-}
-document.documentElement.classList.add('js');
-document.fonts.load('900 200px Overpass').finally(measure); measure();
-addEventListener('scroll', () => requestAnimationFrame(peel), { passive: true }); addEventListener('resize', measure);
+/* ---------- the bar is clear over the film at the top, white after it ---------- */
+const bar = $('.bar'); new IntersectionObserver(([e]) => bar.classList.toggle('past', !e.isIntersecting), { rootMargin: '-70px 0px 0px' }).observe($('.top'));
 
 /* ---------- films play while you can see them ---------- */
 let still = calm.matches; const seen = new Set(), films = $$('video[data-auto]');
@@ -37,11 +21,6 @@ const motion = $('.motion'), tell = () => motion.textContent = still ? 'Play vid
 motion.onclick = () => { still = !still; tell(); films.forEach(roll); drive.play(!still); };
 const loud = $('#loud'), trailer = $('#trailer');
 loud.onclick = () => { trailer.muted = !trailer.muted; if (!trailer.muted) { trailer.currentTime = 0; trailer.play(); } loud.textContent = trailer.muted ? 'Sound on' : 'Sound off'; };
-
-/* ---------- play, simulate, replay ---------- */
-const verbs = $$('.verbs a'), parts = $$('.what');
-const light = () => { const mid = innerHeight / 2; let best = 0, far = 1e9; parts.forEach((p, i) => { const b = p.getBoundingClientRect(), d = Math.abs((b.top + b.bottom) / 2 - mid); if (d < far) { far = d; best = i; } }); verbs.forEach((a, i) => a.classList.toggle('on', i === best)); };
-addEventListener('scroll', light, { passive: true }); light();
 
 /* ---------- copy ---------- */
 $$('.run').forEach(r => { const b = document.createElement('button'); b.textContent = 'Copy'; b.onclick = async () => { try { await navigator.clipboard.writeText($('pre', r).textContent.trim()); b.textContent = 'Copied'; } catch { b.textContent = 'Not allowed'; } setTimeout(() => b.textContent = 'Copy', 1500); }; r.append(b); });

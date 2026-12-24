@@ -3,57 +3,58 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>jaywalk: test your driving agent on real streets</title>
+<title>jaywalk: driving school for robots</title>
 <meta name="description" content="A driving simulator with real cities, traffic, and people who don't always look. Play it in the browser, or test your own driving agent from Python.">
 <meta property="og:title" content="jaywalk">
-<meta property="og:description" content="Test your driving agent before it meets a jaywalker.">
-<meta property="og:image" content="media/times-square.jpg">
+<meta property="og:description" content="Hey! I’m drivin’ here! Driving school for robots, on the real streets of New York and San Francisco.">
+<meta property="og:image" content="media/golden-gate.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23262b31'/%3E%3Cpath d='M5 6h4v20H5zM14 6h4v20h-4zM23 6h4v20h-4z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/yellowtail.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/overpass.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <a class="skip" href="#start">Skip to the docs</a>
-<header class="bar"><nav aria-label="Main"><button class="motion" type="button">Pause videos</button><a href="#start">Docs</a><a data-repo="" href="#start" hidden>GitHub</a></nav></header>
-<a class="mark" href="#top" aria-label="jaywalk, to the top">jaywalk</a>
+<header class="bar"><nav aria-label="Main"><a class="mark" href="#top">jaywalk</a><button class="motion" type="button">Pause videos</button><a href="#start">Docs</a><a data-repo="" href="#start" hidden>GitHub</a></nav></header>
 
 <main>
 <section class="top" id="top">
-  <video src="media/hero.mp4" poster="media/hero.jpg" muted loop playsinline data-auto aria-label="Driving along Marina Boulevard in San Francisco at sunset"></video>
+  <video src="media/hero.mp4" poster="media/hero.jpg" muted loop playsinline data-auto aria-label="A red sports car driving over the Golden Gate Bridge, with people on the footpath"></video>
+  <h1 class="script"><span>Hey! I’m</span> <span>drivin’ here!</span></h1>
   <div class="say">
-    <h1>Test your driving agent before it meets a jaywalker</h1>
     <p>A driving simulator with the real streets of New York and San Francisco, busy traffic, and people who don’t always look.</p>
-    <a class="sign" href="#start">Get started</a> <a class="sign white" href="#film">Watch the trailer</a>
+    <div><a class="sign" href="#start">Get started</a> <a class="sign white" href="#film">Watch the trailer</a></div>
   </div>
 </section>
 
-<section class="trailer wide" id="film">
-  <div class="film"><video id="trailer" data-src="media/trailer.mp4" poster="media/trailer.jpg" muted loop playsinline preload="none" data-auto aria-label="Trailer"></video><button class="sign white" id="loud" type="button">Sound on</button></div>
-</section>
+<section class="school" id="film"><div class="wide">
+  <h2 class="huge">Driving school for robots</h2>
+  <div class="film"><video id="trailer" data-src="media/trailer.mp4" poster="media/trailer.jpg" muted loop playsinline preload="none" data-auto aria-label="Trailer, 30 seconds"></video><button class="sign white" id="loud" type="button">Sound on</button></div>
+</div></section>
 
-<section class="three wide" aria-label="Three ways to use it">
-  <div class="verbs"><a href="#play-it">Play.</a><a href="#simulate-it">Simulate.</a><a href="#replay-it">Replay.</a></div>
-  <div>
-    <div class="what" id="play-it"><h3>Play.</h3>
-      <div class="clip six"><video data-src="media/play.mp4" poster="media/play.jpg" muted loop playsinline preload="none" data-auto aria-label="Six games: the Golden Gate Bridge, 42nd Street, Alamo Square, 5th Avenue, Hyde Street and Washington Square"></video></div>
-      <p>You drive, with the keys, in your browser. Pick a cab, a bus or a fire engine, and see how the streets feel before you ask a program to handle them.</p>
-      <div class="run"><pre>uv run jaywalk play nyc</pre></div>
-    </div>
-    <div class="what" id="simulate-it"><h3>Simulate.</h3>
-      <div class="clip six"><video data-src="media/wall.mp4" poster="media/wall.jpg" muted loop playsinline preload="none" data-auto aria-label="Six drives in San Francisco at the same time"></video></div>
-      <p>Your program drives, faster than real time, in many drives at once. Each one gets a score for how far it got and what it hit.</p>
-      <div class="run"><pre>uv run jaywalk sim sf --workers 6</pre></div>
-    </div>
-    <div class="what" id="replay-it"><h3>Replay.</h3>
-      <div class="clip"><video data-src="media/replay.mp4" poster="media/replay.jpg" muted loop playsinline preload="none" data-auto aria-label="The results page: all cameras, a depth map, the map and the plots of one drive"></video></div>
-      <p>Watch every camera in step with the map and the plots, and find the moment it went wrong. Runs made with <code>--depth</code> have depth maps too. The same seed gives the same drive again, down to the last digit.</p>
-      <div class="run"><pre>uv run jaywalk show</pre></div>
-    </div>
-  </div>
-</section>
+<section class="way play" id="play-it"><div class="wide">
+  <div class="words"><h2 class="huge">Play</h2>
+    <p>You drive, with the keys, in your browser. Take a sports car over the Golden Gate, or a bus down 5th Avenue, and see how the streets feel before you ask a program to handle them.</p>
+    <div class="run"><pre>uv run jaywalk play sf</pre></div></div>
+  <div class="clip six"><video data-src="media/play.mp4" poster="media/play.jpg" muted loop playsinline preload="none" data-auto aria-label="Six games: the Golden Gate Bridge, 42nd Street, Alamo Square, 5th Avenue, Hyde Street and Washington Square"></video></div>
+</div></section>
+
+<section class="way simulate" id="simulate-it"><div class="wide">
+  <div class="words"><h2 class="huge">Simulate</h2>
+    <p>Create scenes in a few lines of text and test your own driving agent in them. It drives many at once, faster than real time, and each drive gets a score for how far it got and what it hit.</p>
+    <div class="run"><pre>uv run jaywalk sim sf --workers 6</pre></div></div>
+  <div class="clip six"><video data-src="media/wall.mp4" poster="media/wall.jpg" muted loop playsinline preload="none" data-auto aria-label="Six drives in San Francisco at the same time"></video></div>
+</div></section>
+
+<section class="way replay" id="replay-it"><div class="wide">
+  <div class="words"><h2 class="huge">Replay</h2>
+    <p>Find the moment it went wrong. Every camera plays in step with the map and the plots, and runs made with <code>--depth</code> have depth maps too. The same seed gives the same drive again.</p>
+    <div class="run"><pre>uv run jaywalk show</pre></div></div>
+  <div class="clip"><video data-src="media/replay.mp4" poster="media/replay.jpg" muted loop playsinline preload="none" data-auto aria-label="The results page of a drive that hits a person: five cameras, depth maps, the surroundings from above, speed, gas and brake"></video></div>
+</div></section>
 
 <section class="senses" id="senses"><div class="wide">
-  <h2>One drive, everything it saw</h2>
+  <h2>Try it: one drive, everything it saw</h2>
   <p class="lead">Mason Street, San Francisco. Seven seconds in, somebody cuts across in front of us and the agent brakes hard. Drag the line to compare the camera with the depth. The boxes and lanes come straight from the drive’s own log.</p>
   <div class="eye">
     <div class="main"><canvas width="1280" height="720" role="img" aria-label="The front camera, with boxes around cars and people"></canvas><span class="tag a">Camera</span><span class="tag b">Depth</span><button class="wipe" type="button" role="slider" aria-label="Camera or depth" aria-valuemin="0" aria-valuemax="100" aria-valuenow="62"></button></div>
@@ -69,20 +70,17 @@
   <div class="key"><span style="--c:#ff7a1a">People</span><span style="--c:#46a6ff">Moving cars</span><span style="--c:#dfe5ea">Parked cars</span><span style="--c:#f6b60d">Lane lines</span></div>
 </div></section>
 
-<section class="walkers wide" id="people">
-  <div class="pair"><h2>Your agent will brake for someone looking at their phone</h2>
-  <p>People stroll in pairs, window-shop, walk dogs, jump out of the way and tell you what they think of your driving. About one in seven crosses without checking. Turn that up to everybody, or down to nobody, with one line in a scene: <code>careless: 0.15</code></p></div>
-  <div class="clip"><video data-src="media/people.mp4" poster="media/people.jpg" muted loop playsinline preload="none" data-auto aria-label="A crowd waving and pointing at a cab on Times Square"></video></div>
+<section class="walkers" id="people">
+  <video data-src="media/people.mp4" poster="media/people.jpg" muted loop playsinline preload="none" data-auto aria-label="A crowd around a cab on Times Square, waving and pointing at it"></video>
+  <div class="wide"><p class="script" role="heading" aria-level="2">“I’m walkin’ here!”</p>
+  <p>People stroll in pairs, walk dogs, jump out of the way and tell you what they think of your driving. About one in seven crosses without checking. Turn that up to everybody, or down to nobody, with one line in a scene: <code>careless: 0.15</code></p></div>
 </section>
 
-<section class="cities wide" id="cities">
-  <h2>Two cities so far</h2>
-  <div class="both">
-    <div class="city"><div class="clip"><video data-src="media/nyc.mp4" poster="media/nyc.jpg" muted loop playsinline preload="none" data-auto aria-label="A yellow cab on West 42nd Street at night"></video></div><span class="blade ny">New York</span>
-      <p>752 streets of Manhattan, from the Battery to Inwood. Ten scenes: a bus that won’t move, a taxi that brakes hard, someone cutting in.</p><div class="run"><pre>uv run jaywalk sim nyc</pre></div></div>
-    <div class="city"><div class="clip"><video data-src="media/sf.mp4" poster="media/sf.jpg" muted loop playsinline preload="none" data-auto aria-label="Driving down Lombard Street"></video></div><span class="blade sf">San Francisco</span>
-      <p>1,883 streets, hills included. Eight scenes: the bends of Lombard Street, the Painted Ladies, one of the steepest climbs in town.</p><div class="run"><pre>uv run jaywalk sim sf</pre></div></div>
-  </div>
+<section class="cities" id="cities" aria-label="Two cities">
+  <div class="city"><video data-src="media/nyc.mp4" poster="media/nyc.jpg" muted loop playsinline preload="none" data-auto aria-label="A yellow cab on Times Square at night"></video>
+    <div><h2>New York</h2><p>752 streets of Manhattan, from the Battery to Inwood. Ten scenes: a bus that won’t move, a taxi that brakes hard, someone cutting in.</p></div></div>
+  <div class="city"><video data-src="media/sf.mp4" poster="media/sf.jpg" muted loop playsinline preload="none" data-auto aria-label="A red car going down Lombard Street"></video>
+    <div><h2>San Francisco</h2><p>1,883 streets, hills and the Golden Gate Bridge included. Eight scenes: the bends of Lombard Street, the Painted Ladies, one of the steepest climbs in town.</p></div></div>
 </section>
 
 <div class="zebra" aria-hidden="true"></div>
@@ -242,7 +240,7 @@ actors:
 </section>
 </div></div>
 </main>
-<footer><div class="wide"><p>jaywalk. Please look both ways.</p></div></footer>
+<footer><p class="script">Look both ways!</p><p class="name" aria-hidden="true">jaywalk</p></footer>
 <script src="page.js"></script>
 </body>
 </html>

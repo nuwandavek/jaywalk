@@ -39,13 +39,25 @@ function strips(e) {
   for (let i = 0; i < on; i++) put(4, 1, middle + w * i, middle + w * (i + 1)); for (let i = 0; i < back; i++) put(4, -1, lo + v * i, lo + v * (i + 1));
   return out;
 }
+/* the Golden Gate Bridge: the game closes it to its bikes, but cars may use it, and people walk beside the road. In metres right of the middle of the
+   three lanes: the railing at 5.5, the footpath from 6.4 to 8.9 */
+const GATE = { name: 'Golden Gate Bridge', rail: 5.4, from: 6.4, to: 8.9, lines: [] };
+function gate(x, z) {
+  if (x < -3850 || x > -3390 || z < -6960 || z > -4180) return null; let least = 100, got = null;
+  for (const p of GATE.lines) for (let i = 0; i + 3 < p.length; i += 2) {
+    const dx = p[i + 2] - p[i], dz = p[i + 3] - p[i + 1], l = Math.hypot(dx, dz) || 1, s = Math.min(l, Math.max(0, ((x - p[i]) * dx + (z - p[i + 1]) * dz) / l)), d = Math.hypot(x - p[i] - dx / l * s, z - p[i + 1] - dz / l * s);
+    if (d < least) { least = d; got = { off: ((z - p[i + 1]) * dx - (x - p[i]) * dz) / l, nx: -dz / l, nz: dx / l }; }
+  }
+  return got;
+}
 function streets(g) {
+  GATE.lines = g.edges.filter(e => e.name === GATE.name && e.wr === 5.5).map(e => Array.from(e.pts));
   const bad = new Set(['steps', 'footway', 'path', 'pedestrian', 'cycleway', 'service', 'track', 'busway']), degree = new Uint8Array(g.nx.length);
-  const drives = e => e.ride && !e.tunnel && e.len > 1 && RANK[e.cls] && !bad.has(e.cls); for (const e of g.edges) if (drives(e)) { degree[e.a]++; degree[e.b]++; }
+  const drives = e => (e.ride || e.name === GATE.name) && !e.tunnel && e.len > 1 && RANK[e.cls] && !bad.has(e.cls); for (const e of g.edges) if (drives(e)) { degree[e.a]++; degree[e.b]++; }
   const trim = (e, n, s) => degree[n] > 2 || g.ctl[n] ? Math.max(s, 3) : Math.max(Math.min(s, 6), 1);
   const edges = g.edges.map(e => {
     let a = trim(e, e.a, e.sa), b = trim(e, e.b, e.sb); const k = Math.min(1, Math.max(.4, e.len - 1) / (a + b));
-    return { a: e.a, b: e.b, name: e.name, bridge: e.bridge, pts: Array.from(e.pts), left: e.wl, right: e.wr, walk: e.tunnel || e.bridge ? 0 : e.walk, trim: [a * k, b * k], line: 4.4, speed: SPEED[e.cls] ?? 11.2 * (e.wl + e.wr < 8 ? .8 : 1), rank: RANK[e.cls] ?? 0,
+    return { a: e.a, b: e.b, name: e.name, bridge: e.bridge, pts: Array.from(e.pts), left: e.wl, right: e.wr, walk: e.tunnel || e.bridge && e.name !== GATE.name ? 0 : e.walk, trim: [a * k, b * k], line: 4.4, speed: SPEED[e.cls] ?? 11.2 * (e.wl + e.wr < 8 ? .8 : 1), rank: RANK[e.cls] ?? 0,
       strips: drives(e) ? strips(e) : [], y: (x, z) => g.level(e, g.on(e, x, z).s) };
   });
   return { edges, nodes: Array.from(g.nx, (x, i) => ({ x, z: g.nz[i], control: [null, 'stop', 'signal'][g.ctl[i]] ?? null, edges: g.out[i] })) };
@@ -57,7 +69,7 @@ B.lights = null; B.timetable = graph => { if (!map) { map = streets(graph); B.li
 
 /* ---------- ground and walls ---------- */
 const GROUND = [['asphalt', 'road'], ['concrete', 'walk'], ['concrete', 'yard'], ['grass', 'park'], ['concrete', 'path'], ['sand', 'park'], ['timber', 'path'], ['grass', 'park'], ['flags', 'walk'], ['asphalt', 'road'], ['sand', 'water']].map(([s, kind]) => ['ground.' + s, kind]);
-function footing(x, z, y, out) { const g = ctx.world.ground(x, z, y), [surface, kind] = GROUND[g.cls] ?? GROUND[0]; out.y = g.y; out.surface = surface; out.kind = g.deck ? 'road' : kind; out.nx = out.nz = 0; out.ny = 1; return out; }
+function footing(x, z, y, out) { const g = ctx.world.ground(x, z, y), [surface, kind] = GROUND[g.cls] ?? GROUND[0]; out.y = g.y; out.surface = surface; out.kind = !g.deck ? kind : gate(x, z)?.off > GATE.from ? 'walk' : 'road'; out.nx = out.nz = 0; out.ny = 1; return out; }
 /* Walls, parked cars, trees and stairs come with their street. Cafe tables, fences of building sites and tents are put there some pictures later, sooner or later
    depending on the computer: a run that must repeat leaves them out. So we note, as the obstacles of a tile are made, what is there from the start. */
 { let game; Object.defineProperty(window, 'scoot', { configurable: true, get: () => game, set(v) {
@@ -67,7 +79,10 @@ function footing(x, z, y, out) { const g = ctx.world.ground(x, z, y), [surface, 
 } }); }
 /* push a round thing out of whatever stands there; true = it touched something */
 function bump(at, r) {
-  const w = ctx.world, CELL = 8; let touched = false; if (at.y > w.height(at.x, at.z) + 2.2 && w.ground(at.x, at.z, at.y).deck) return false;
+  const w = ctx.world, CELL = 8; let touched = false; if (at.y > w.height(at.x, at.z) + 2.2 && w.ground(at.x, at.z, at.y).deck) {
+    const g = gate(at.x, at.z); if (!g) return false; const on = g.off > GATE.from - .4, to = on ? Math.min(GATE.to - r, Math.max(GATE.from + r, g.off)) : Math.min(GATE.rail - r, Math.max(r - GATE.rail, g.off));
+    if (Math.abs(to - g.off) < 1e-6) return false; at.x += g.nx * (to - g.off); at.z += g.nz * (to - g.off); return true;
+  }
   for (let turn = 0; turn < 3; turn++) {
     let moved = false; const out = (x, z, far) => { const dx = at.x - x, dz = at.z - z, d = Math.hypot(dx, dz); if (d < far && d > 1e-6) { at.x += dx / d * (far - d); at.z += dz / d * (far - d); moved = touched = true; } };
     for (let i = Math.floor((at.x - r - 1) / CELL), i1 = Math.floor((at.x + r + 1) / CELL); i <= i1; i++) for (let j = Math.floor((at.z - r - 1) / CELL), j1 = Math.floor((at.z + r + 1) / CELL); j <= j1; j++) for (const near of w.nearSlots(i, j)) {
@@ -95,7 +110,7 @@ const world = {
     }
     return 1;
   },
-  whereabouts(x, z) { const n = ctx.graph.nearest(x, z, 20, e => e.ride); return { street: n?.edge.name ?? '', place: ctx.graph.hoodAt(x, z) }; },
+  whereabouts(x, z) { if (gate(x, z)) return { street: GATE.name, place: '' }; const n = ctx.graph.nearest(x, z, 20, e => e.ride); return { street: n?.edge.name ?? '', place: ctx.graph.hoodAt(x, z) }; },
 };
 
 /* ---------- cars, drawn by the game. How many of a hundred are of each kind: ---------- */
@@ -184,7 +199,7 @@ function sights(d) {
 /* the tiles around a place that are there in full, always in the same order */
 function tiles(x, z, r) { const out = []; for (let i = Math.floor((x - r) / 256); i <= Math.floor((x + r) / 256); i++) for (let j = Math.floor((z - r) / 256); j <= Math.floor((z + r) / 256); j++) { const t = ctx.world.slots.get(`${i}_${j}`); if (t?.lod === 0 && t.data) out.push(t.data); } return out; }
 const town = { ...world,
-  loaded(x, z) { const t = ctx.world.slot(x, z); return t?.lod === 0 && !!t.near; }, hour: () => hour,
+  loaded(x, z) { if (gate(x, z)) return true; const t = ctx.world.slot(x, z); return t?.lod === 0 && !!t.near; }, hour: () => hour,
   spots: (x, z, r) => tiles(x, z, r).flatMap(d => sights(d).spots.filter(s => Math.hypot(s.x - x, s.z - z) < r)),
   busy(x, z, rank) { let n = 0; for (const d of tiles(x, z, 35)) for (const [u, v] of sights(d).shops) if (Math.hypot(u - x, v - z) < 35) n++; return Math.min(1, .1 + rank * .05 + n * .06); } };
 
@@ -270,6 +285,7 @@ const PLACES = {
   'Embarcadero': { x: 4363.1, z: -1323.6, yaw: 0.059 },
   'Great Highway': { x: -6365.6, z: 687.0, yaw: 3.043 },
   'Chinatown': { x: 2803.5, z: -2406.1, yaw: -0.160 },
+  'Golden Gate Bridge': { x: -3587.7, z: -5380, yaw: -.093 },
   'Twin Peaks': { x: -873.3, z: 2276.5, yaw: 1.892 },
 };
 B.city = {

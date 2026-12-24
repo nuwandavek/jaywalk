@@ -1,7 +1,9 @@
+@font-face { font-family: Yellowtail; src: url(fonts/yellowtail.woff2) format('woff2'); font-display: swap; }
 @font-face { font-family: Overpass; src: url(fonts/overpass.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: 'Overpass Mono'; src: url(fonts/overpass-mono.woff2) format('woff2'); font-weight: 300 700; font-display: swap; }
 
-/* paint, asphalt, the green of New York's street signs, the orange of the Golden Gate, the yellow in the middle of the road */
+/* people speak in script (Yellowtail), the road speaks in sign type (Overpass).
+   paint, asphalt, the green of New York's street signs, the orange of the Golden Gate, the yellow in the middle of the road */
 :root {
   --paint: #fff; --road: #262b31; --ink: #1b2026; --soft: #56616c; --rule: #d9dee3; --pale: #f1f4f6;
   --sign: #006747; --bridge: #c0402a; --middle: #f6b60d;
@@ -18,7 +20,7 @@ a { color: var(--sign); text-underline-offset: .18em; text-decoration-thickness:
 a:hover { text-decoration-thickness: .14em; }
 button { font: inherit; color: inherit; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--middle); outline-offset: 3px; border-radius: 6px; }
-code, pre { font-family: 'Overpass Mono', ui-monospace, Menlo, monospace; font-size: .88em; }
+code, pre { font-family: 'Overpass Mono', ui-monospace, Menlo, monospace; font-size: .88em; } p code { white-space: nowrap; }
 .wide { max-width: calc(var(--page) + 2 * var(--side)); margin-inline: auto; padding-inline: var(--side); }
 .skip { position: fixed; left: 12px; top: -80px; z-index: 40; background: var(--paint); padding: 10px 16px; }
 .skip:focus { top: 12px; }
@@ -29,47 +31,46 @@ code, pre { font-family: 'Overpass Mono', ui-monospace, Menlo, monospace; font-s
 .sign.white { background: var(--paint); color: var(--ink); box-shadow: inset 0 0 0 3px var(--paint), inset 0 0 0 5px var(--ink); }
 .sign.white:hover { background: var(--pale); box-shadow: inset 0 0 0 3px var(--pale), inset 0 0 0 5px var(--ink); }
 
-/* the bar, and the name that peels off the road into it */
-.bar { position: fixed; inset: 0 0 auto; height: var(--bar); z-index: 20; }
-.bar::before { content: ''; position: absolute; inset: 0; background: var(--paint); border-bottom: 1px solid var(--rule); opacity: var(--arrived, 1); }
-.bar nav { position: relative; height: 100%; display: flex; align-items: center; justify-content: flex-end; gap: 28px; padding-inline: var(--side); }
-.bar nav a, .bar nav button { color: var(--ink); text-decoration: none; font-weight: 600; font-size: 16px; line-height: 1; padding: 10px 0 6px; background: none; border: 0; }
+/* what people say */
+.script { font-family: Yellowtail, 'Brush Script MT', cursive; font-weight: 400; letter-spacing: 0; line-height: .92; margin: 0; }
+/* what the road says */
+.huge { font-size: clamp(4rem, 13.2vw, 13rem); font-weight: 900; letter-spacing: -.055em; line-height: .84; }
+
+.bar { position: fixed; inset: 0 0 auto; height: var(--bar); z-index: 20; color: var(--paint); }
+.bar::before { content: ''; position: absolute; inset: 0; background: var(--paint); transform: translateY(-100%); transition: transform .25s; }
+.bar.past { color: var(--ink); } .bar.past::before { transform: none; }
+.bar nav { position: relative; height: 100%; display: flex; align-items: center; gap: 28px; padding-inline: var(--side); }
+.bar nav a, .bar nav button { color: inherit; text-decoration: none; font-weight: 600; font-size: 16px; line-height: 1; padding: 10px 0 6px; background: none; border: 0; }
 .bar nav a:hover, .bar nav button:hover { text-decoration: underline; text-decoration-thickness: 2px; }
-.mark { position: fixed; left: 0; top: 0; z-index: 21; color: var(--ink); text-decoration: none; font-weight: 900; line-height: 1; letter-spacing: -.045em; white-space: nowrap; font-size: 30px; transform: translate(var(--side), 19px); transform-origin: 0 0; }
-.js .mark { font-size: 200px; transform-origin: 50% 100%; }
-/* worn by tyres while it is on the road */
-.mark.painted { -webkit-mask: url(media/worn.png) 0 0 / 700px; mask: url(media/worn.png) 0 0 / 700px; }
+.bar nav .mark { font-size: 30px; font-weight: 900; letter-spacing: -.045em; margin-right: auto; text-decoration: none; }
 
 /* ---------- the top ---------- */
-.top { position: relative; height: 100svh; min-height: 560px; overflow: hidden; background: #b98a5c; }
-.top > video { position: absolute; inset: 15% 0 0; width: 100%; height: 85%; object-fit: cover; object-position: 52% 50%; }
-.top::after { content: ''; position: absolute; inset: 0 0 38%; background: linear-gradient(#fdf6ea 25%, #fdf6eab0 58%, #fdf6ea00); }
-.say { position: relative; z-index: 2; text-align: center; padding: clamp(80px, 11.5svh, 140px) var(--side) 0; }
-.say h1 { font-size: clamp(2.3rem, 5.3vw, 5rem); font-weight: 800; }
-.say p { font-size: clamp(1.05rem, 1.5vw, 1.3rem); font-weight: 500; max-width: 38em; margin: .8em auto 1.3em; line-height: 1.45; }
-.say .sign { margin: 0 5px 10px; }
+.top { position: relative; height: 100svh; min-height: 600px; overflow: hidden; background: #2d5f8f; color: var(--paint); display: flex; flex-direction: column; justify-content: space-between; }
+.top > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 47% 60%; }
+.top::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0b2a4a8c, #0b2a4a4d 45%, #0b2a4a00 60%, #10151a00 62%, #10151ad9); }
+.top h1 { position: relative; z-index: 2; font-size: min(17.5vw, 35svh); padding: calc(var(--bar) + 1.5svh) var(--side) 0; transform: rotate(-4deg); transform-origin: 50% 60%; text-shadow: 0 .03em .12em #0b2a4a80; }
+.top h1 span { display: block; } .top h1 span:first-child { padding-left: 1%; } .top h1 span:last-child { text-align: right; padding-right: 1%; margin-top: -.12em; }
+.say { position: relative; z-index: 2; display: flex; align-items: end; justify-content: space-between; gap: 24px 48px; padding: 0 var(--side) clamp(22px, 4svh, 44px); }
+.say p { font-size: clamp(1.1rem, 1.6vw, 1.45rem); font-weight: 600; max-width: 29em; margin: 0; line-height: 1.35; }
+.say div { flex: none; } .say .sign { margin-left: 8px; }
 
-/* ---------- the trailer ---------- */
-.trailer { padding-block: clamp(56px, 9vw, 120px) clamp(48px, 7vw, 96px); }
-.film { position: relative; background: var(--road); border-radius: 14px; overflow: hidden; aspect-ratio: 16 / 9; }
+/* ---------- the trailer, on cab yellow ---------- */
+.school { background: var(--middle); padding-block: clamp(64px, 9vw, 140px); }
+.school .huge { max-width: 6.2em; margin-bottom: clamp(36px, 5vw, 72px); text-wrap: balance; }
+.film { position: relative; background: var(--road); overflow: hidden; aspect-ratio: 16 / 9; }
 .film video { width: 100%; height: 100%; object-fit: cover; }
 .film button { position: absolute; right: 18px; top: 18px; }
 
-/* ---------- play, simulate, replay ---------- */
-.three { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(28px, 5vw, 80px); padding-bottom: clamp(64px, 9vw, 130px); }
-.verbs { position: sticky; top: calc(50vh - 1.6em); align-self: start; font-size: clamp(3.2rem, 7.6vw, 7.2rem); font-weight: 900; line-height: .98; letter-spacing: -.045em; margin: 14vh 0 20vh; }
-.verbs a { display: block; width: fit-content; color: #c9d0d6; text-decoration: none; transition: color .25s; }
-.verbs a.on { color: var(--ink); }
-.verbs a:hover { color: var(--soft); } .verbs a.on:hover { color: var(--ink); }
-.what { min-height: 88vh; display: flex; flex-direction: column; justify-content: center; }
-.what h3 { display: none; }
-.what p { font-size: 1.16rem; line-height: 1.5; margin: 26px 0 16px; max-width: 34em; }
-.clip { border-radius: 14px; overflow: hidden; background: var(--road); aspect-ratio: 16 / 9; }
-.clip video, .clip img { width: 100%; height: 100%; object-fit: cover; }
-
-.clip.six { aspect-ratio: 1288 / 1096; max-height: 66vh; width: fit-content; max-width: 100%; }
-.clip.six video { width: auto; max-width: 100%; }
-.walkers .clip video { object-position: 50% 88%; }
+/* ---------- play, simulate, replay: a colour each ---------- */
+.way { color: var(--paint); padding-block: clamp(64px, 9vw, 140px); }
+.way.play { background: var(--bridge); } .way.simulate { background: var(--sign); } .way.replay { background: var(--road); padding-bottom: clamp(24px, 4vw, 60px); }
+.way .words { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 24em); gap: 24px clamp(24px, 4vw, 64px); align-items: end; margin-bottom: clamp(32px, 4.5vw, 64px); }
+.way .huge { grid-row: span 2; }
+.way .words p { font-size: 1.16rem; line-height: 1.5; font-weight: 500; margin: 0; }
+.way .run { background: #0003; margin: 0; } .way .run button { background: none; color: var(--paint); }
+.way .clip { background: #0003; aspect-ratio: 16 / 9; overflow: hidden; }
+.way .clip.six { aspect-ratio: 1288 / 1096; }
+.way .clip video { width: 100%; height: 100%; object-fit: cover; }
 
 /* a command, with a button that copies it */
 .run { position: relative; margin: 0 0 1.2em; background: var(--pale); border-radius: 10px; padding: 15px 78px 12px 18px; line-height: 1.55; }
@@ -80,7 +81,7 @@ pre i { font-style: normal; color: var(--soft); }
 
 /* ---------- one drive, seen five ways ---------- */
 .senses { background: var(--road); color: var(--paint); padding-block: clamp(64px, 8vw, 116px); }
-.senses h2, .walkers h2, .cities h2 { font-size: clamp(2.2rem, 4.8vw, 4.2rem); }
+.senses h2 { font-size: clamp(2.2rem, 4.8vw, 4.2rem); }
 .senses .lead { font-size: 1.16rem; line-height: 1.5; max-width: 40em; margin: 20px 0 34px; color: #d5dbe0; }
 .eye { display: grid; grid-template-columns: minmax(0, 1fr) clamp(150px, 19%, 232px); gap: 12px; }
 .main { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #111; touch-action: pan-y; cursor: ew-resize; }
@@ -105,18 +106,22 @@ pre i { font-style: normal; color: var(--soft); }
 .key span::before { content: ''; display: inline-block; width: 14px; height: 14px; border: 2.5px solid var(--c); border-radius: 3px; margin-right: 8px; vertical-align: -1px; }
 
 /* ---------- people ---------- */
-.walkers { padding-block: clamp(72px, 10vw, 150px); }
-.walkers .clip { margin-top: 40px; aspect-ratio: 21 / 9; }
-.pair { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 24px clamp(32px, 6vw, 90px); align-items: end; }
-.pair p { font-size: 1.16rem; line-height: 1.5; margin: 0; }
+.walkers { position: relative; min-height: min(100vh, 62vw); display: flex; align-items: end; background: #000; color: var(--paint); overflow: hidden; }
+.walkers > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 80%; }
+.walkers::after { content: ''; position: absolute; inset: 55% 0 0; background: linear-gradient(#0000, #000c 80%); }
+.walkers .wide { position: relative; z-index: 1; width: 100%; display: grid; grid-template-columns: auto minmax(0, 27em); justify-content: space-between; align-items: end; gap: 20px 48px; padding-bottom: clamp(28px, 4vw, 60px); }
+.walkers .script { font-size: clamp(4rem, 10.5vw, 11rem); transform: rotate(-4deg); white-space: nowrap; }
+.walkers p:last-child { font-size: 1.1rem; line-height: 1.5; margin: 0; }
 
-/* ---------- cities: the signs are the real ones' colours ---------- */
-.cities { padding-bottom: clamp(72px, 9vw, 130px); }
-.cities .both { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(20px, 3vw, 44px); margin-top: 40px; }
-.blade { display: inline-block; font-weight: 800; font-size: clamp(1.4rem, 2.5vw, 2.1rem); line-height: 1; letter-spacing: -.01em; padding: 17px 20px 11px; border-radius: 6px; position: relative; margin: -30px 0 18px 22px; z-index: 1; }
-.blade.ny { background: var(--sign); color: #fff; box-shadow: inset 0 0 0 2px var(--sign), inset 0 0 0 3.5px #fff; }
-.blade.sf { background: #fff; color: #111; box-shadow: inset 0 0 0 3px #111; }
-.city p { margin-bottom: 14px; }
+/* ---------- cities ---------- */
+.cities { display: grid; grid-template-columns: 1fr 1fr; }
+.city { position: relative; min-height: min(88vh, 60vw); display: flex; align-items: end; color: var(--paint); overflow: hidden; background: var(--road); }
+.city video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.city:last-child video { object-position: 56% 50%; }
+.city::after { content: ''; position: absolute; inset: 45% 0 0; background: linear-gradient(#10151a00, #10151ad9 80%); }
+.city div { position: relative; z-index: 1; padding: 0 var(--side) clamp(28px, 4vw, 56px); }
+.city h2 { font-size: clamp(2.8rem, 6.4vw, 6.4rem); font-weight: 900; letter-spacing: -.05em; line-height: .9; margin-bottom: .25em; }
+.city p { margin: 0; max-width: 30em; }
 
 /* ---------- the crossing into the docs ---------- */
 .zebra { height: clamp(90px, 13vw, 170px); background: repeating-linear-gradient(90deg, var(--paint) 0 clamp(26px, 4vw, 58px), var(--road) 0 clamp(52px, 8vw, 116px)) center / auto 74% no-repeat var(--road); background-size: 100% 74%; }
@@ -139,17 +144,19 @@ table { border-collapse: collapse; width: 100%; font-size: 16.5px; line-height: 
 th { text-align: left; font-weight: 700; } th, td { padding: 11px 18px 8px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
 td:first-child { white-space: nowrap; }
 kbd { font: 600 15px/1 Overpass, sans-serif; border: 1.5px solid var(--ink); border-bottom-width: 3px; border-radius: 6px; padding: 6px 8px 3px; display: inline-block; }
-footer { background: var(--road); color: #d5dbe0; padding-block: 46px; font-size: 16px; } footer a { color: #fff; } footer p { max-width: 46em; margin: 0 0 .7em; }
+footer { background: var(--middle); overflow: hidden; text-align: center; padding-top: clamp(56px, 8vw, 120px); }
+footer .script { font-size: clamp(3rem, 7vw, 7rem); transform: rotate(-4deg); }
+footer .name { font-size: 28vw; font-weight: 900; letter-spacing: -.06em; line-height: .8; margin: .02em 0 -.02em; white-space: nowrap; }
 
 @media (max-width: 900px) {
-  .three { display: block; } .verbs { display: none; } .what { min-height: 0; margin-bottom: 64px; } .what h3 { display: block; font-size: 3.2rem; font-weight: 900; letter-spacing: -.045em; margin-bottom: 18px; }
+  .way .words, .walkers .wide, .cities { grid-template-columns: minmax(0, 1fr); } .say { flex-direction: column; align-items: start; } .say .sign { margin: 0 6px 0 0; } .walkers { min-height: 92svh; } .city { min-height: 78svh; }
   .eye { grid-template-columns: 1fr; } .around { grid-template: 1fr / repeat(4, 1fr); gap: 8px; } .small { aspect-ratio: 1; }
-  .pair, .cities .both { grid-template-columns: 1fr; } .cities .both { gap: 48px; }
   .docs { display: block; } .toc { position: static; max-height: none; margin-bottom: 56px; } .toc ul { columns: 2; }
-  .walkers .clip { aspect-ratio: 4 / 3; } .tools output { margin: 6px 0 0; width: 100%; }
+  .tools output { margin: 6px 0 0; width: 100%; }
 }
 @media (max-width: 560px) {
   body { font-size: 17px; } .bar nav { gap: 18px; } .bar nav .motion { display: none; } .small figcaption { font-size: 12px; left: 4px; bottom: 4px; padding: 5px 6px 3px; }
-  .wipe::after { transform: scale(.8); } td:first-child { white-space: normal; } .film button { right: 10px; top: 10px; }
+  .wipe::after { transform: scale(.8); } td:first-child { white-space: normal; } .film button { right: 8px; top: 8px; padding: 13px 14px 9px; font-size: 15px; } .way .run { font-size: 16px; } .way .clip, .film { margin-inline: calc(-1 * var(--side)); } .walkers .script { white-space: normal; font-size: 21vw; }
+  .top h1 { font-size: 24.5vw; padding-top: calc(var(--bar) + 5svh); }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }

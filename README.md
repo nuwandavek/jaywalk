@@ -1,11 +1,11 @@
 # jaywalk
 
-**Test your driving agent before it meets a jaywalker.**
+**Hey! I'm drivin' here!** Driving school for robots.
 
 A driving simulator with the real streets of New York and San Francisco, busy traffic, and people who don't always look.
 Drive it yourself in the browser, or let your own program drive it from Python.
 
-![A cab in a crowd on Times Square](docs/media/times-square.jpg)
+![A red sports car on the Golden Gate Bridge](docs/media/golden-gate.jpg)
 
 ## Start
 
@@ -24,7 +24,7 @@ uv run jaywalk doctor
 
 ## Play
 
-You drive, in the browser: a cab, a bus, a fire engine, wherever you like.
+You drive, in the browser: a sports car over the Golden Gate Bridge, a bus down 5th Avenue, whatever you like.
 
 ```bash
 uv run jaywalk play sf
@@ -34,7 +34,7 @@ uv run jaywalk play sf
 
 ## Simulate
 
-A program drives, in many drives at once, and gets a score for each.
+Create scenes and test your own driving agent in them, many at once. Each drive gets a score.
 
 ```bash
 uv run jaywalk sim sf --workers 6
@@ -50,7 +50,7 @@ Every camera in step with the map and the plots. Runs made with `--depth` have d
 uv run jaywalk show
 ```
 
-![The results page during a drive on Mason Street](docs/media/replay.gif)
+![The results page of a drive that hits somebody: five cameras, depth, map and plots](docs/media/replay.gif)
 
 ## Your own agent
 

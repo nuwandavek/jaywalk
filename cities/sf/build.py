@@ -1,6 +1,6 @@
 """Put our driving sim into the local copy of ridearoundsf.com: original/ -> game/. Run it again after every change:
     python3 cities/sf/build.py
-The city's own code stays as it is. Added are the shared scripts, city.js, and one small module that lets its lamps show our lights."""
+The city's own code stays as it is, but for one line about shadows. Added are the shared scripts, city.js, and one small module that lets its lamps show our lights."""
 import os
 import re
 import shutil
@@ -41,6 +41,10 @@ def main():
     signals, = (KEEP / 'assets').glob('signals-*.js')
     (SITE / 'assets/signals-own.js').write_text(signals.read_text())
     (SITE / 'assets' / signals.name).write_text(LIGHTS)
+    light, = (KEEP / 'assets').glob('light-*.js')                    # shadows on a bridge: the camera's height counts from the deck, not from the water
+    to = SITE / 'assets' / light.name
+    to.unlink(missing_ok=True)                                      # it was the same file under a second name
+    to.write_text(once(light.read_text(), 't.world.height(a.position.x,a.position.z)-12', 't.world.ground(a.position.x,a.position.z,a.position.y).y-12'))
     (SITE / 'cab').mkdir(exist_ok=True)
     kinds, = (KEEP / 'assets').glob('kinds-*.js')                    # the sizes of its cars
     (SITE / 'cab/kinds.js').write_text(f"export * from '../assets/{kinds.name}';\n")
