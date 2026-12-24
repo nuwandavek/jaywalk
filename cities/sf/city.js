@@ -8,9 +8,10 @@ const HOUR = 14, NEAR = 260;                                           // metres
 let ctx, city, brain, car, cars, people;
 
 /* ask the game for the start, and to leave out what moves on its own or belongs to a visit in the browser */
-B.home = { x: 1458.4, z: -3529.4, yaw: 1.41 };                         // the top of the crooked block of Lombard Street
+const HOME = { x: 1458.4, z: -3529.4, yaw: 1.41, street: 'Lombard Street', place: 'Russian Hill' };      // the top of the crooked block
+B.setup?.({ title: 'San Francisco', home: HOME, traffic: { light: { cars: 14, people: 30 }, normal: { cars: 34, people: 70 }, busy: { cars: 60, people: 130 } } });
 const address = location.pathname + location.search;
-{ const { x, z, yaw } = B.start, q = new URLSearchParams({ at: [x, z, yaw * 180 / Math.PI], traffic: 0, q: B.live ? B.graphics : { fast: 'high', low: 'low' }[B.graphics] ?? 'high', hour: HOUR, unseen: 0,
+{ const { x, z, yaw } = B.start, q = new URLSearchParams({ at: [x, z, yaw * 180 / Math.PI], traffic: 0, q: B.live ? { fast: 'low', best: 'high' }[B.graphics] ?? 'medium' : { fast: 'high', low: 'low' }[B.graphics] ?? 'high', hour: HOUR, unseen: 0,
     skip: 'journey,guide,rider,wheels,phone,sound,cab,cablecar,streetcar,life,trail' });
   history.replaceState(null, '', location.pathname + '?' + q); }
 
@@ -194,7 +195,7 @@ async function open() {
 }
 /* ---------- for the playable game ---------- */
 const PLACES = {
-  'Lombard Street': B.home,
+  'Lombard Street': HOME,
   'Painted Ladies': { x: 420.0, z: -606.2, yaw: 2.981 },
   'Castro': { x: 255.7, z: 1349.0, yaw: -0.065 },
   'Columbus Avenue': { x: 2217.7, z: -3530.5, yaw: 2.290 },
@@ -208,10 +209,10 @@ const PLACES = {
   'Twin Peaks': { x: -873.3, z: 2276.5, yaw: 1.892 },
 };
 B.city = {
-  title: 'San Francisco', places: PLACES,
+  places: PLACES,
   choose,
   there: (x, z, r) => city.world.settled(x, z, r),
-  road(x, z, yaw) { const e = ctx.graph.street(x, z); if (!e) return null; const s = e.edge, i = map.edges[s.i ?? ctx.graph.edges.indexOf(s)], own = i.strips.filter(k => k.kind === 4), dx = e.dx, dz = e.dz; let on = own.filter(k => k.dir === (Math.sin(yaw) * dx - Math.cos(yaw) * dz >= 0 ? 1 : -1)); if (!on.length) on = own; if (!on.length) return null; const k = on[0]; return { x: e.x - dz * k.at, z: e.z + dx * k.at, yaw: Math.atan2(dx * k.dir, -dz * k.dir) }; },
+  road: (x, z, yaw) => brain.road(x, z, yaw),
   open, parked, step: async dt => step(dt),
   async ready(full) {
     const w = city.world, far = full ? 420 : NEAR;

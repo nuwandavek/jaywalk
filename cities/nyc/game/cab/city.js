@@ -1,10 +1,100 @@
-/* New York for the test bench: what shared/bench.js needs to know about this game. */
+/* New York: what shared/bench.js (a program drives), shared/play.js (a person drives) and the patched game (build.py) need to know.
+   The game calls CABX.*; CABX calls CABLIB() and CABSET(), which build.py puts into the game. With ?bike in the address it is the original bike ride. */
 (() => {
-const B = globalThis.CABBENCH; if (!B) return;
-B.settings = { vehicle: B.vehicle, camera: 'chase', distance: 'near', graphics: B.graphics ?? 'fast', traffic: 'normal', paint: 'silver',
-  intro: false, sound: false, voices: false, text: false, speed: false, minimap: false, plots: false };
+const B = globalThis.CABBENCH ?? globalThis.CABPLAY, CAB = globalThis.CAB = !!B;
+document.documentElement.classList.toggle('cab', CAB);
+/* ---------- what is only here ---------- */
+/* metres: close = full detail, middle = simple buildings, props = scale of street-object distances (210 is normal) */
+const REACH = { near: { close: 120, middle: 280, props: 210 }, medium: { close: 140, middle: 440, props: 230 }, far: { close: 170, middle: 640, props: 250 } };
+const ROOM = { near: .7, medium: .8, far: 1 };
+const HOME = { x: -386.8, z: -1332.2, yaw: 1.37, street: 'Perry Street', place: 'West Village' };
+B?.setup?.({ title: 'New York', home: HOME, traffic: { light: { cars: 30, people: 70 }, normal: { cars: 70, people: 200 }, busy: { cars: 140, people: 400 } }, defaults: { graphics: 'fast' }, hours: [0, 23.75], more: [
+  { key: 'distance', label: 'Distance', part: 'speed', first: 'near', of: { near: 'Near', medium: 'Medium', far: 'Far' }, reload: true },
+  { key: 'intro', label: 'Opening flight', part: 'speed', first: false, reload: true },
+  { key: 'voices', label: 'Dialogue', part: 'screen', first: true }] });
+if (globalThis.CABBENCH) B.settings = { vehicle: B.vehicle, distance: 'near', graphics: B.graphics ?? 'fast', intro: false, sound: false, voices: false };
+const s = B?.settings ?? {}, booted = { ...s }, query = new URLSearchParams(location.search);
+const SEEN = 125, TINY = /^(warm|shop\.steps|litter|falling)/;         // cones, crates, benches... show from at least this far
+/* walk-in shop interiors are no use to a driver (about 400 MB); with Near, the distant city (about 250 MB) waits until the big map is first opened */
+const unused = () => ['rooms', 'rider.body', 'rider.motion', ...(booted.distance !== 'near' || booted.intro ? [] : ['far'])];
+let ctx = null, garage = null, mine = null, rows = null, drawn = null;
+const layers = (mesh, casts) => { mesh.layers.disableAll(); mesh.layers.enable(0); if (casts) { mesh.layers.enable(1); mesh.layers.enable(2); } };
+/* our car, as the shared garage draws it */
+async function choose(name) {
+  GARAGE.fit(name); globalThis.CABSET(X.spec());
+  garage ??= GARAGE.open(X.kit(ctx.scene), [name]);
+  await (await garage).learn(name); if (B.vehicle !== name) return;
+  if (mine) ctx.scene.remove(mine.root); mine = (await garage).car(name); mine.root.visible = false; rows ??= (await garage).row();
+}
+const X = globalThis.CABX = {
+  s, get car() { return mine; },
+  spec() { const [length, width, height, front, rear] = GARAGE.VEHICLES[B.vehicle].size; GARAGE.fit(B.vehicle); return { front, rear, body: { radius: width * .48, ends: length / 2 - width * .48 }, half: [length / 2, width / 2, height] }; },
+  kit: scene => ({ ...globalThis.CABLIB(), scene, layers }),
+  stock: async (models, wanted) => (await garage).stock(models, wanted),
+  row: () => rows,                                                      // draws the garage's cars in the traffic
+  plain: CAB && !s.intro,                                               // go straight to the street, without waiting for the loading picture
+  tier: () => query.get('q') ?? { fast: 'low', balanced: 'standard', best: 'high' }[booted.graphics] ?? 'low',
+  quality: q => CAB && q.tier !== 'phone' ? Object.assign(q, REACH[s.distance], B.amount) : q,
+  /* the game reserves its city memory once, up front: reserve less when less is shown. Shapes and words stay whole: they fill up while driving, and enlarging them on the way costs a hiccup */
+  room(full) { if (!CAB) return full; const out = { ...full }; for (const n of ['vertices', 'triangles', 'view', 'shadow']) out[n] = Math.round(full[n] * ROOM[booted.distance]); return out; },
+  workers: n => CAB && booted.distance === 'near' ? Math.min(n, 4) : n,
+  /* keep the simplest version of a street object until SEEN, instead of dropping it at 25-55 m */
+  reach(name, levels) { const last = levels?.at?.(-1); return !CAB || !last || last.to < 20 || last.to >= SEEN || TINY.test(name) ? levels : [...levels.slice(0, -1), { ...last, to: SEEN }]; },
+  /* start where you left off, without the flight over the city */
+  options(t) { const { x, z, yaw } = B.start ?? HOME; return [s.intro ? null : { x, z, yaw }, { ...t, get: k => k === 'ride' && !s.intro ? 'back' : k === 'no' ? [t.get(k), ...unused()].filter(Boolean).join() : t.get(k) }]; },
+  progress: part => B?.progress?.(part),
+  start(e) { if (!CAB) return; X.ctx = ctx = e; choose(B.vehicle).catch(e => console.error('the car did not load', e)); },
+  /* once a picture, with the place of the car between two steps */
+  frame(Q, on) {
+    drawn = Q;
+    mine?.set({ at: Q.at, turn: Q.turn, steer: Q.steer, rolled: Q.wheelFront * X.rolls, brake: +(ctx.rider.braking > .1), night: ctx.sky.night ?? 0, paint: B.paint ?? GARAGE.PAINTS.silver, seen: on && B.outside !== false });
+  },
+};
+if (!CAB) return;
+
+/* ---------- a person drives ---------- */
+if (B.live) {
+  const STREETS = () => globalThis.CABBENCH_STREETS, NONE = new Set(), P = globalThis.CABPHYS; let flying = false, ready = false;
+  globalThis.__director = { frame(dt) { if (!ready || flying) return ready && B.frame(dt); B.camera(ctx.camera, dt); B.frame(dt); } };
+  const words = () => document.documentElement.classList.toggle('no-voices', !s.voices);
+  words();
+  B.city = {
+    veil: true, choose,
+    async open() {
+      for (let i = 0; !(mine && P.car && B.brain && (s.intro || ctx.rider.state === 'riding') && document.querySelector('#loading.gone, #cover.gone') || i > 60 && mine && P.car && B.brain && !document.getElementById('cover')); i++) { if (i > 2400) throw Error('the city did not finish loading'); await B.wait(50); }
+      ctx.canvas = document.getElementById('view'); flying = ctx.rider.state !== 'riding'; ctx.bus.on('map.fly', ({ phase }) => { flying = phase !== 'street'; }); ready = true;
+      return { ctx, P };
+    },
+    pose: () => drawn, away: () => flying,
+    pause(on) { ctx.clock.paused = on; },
+    hour(h) { ctx.sky.hour = h; ctx.bus.send('hour', h); },
+    there() { const block = STREETS()?.missing(35, NONE); return !block || block === 'news'; },
+    road: (x, z, yaw) => B.brain.road(x, z, yaw),
+    jumped: to => ctx.bus.send('jump', to),
+    sound(on) { ctx.bus.send('mute', !on); if (on) ctx.bus.send('gesture', undefined); },
+    horn: () => ctx.bus.send('bell', undefined),
+    changed(key, value) { if (key === 'distance') Object.assign(ctx.quality, REACH[value]); if (key === 'voices') words(); },
+    extras: [{ name: 'City map', open: () => ctx.bus.send('map.open', undefined) }, { name: 'Credits', open: () => globalThis.CABCREDITS() }],
+    places: {
+      'Perry Street': HOME,
+      'Times Square': { x: 1073.0, z: -3626.3, yaw: -2.631 },
+      'Flatiron': { x: 614.5, z: -1549.4, yaw: -2.646 },
+      '5th Avenue, Midtown': { x: 1858.2, z: -3845.9, yaw: -2.658 },
+      'Central Park West': { x: 1582.6, z: -5137.8, yaw: .507 },
+      'Park Avenue': { x: 1550.0, z: -2599.2, yaw: .497 },
+      'Harlem, 125th Street': { x: 3302.2, z: -10483.8, yaw: -.628 },
+      'Broadway, SoHo': { x: 26.3, z: 185.3, yaw: -2.574 },
+      'Canal Street': { x: -887.1, z: -190.1, yaw: 1.696 },
+      'Brooklyn Bridge': { x: -294.8, z: 1268.8, yaw: -1.945 },
+      'The Battery': { x: -1332.2, z: 2006.2, yaw: .27 },
+      'FDR Drive': { x: -1344.8, z: 2016.5, yaw: .275 },
+    },
+  };
+  return;
+}
+
+/* ---------- a program drives ---------- */
 const wantsPeople = B.people > 0, wait = B.wait;
-let ctx;
 
 /* the game's random numbers, by name, so that a stream can start again */
 const streams = {};
@@ -101,7 +191,7 @@ function parked(x, z, far) {
 async function open() {
   for (let i = 0; ; i++) {
     const w = globalThis.__fw;
-    if (w?.ready !== undefined && globalThis.CABX.car && globalThis.CABPHYS?.car && B.traffic?.graph && w.ctx.rider.state === 'riding' && B.traffic.runners().some(r => r.live) && CABPHYS.tiles.size && !w.waiting().length) break;
+    if (w?.ready !== undefined && mine && globalThis.CABPHYS?.car && B.traffic?.graph && w.ctx.rider.state === 'riding' && B.traffic.runners().some(r => r.live) && CABPHYS.tiles.size && !w.waiting().length) break;
     if (i > 1200) throw Error('the city did not finish loading');
     await wait(50);
   }

@@ -1,0 +1,4 @@
+/* New York's own screen gives way to shared/play.css: only its discoveries stay (with "Street names" on), what people say, and the big map.  .cab: not with ?bike. */
+.cab #loading { display: none; }
+html.cab #ui > .ride .stage > :not(.card), html.cab #ui > .ride .frame, html.cab #ui > .ride > .pause, .cab .tricks-said { display: none !important; }
+html:has(.drive.no-text) .ride .card, .no-voices .fw-words { display: none !important; }

@@ -69,17 +69,18 @@ body { user-select: none; -webkit-user-select: none; }
 </style>
 <link rel="preload" href="cab/figtree-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="cab/figtree-500.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="cab/cab.css">
+<link rel="stylesheet" href="cab/play.css">
+<link rel="stylesheet" href="cab/city.css">
 <script src="cab/physics.js"></script>
+<script src="cab/brain.js"></script>
 <script src="cab/bench.js"></script>
-<script src="cab/city.js"></script>
 <script src="cab/plots.js"></script>
 <script src="cab/picker.js"></script>
 <script src="cab/garage.js"></script>
-<script src="cab/brain.js"></script>
 <script src="cab/people.js"></script>
+<script src="cab/play.js"></script>
 <script src="cab/traffic.js"></script>
-<script src="cab/cab.js"></script>
+<script src="cab/city.js"></script>
 </head>
 <body>
 <canvas id="view" tabindex="0"></canvas>
@@ -91,7 +92,7 @@ body { user-select: none; -webkit-user-select: none; }
 <span></span>
 <p>Nothing moving? The city needs a browser from the last two or three years.</p>
 </div>
-<div id="loading" aria-hidden="true"></div><script>CABX.title()</script>
+<div id="loading" aria-hidden="true"></div>
 <script>
 // The game's script, or a part of it, did not come: said here, as nothing of it can.
 addEventListener('error', function (e) {

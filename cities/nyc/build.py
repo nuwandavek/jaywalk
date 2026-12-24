@@ -1,11 +1,10 @@
 """Turn the local Bike NYC copy into a driving game: vehicles, cameras, minimap and settings.
 
 Always patches from the untouched originals in ./original. All physics lives in ./shared/physics.js.
-Vehicles, cameras, render distances and the settings panel live in ./addon/cab.js.
+Keys, cameras, minimap and settings live in ./shared/play.js; what only this city needs is in city.js and traffic.js.
 Add ?bike to the address to ride the original bike.
 """
 import re
-import gzip
 import shutil
 import sys
 from pathlib import Path
@@ -17,10 +16,6 @@ MAIN = 'code/main-CGLIIyFK.js'
 CROWD = 'code/places-Daiy7iih.js'
 
 CLIMB = .3      # metres of step a wheel can climb; all other physics: shared/physics.js
-
-
-def gzip_or_plain(data):
-    return gzip.decompress(data) if data[:2] == b'\x1f\x8b' else data
 
 
 def patch(text, edits):
@@ -36,7 +31,7 @@ edits = [
     # physics: our car, and everything it hits, is handed to shared/physics.js
     ('pivot:1.25},RJ=', f'pivot:1.25}},CAB&&(LJ.climb={CLIMB}),RJ='),
     ('XJ=Ox[2],ZJ=-Dx[2],', 'XJ=CAB?CABX.spec().rear:Ox[2],ZJ=CAB?CABX.spec().front:-Dx[2],'),
-    ('step(e,t,n){let{moves:r,at:i}=this,a=this.speed;', 'step(e,t,n){if(CAB){this.ground=VJ(this.rear.under.surface);return CABPHYS.drive(this,e,t)}let{moves:r,at:i}=this,a=this.speed;'),
+    ('step(e,t,n){let{moves:r,at:i}=this,a=this.speed;', 'step(e,t,n){if(CAB){this.ground=VJ(this.rear.under.surface);return CABPHYS.drive(this,e,globalThis.CABPLAY?CABPLAY.keys():t)}let{moves:r,at:i}=this,a=this.speed;'),
     ('EX=jU(CX,$),$.bumped=', 'EX=jU(CX,$),CAB&&(CABPHYS.start(CX,t,new z),CABPHYS.car=$),$.bumped='),
     ('$.away?EX.up:$.rise,-Math.cos($.yaw)*$.speed),t.crank', '$.away?EX.up:$.rise,-Math.cos($.yaw)*$.speed),CAB&&CABPHYS.velocity(t.velocity),t.crank'),
     ('t.pitch=i(MX.pitch,$.pitch);', 't.pitch=i(MX.pitch,$.pitch)+(CAB?$.dive??0:0);'),
@@ -59,8 +54,6 @@ edits = [
     ('gX=-.13,', 'gX=CAB?0:-.13,'),
     ('xX=.9,SX=3.6,', 'xX=.9,SX=CAB?0:3.6,'),
     ('DX.halfLength=.9,DX.halfWidth=.32,DX.height=1.8;', 'DX.halfLength=.9,DX.halfWidth=.32,DX.height=1.8,CAB&&CABSET(CABX.spec());'),
-    # controls: space is a handbrake, no bike tricks
-    ('lY.free=RY.free||i(NY.free))}', 'lY.free=RY.free||i(NY.free),CAB&&(lY.hop&&(lY.brake=1,lY.go=0),lY.stand=lY.hop,lY.hop=lY.skid=lY.lift=lY.free=!1))}'),
     # start in a traffic lane; no docks, no walking, no shops
     ('n=au(CX.world,e,CX.sky.sunDir,t)??', 'n=(CAB?null:au(CX.world,e,CX.sky.sunDir,t))??'),
     ('t?(Q.waits=QX=!1,eZ=!0,tX(n)):nX(n)', 't&&!CAB?(Q.waits=QX=!1,eZ=!0,tX(n)):nX(n)'),
@@ -69,7 +62,6 @@ edits = [
     ('gw[t]=Array.from({length:i},(e,t)=>i-1-t)}},', 'gw[t]=Array.from({length:i},(e,t)=>i-1-t)}if(CAB){let n=new we,i=new z(1,1,1);CABX.rolls=Ex;CABX.start(e);CABPHYS.picture={take(e){let t=$r.findIndex(t=>t.name===e),n=uw[t],r=gw[t]?.pop();if(r===void 0)return null;if(n.count<=r){for(let e=n.count;e<r;e++)n.set(e,Sw);n.count=r+1}return n.jump(r),{t,n,r}},give({t:e,n:t,r:n}){t.set(n,Sw),gw[e].push(n)},put({n:e,r:t},r,a,o,s,c,l){e.set(t,n.compose(vw.set(r,a,o),yw.setFromEuler(bw.set(s,-c,0)),i),l,0,Gte(!1,0,!1,0,.3))}}}},'),
     ('n=Q.leftOn;for(let e of AS)RS[e].count=+!!t;', 'n=Q.leftOn;if(CAB){CABX.frame(Q,t);t=!1}for(let e of AS)RS[e].count=+!!t;'),
     ('a=this.shown??(', 'a=CAB?`none`:this.shown??('),
-    ('`here soft`,p.box,f.line)', '`here soft`,p.box,...(CAB?[CABX.plots()]:[]),f.line)'),
     # the test bench (shared/bench.js and city.js): only when the page is opened by jaywalk/
     ('se(e),ce(),ln(8),await zm(h)', 'se(e),globalThis.CABBENCH?CABBENCH.look(()=>ce()):ce(),ln(8),await zm(h)'),
     # several cameras: what the game remembers about the last picture is kept for each of them; the world itself follows one fixed view
@@ -90,54 +82,29 @@ edits = [
     ('random:e=>Bc(e,r.seed)', 'random:e=>globalThis.CABBENCH?CABBENCH.random(e,()=>Bc(e,r.seed+CABBENCH.seed)):Bc(e,r.seed)'),
     ('this.scaled=this.paced?rh.share:1;let n=Math.max(this.share*this.scaled,Math.min(this.share,o', 'this.scaled=this.paced&&!globalThis.CABBENCH?rh.share:1;let n=Math.max(this.share*this.scaled,Math.min(this.share,o'),
     ('this.scaled=this.paced?rh.share:1;let n=Math.max(this.share*this.scaled,Math.min(this.share,t', 'this.scaled=this.paced&&!globalThis.CABBENCH?rh.share:1;let n=Math.max(this.share*this.scaled,Math.min(this.share,t'),
-    # cameras
-    ('OW={x:.05,y:1.475,z:.295}', 'OW=CAB?CABX.spec().eye:{x:.05,y:1.475,z:.295}'),
-    ('this.tip=r-Math.max(0,(AW-this.fov)/2)*RW*.95}', 'this.tip=r-Math.max(0,(AW-this.fov)/2)*RW*.95,CAB&&(this.fov=70,this.tip=-.05)}'),
-    ('cW=3,lW=50,uW=56,', 'cW=CAB?CABX.spec().back:3,lW=50,uW=CAB?62:56,'),
-    ('l=.41999999999999993+3.5*', 'l=(CAB?CABX.up:.42)+3.5*'),
-    ('function GU(e,t,n){let r=', 'function GU(e,t,n){if(CAB)return 0;let r='),      # no hand-held camera sway
     # the distant city: when left out at startup, start it the first time the big map opens
     ('async function _e(){p&&P.stand(he,!1),await ge(',
      'if(CAB&&!r.shot&&!c.some(e=>e.system.name===`far`)){let t=!1;x.on(`map.fly`,({phase:e})=>{if(t||e===`street`||!pe)return;t=!0;let n=L9["../far/system.ts"].system,i=c.findLastIndex(e=>/^(spans|water)/.test(e.system.name))+1;c.splice(i,0,{system:n,opening:!0,shown:!1}),te.set(n,{start:`far.start`,step:`far.step`,frame:`far.frame`}),ge([n])})}async function _e(){p&&P.stand(he,!1),await ge('),
+    # the screen, the keys and the cameras are those of shared/play.js: the game's own pause menu stays shut, and its minimap is not drawn
+    ('show(t=``){a||(a=eM.busy=!0,', 'show(t=``){CAB||a||(a=eM.busy=!0,'),
+    ('u||p.update()', 'u||CAB||p.update()'),
+    ('var RM,zM,BM;', 'globalThis.CABCREDITS=()=>LM(X.ctx.ui,()=>{});var RM,zM,BM;'.replace('X.ctx', 'CABX.ctx')),
     # sound
     ('let m=o&&t.pedalling&&this.turning>.6;', 'if(CAB){let e=Math.min(1,s/4),n=5.5,r=.72+.5*(s%n/n)*Math.min(1,s/n)+.05*Math.min(4,s/n);this.loop(`car.idle`,o?-36-12*e:-99,1+.12*e),this.loop(`car.drive`,o&&s>.4?(t.pedalling?-28:-35)+4*Math.min(1,s/8):-99,r)}let m=!CAB&&o&&t.pedalling&&this.turning>.6;'),
     ('let h=o&&!m&&s>.35?', 'let h=!CAB&&o&&!m&&s>.35?'),
     ('let v=l&&s>.6?t.braking:0;', 'let v=!CAB&&l&&s>.6?t.braking:0;'),
     ('bell(){this.bike.once(', 'bell(){CAB?this.bike.once(`horn.0`,-17):this.bike.once('),
-    # words
-    ('u5={pedal:`Pedal`', 'u5={pedal:CAB?`Drive`:`Pedal`'),
-    ('[`pedal`,`Pedal`]', '[`pedal`,CAB?`Drive`:`Pedal`]'),
-    ('brake:`Brake`,stand:', 'brake:CAB?`Brake, then reverse`:`Brake`,stand:'),
-    ('bell:`Bell`,', 'bell:CAB?`Horn`:`Bell`,'),
-    ('hop:`Hop`,skid:', 'hop:CAB?`Handbrake`:`Hop`,skid:'),
     ('hint(e){let{rider:t}', 'hint(e){if(CAB)return;let{rider:t}'),
-    ('hide:`Hide all this`},', 'hide:`Hide all this`},CAB&&[`stand`,`skid`,`wheelie`,`stoppie`,`hands`,`use`,`photo`].forEach(e=>delete u5[e]),'),
-    ('!(t&&A.view===`bars`)', '!(t&&!CAB&&A.view===`bars`)'),
     # the loading picture plays, but nothing waits for it
     ('n=0,r=!1,i=!t,a=!1,o=()=>{t?.end()', 'n=0,r=!1,i=!t||CABX.plain,a=!1,o=()=>{t?.end()'),
     ('t?.tell(n)))},ready()', 't?.tell(n),CABX.progress(n)))},ready()'),
     ('Promise.race([globalThis.__cover?.letters,', 'Promise.race([CABX.plain?0:globalThis.__cover?.letters,'),
-    ('t(e.ui,()=>{i.style.visibility=``})', 't(e.ui,()=>{i.style.visibility=``,CAB&&x(n)})'),
-    # the pause menu becomes the settings screen
-    ('function _(e,t){o=e,s=t,i.classList.toggle(`in`,t);', 'function _(e,t){if(CAB){o=`Settings`,s=t,i.classList.toggle(`in`,t),r.replaceChildren(...CABX.menu(i,p(),m())),r.scrollTop=0;return}o=e,s=t,i.classList.toggle(`in`,t);'),
-    ('{found:i,of:a}=h7();n.replaceChildren(', '{found:i,of:a}=h7();if(CAB){n.replaceChildren(r(`Resume`,T.hide),r(`City map`,()=>{T.hide(),e.bus.send(`map.open`,void 0)}),r(`Credits`,()=>{v()}),W8(`footer`,``,`\\u00a9 OpenStreetMap contributors`));return}n.replaceChildren('),
-    ('i.setAttribute(`aria-label`,`Paused`)', 'i.setAttribute(`aria-label`,CAB?`Settings`:`Paused`)'),
-    ('menu:`Pause`,', 'menu:CAB?`Settings`:`Pause`,'),
-    ('e(`Pause`,p9,', 'e(CAB?`Settings`:`Pause`,p9,'),
-    ('G8(``,()=>y.show(),`Pause`)', 'G8(``,()=>y.show(),CAB?`Settings`:`Pause`)'),
-    ('else if(e.code===`KeyP`)v.open()', 'else if(e.code===`KeyP`&&!CAB)v.open()'),
     # plain http over the network has no crypto.subtle: skip the download check there
     ('return n&&(await sp(o)!==n&&', 'return n&&(globalThis.crypto?.subtle&&await sp(o)!==n&&'),
     ('s&&await sp(s)===i?s:null', 's&&globalThis.crypto?.subtle&&await sp(s)===i?s:null'),
-    # a larger minimap needs a larger drawing behind it
-    ('X5=330,Z5=130,Q5=.42,', 'Q5=CABX.px,X5=260/Q5,Z5=55/Q5,'),
-    ('`277.2px`', '`520px`'),
-    ('update(){let{at:t,yaw:a}=e.rider;if(!(Math.max(', 'update(){CABX.px!==Q5&&(Q5=CABX.px,X5=260/Q5,Z5=55/Q5,m=NaN);let{at:t,yaw:a}=e.rider;if(!(Math.max('),
-    ('c.lineWidth=Math.max(n,e.width*.85)', 'c.lineWidth=Math.max(n*Math.max(1,.3/Q5),e.width*.85)'),
-    ('c.arc(n.x,n.z,r,0,7)', 'c.arc(n.x,n.z,r*Math.max(1,.17/Q5),0,7)'),
     # hand the add-on what it needs from the game
     ('function Rle(){', 'globalThis.CABLIB=()=>({Group:m,Mesh:Ee,Geometry:te,Attribute:B,Physical:ss,Color:pe,uniform:X,attribute:Xo,vec3:J,float:H,cars:e=>e.files.bytes(nw).then(LC),far:e=>e.files.bytes(rw).then(LC),Texture:_e,sample:W,uv:Ko,look:e=>Xte(e,.5)}),'
-     'globalThis.CABSET=e=>{CABX.up=e.up,cW=e.back,XJ=e.rear,ZJ=e.front,QJ=XJ+ZJ,LJ&&Object.assign(LJ,e.body),OW&&Object.assign(OW,e.eye),[DX.halfLength,DX.halfWidth,DX.height]=e.half};function Rle(){'),
+     'globalThis.CABSET=e=>{XJ=e.rear,ZJ=e.front,QJ=XJ+ZJ,LJ&&Object.assign(LJ,e.body),[DX.halfLength,DX.halfWidth,DX.height]=e.half};function Rle(){'),
     # render distance, memory and start-up
     ('C=Qy(r.tier??(', 'C=CABX.quality(Qy((CAB&&r.tier!==`phone`?CABX.tier():r.tier)??('),
     ('r.get(`hand`)===`1`?r.get:void 0,g);C.tier', 'r.get(`hand`)===`1`?r.get:void 0,g));C.tier'),
@@ -151,8 +118,6 @@ edits = [
     ('n.on(`mute`,e=>{j0=e}),', 'n.on(`mute`,e=>{j0=e}),CAB&&(j0=!CABX.s.sound),'),
     ('say(s,c,l,u){', 'say(s,c,l,u){if(CAB&&!CABX.s.voices)return!1;'),
     ('u=Y8(`silent`,!1);', 'u=CAB?!CABX.s.sound:Y8(`silent`,!1);'),
-    ('...e.quality.tier===`phone`?[]:[p],d(', '...CAB||e.quality.tier===`phone`?[]:[p],d('),
-    ('(e.view=e.view===`bars`?`chase`:`bars`,CX.bus.send(`view`,e.view))', '(CAB?CABX.nextView():(e.view=e.view===`bars`?`chase`:`bars`,CX.bus.send(`view`,e.view)))'),
 ]
 main = (KEEP / 'main.js')
 page = (KEEP / 'index.html')
@@ -165,7 +130,7 @@ text = main.read_text()
 start = text.count('view:`bars`')
 if start != 1:
     sys.exit(f'start view: {start} matches')
-edits.append(('view:`bars`', 'view:CAB?CABX.view:`bars`'))
+edits.append(('view:`bars`', 'view:CAB?`chase`:`bars`'))
 (SITE / MAIN).write_text(patch(text, edits))
 # the crowd: one more way in for the test bench. Browsers may keep the old copy of this file: the playable game does not need the change.
 crowd = KEEP / 'crowd.js'
@@ -184,31 +149,27 @@ if not crowd.exists():
 HUD = """
 <link rel="preload" href="cab/figtree-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="cab/figtree-500.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="cab/cab.css">
+<link rel="stylesheet" href="cab/play.css">
+<link rel="stylesheet" href="cab/city.css">
 <script src="cab/physics.js"></script>
+<script src="cab/brain.js"></script>
 <script src="cab/bench.js"></script>
-<script src="cab/city.js"></script>
 <script src="cab/plots.js"></script>
 <script src="cab/picker.js"></script>
 <script src="cab/garage.js"></script>
-<script src="cab/brain.js"></script>
 <script src="cab/people.js"></script>
+<script src="cab/play.js"></script>
 <script src="cab/traffic.js"></script>
-<script src="cab/cab.js"></script>
+<script src="cab/city.js"></script>
 </head>"""
 (SITE / 'cab').mkdir(exist_ok=True)
-for file in (*(SHARED / n for n in ('physics.js', 'bench.js', 'plots.js', 'picker.js', 'garage.js', 'brain.js', 'people.js')), HERE / 'city.js', HERE / 'traffic.js', *(HERE / 'addon' / n for n in ('cab.js', 'cab.css')), *(SHARED / 'people' / n for n in ('people.bin', 'people_colour.webp', 'people_mask.webp')), *(SHARED / 'cars' / n for n in ('cars.bin', 'sheet_a.webp', 'sheet_b.webp', 'sports.bin'))):
+for file in (*(SHARED / n for n in ('physics.js', 'brain.js', 'bench.js', 'plots.js', 'picker.js', 'garage.js', 'people.js', 'play.js', 'play.css', 'figtree-500.woff2', 'figtree-700.woff2')),
+             *(HERE / n for n in ('city.js', 'city.css', 'traffic.js', 'map.json')), *(SHARED / 'people' / n for n in ('people.bin', 'people_colour.webp', 'people_mask.webp')),
+             *(SHARED / 'cars' / n for n in ('cars.bin', 'sheet_a.webp', 'sheet_b.webp', 'sports.bin'))):
     shutil.copy2(file, SITE / 'cab' / file.name)
 html = page.read_text()
 i = html.index('</head>')
 html = html[:i] + HUD.strip('\n') + html[i + 7:]
-html = patch(html, [('<div id="loading" aria-hidden="true"></div>', '<div id="loading" aria-hidden="true"></div><script>CABX.title()</script>')])
-# the game's typeface, there from the first moment for the loading screen
-for weight, crate, size, at in re.findall(r'"ui/figtree-(\d+)\.woff2":\["\./([^"]+)","[^"]*",(\d+),(\d+),\d+\]', html):
-    data = gzip_or_plain((SITE / crate).read_bytes())[int(at):int(at) + int(size)]
-    if data[:4] != b'wOF2':
-        sys.exit(f'figtree-{weight} is not where it should be')
-    (SITE / 'cab' / f'figtree-{weight}.woff2').write_bytes(data)
 html = html.replace('<title>Ride a bike through New York</title>', '<title>Drive through New York</title>')
 (SITE / 'index.html').write_text(html)
 print(f'patched: {len(edits)} edits')

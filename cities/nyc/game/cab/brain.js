@@ -415,6 +415,12 @@ globalThis.BRAIN = ({ streets, footing, seed, cars, people, models, clock = { ti
   let tick = 0;
   const brain = {
     clock, movers, walkers, lights, graph, lanes,
+    /* the nearest place in a lane, driving more or less the way we look */
+    road(x, z, yaw) {
+      let best = null, least = 1e9; const n = graph.within(x, z, 60, list), at = spot();
+      for (let i = 0; i < n; i++) for (const l of lanes.of(list[i])) if (l.use === 'car') for (let s = Math.min(3, l.length / 2); s < l.length; s += 4) { l.path.at(s, 0, at); const far = Math.hypot(at.x - x, at.z - z) + 4 * Math.abs(wrap(at.yaw - yaw)); if (far < least) { least = far; best = { x: at.x, z: at.z, yaw: at.yaw }; } }
+      return best;
+    },
     traffic: { graph, lanes, signals: lights, models, put, remove, runners: () => runners, ground() {} },
     /* our own car: who the others look out for */
     ego: Object.assign(movers.all.find(m => m.kind === 'rider') ?? movers.add('rider'), { solid: true }),

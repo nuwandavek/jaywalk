@@ -35,18 +35,18 @@ REAL = {    # car: {test: (real value, allowed difference)}
     'gt': {'70-0 mph, m': (144 * FT, .07), 'cornering, g': (1.05, .07)},
 }
 TRACK = r"""
-(sizes => {
+(cars => {
   const P = CABPHYS, DT = 1 / 120, G = 9.81, vector = { x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; } };
   P.start({ world: { push() {} }, movers: { near: () => 0 } }, () => {}, vector);
   const under = { surface: 'ground.asphalt', kind: 'road' };
   const fresh = (name, u = 0) => {
-    P.fit(name, sizes[name]); Object.assign(P.me, { x: 0, z: 0, yaw: 0, vx: 0, vz: 0, w: 0, u, v: 0, push: 0, still: 0 });
+    P.fit(...cars[name]); Object.assign(P.me, { x: 0, z: 0, yaw: 0, vx: 0, vz: 0, w: 0, u, v: 0, push: 0, still: 0 });
     return { at: { x: 0, y: 0, z: 0 }, yaw: 0, speed: u, moves: { before() {}, knock() {} }, rear: { under, clear: 0, shut: 0 }, front: { under, clear: 0, shut: 0 }, away: false, effort: 0, braking: 0, standstill: 0,
       steer: 0, slope: 0, safe: {}, turned: { front: 0, rear: 0 }, bars: 0, lean: 0, accel: 0, since: 0, touched: 0, giving: 0, height() {}, bumped() {} };
   };
   const key = (go = 0, brake = 0, steer = 0) => ({ go, brake, steer, stand: false });
   const out = {};
-  for (const name in sizes) {
+  for (const name in cars) {
     const r = out[name] = {}; let c = fresh(name), t = 0;
     while (c.speed < 60 * .44704 && t < 60) { P.drive(c, DT, key(1)); t += DT; } r['0-60 mph, s'] = t < 60 ? t : null;
     while (t < 90) { P.drive(c, DT, key(1)); t += DT; } r['top speed, mph'] = c.speed / .44704;
@@ -67,12 +67,14 @@ TRACK = r"""
     c = fresh(name, 2); let far = 0; for (t = 0; t < 40; t += DT) { P.drive(c, DT, key(c.speed < 2 ? .5 : 0, 0, 1)); far = Math.max(far, Math.hypot(c.at.x, c.at.z)); } r['turning circle, m'] = far;
   }
   return out;
-})(SIZES)"""
+})(CARS)"""
 
 
 def measure():
-    text = (ROOT / 'cities/nyc/addon/cab.js').read_text()
-    sizes = {n: json.loads(s) for n, s in re.findall(r"^\s*(\w+):\s*\{ label: '[^']*', size: (\[[^\]]*\])", text, re.M)}
+    text = (ROOT / 'shared/garage.js').read_text()
+    cars = {n: [drives, json.loads(size)] for n, size, drives in re.findall(r"^\s*(\w+):\s*\{ label: '[^']*', size: (\[[^\]]*\]), drives: '(\w+)'", text, re.M)}
+    if not set(REAL) <= set(cars):
+        raise SystemExit(f'shared/garage.js was not understood: found only {sorted(cars)}')
     home = tempfile.TemporaryDirectory(prefix='jaywalk-test-', ignore_cleanup_errors=True)
     browser = subprocess.Popen([chrome(), '--headless', '--no-sandbox', '--password-store=basic', '--remote-debugging-port=0', f'--user-data-dir={home.name}', 'about:blank'],
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, preexec_fn=die_with_us)
@@ -92,7 +94,7 @@ def measure():
                     raise SystemExit(json.dumps(r['exceptionDetails'], indent=1)[:1500])
                 return r['result'].get('value')
             run((ROOT / 'shared/physics.js').read_text())
-            return run(TRACK.replace("SIZES", json.dumps(sizes)))
+            return run(TRACK.replace("CARS", json.dumps(cars)))
     finally:
         browser.kill()
         browser.wait()
