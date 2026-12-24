@@ -53,7 +53,7 @@ code, pre { font-family: 'Overpass Mono', ui-monospace, Menlo, monospace; font-s
 .trailer { padding-block: clamp(56px, 9vw, 120px) clamp(48px, 7vw, 96px); }
 .film { position: relative; background: var(--road); border-radius: 14px; overflow: hidden; aspect-ratio: 16 / 9; }
 .film video { width: 100%; height: 100%; object-fit: cover; }
-.film button { position: absolute; right: 18px; bottom: 18px; }
+.film button { position: absolute; right: 18px; top: 18px; }
 
 /* ---------- play, simulate, replay ---------- */
 .three { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(28px, 5vw, 80px); padding-bottom: clamp(64px, 9vw, 130px); }
@@ -150,6 +150,6 @@ footer { background: var(--road); color: #d5dbe0; padding-block: 46px; font-size
 }
 @media (max-width: 560px) {
   body { font-size: 17px; } .bar nav { gap: 18px; } .bar nav .motion { display: none; } .small figcaption { font-size: 12px; left: 4px; bottom: 4px; padding: 5px 6px 3px; }
-  .wipe::after { transform: scale(.8); } td:first-child { white-space: normal; } .film button { right: 10px; bottom: 10px; }
+  .wipe::after { transform: scale(.8); } td:first-child { white-space: normal; } .film button { right: 10px; top: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
