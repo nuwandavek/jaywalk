@@ -247,6 +247,13 @@ function plan({ metres, turns = [] }) {
   }
   route = { pieces, points, length: Math.min(metres, points.length - 2), done: 0, best: 0, side: 0, off: 0, driven: 0 };
 }
+/* the light the drive begins with: the first one on the route, as `after` seconds since it turned green */
+function first(after) {
+  if (after === undefined || after === null) return;
+  const light = route.pieces.map(p => p.light).find(l => l && l.at > 0 && l.at < route.length);
+  if (!light) throw Error('light_start: there is no traffic light on this route');
+  return { node: light.node, edge: light.edge, after };
+}
 /* metres along the route, from the last known place; and how far beside it */
 function along(x, z, from) {
   let best = 1e9, s = from, side = 0;
@@ -448,7 +455,7 @@ const orders = {
     pen = direct ? null : new OffscreenCanvas(...o.size).getContext('2d', { willReadFrequently: true });
     B.city.start?.(); if (o.hour !== undefined && o.hour !== null) B.city.hour(o.hour);
     plan(o.route);
-    const [x, z, yaw] = route.points[0]; car.place(x, z, yaw); car.speed = o.speed ?? 0; B.life?.again(); remove(16, x, z);      // while the page loaded the traffic already drove: begin again, always the same way
+    const [x, z, yaw] = route.points[0]; car.place(x, z, yaw); car.speed = o.speed ?? 0; B.life?.again(first(o.light_start)); remove(16, x, z);      // while the page loaded the traffic already drove: begin again, always the same way
     const ids = (o.actors ?? []).map(spawn);
     await B.stock?.(actors.map(a => a.type));
     await B.city.ready(true);

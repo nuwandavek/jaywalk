@@ -196,7 +196,7 @@ actors:
   - {type: person, ahead: 50, side: right, speed: 1.6, do: cross, when: {ego_within: 24}}
 ```
 
-Also: `cameras` (above), `turns: [left, straight, right]`, `lane`, `cars`, `people`, `careless`, `hour`, `vehicle`, `time_limit`, `seed`.
+Also: `cameras` (above), `turns: [left, straight, right]`, `lane`, `cars`, `people`, `careless`, `light_cycle`, `light_start`, `hour`, `vehicle`, `time_limit`, `seed`.
 
 `vehicle` is any car of the shared garage, in every city: `gt`, `cab`, `robotaxi`, `sedan`, `coupe`, `electric`, `hybrid`, `hatch`, `classic`, `wagon`, `cuv`, `suv`, `minivan`, `pickup`, `van`, `truck`, `police`, `ambulance`, `fire`, `bus`, `coach`.
 
@@ -209,6 +209,14 @@ Also: `cameras` (above), `turns: [left, straight, right]`, `lane`, `cars`, `peop
 Everybody else is ordinary traffic: `cars` and `people` say how many at most (a quiet street at night has fewer people), `seed` which ones.
 
 `careless` is the share of people who cross without looking, also against the light; 0.15 if not given, 0 for nobody, 1 for everybody. They can force hard braking, but keep away from a car that could no longer stop (7.5 m/s², a quarter of a second to react).
+
+`light_cycle` is the time from one green to the next, at every traffic light: 90 seconds if not given, 40 to 240. Each direction gets its share by width of the street, usually about 40 of the 90 seconds; amber takes 3.5 s, then all are red for 1.5 s.
+`light_start` is how many seconds before the start the first light on the route turned green. 0: it has just turned green; 60 of 90: it is red at most junctions. Without it, the `seed` decides.
+
+```yaml
+light_cycle: 60
+light_start: 35
+```
 
 ## Without the runner
 
@@ -236,7 +244,7 @@ Person or cyclist x 0.5, vehicle x 0.6, object x 0.65, red light x 0.7. Metres o
 A crash ends the drive. Being hit while standing still is not a mistake.
 Hardest braking, hardest turn and jerk are listed but do not change the score.
 
-An episode ends with `goal`, `crash`, `stuck` (90 s without moving, longer than any red light), `lost` (15 m beside the route) or `time`.
+An episode ends with `goal`, `crash`, `stuck` (90 s without moving, or one `light_cycle` if that is longer), `lost` (15 m beside the route) or `time`.
 
 ## Traffic
 

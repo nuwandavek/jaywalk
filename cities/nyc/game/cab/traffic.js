@@ -86,7 +86,7 @@ globalThis.CABTRAFFIC = ({ game: ctx, lanes, models: own, cars: shown, bikes: ri
     }
   }
   function begin(x, z, yaw) { const car = P.car; brain.start(car && begun ? car : { at: { x, y: world.groundY(x, z), z }, yaw, speed: 0 }); begun = true; movers.index?.(); seat(); }
-  if (B) B.life = { again() { brain.start(P.car); movers.index?.(); seat(); } };
+  if (B) B.life = { again(first) { brain.start(P.car, first); movers.index?.(); seat(); } };
   const pose = { at: { x: 0, y: 0, z: 0 }, turn: { x: 0, y: 0, z: 0, w: 1 } };
   return {
     runners: brain.traffic.runners(), ground() {}, callSiren() {}, restart: begin,

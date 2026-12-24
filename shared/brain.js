@@ -137,7 +137,8 @@ function network({ edges, nodes }, footing) {
    Signals close together are one junction and share one clock. Its streets are sorted by direction into two or three groups, which get
    green one after the other, the wide ones for longer; then amber, then a moment when all are red. All junctions share one cycle, or the
    green wave along a street would drift apart. */
-const AMBER = 3.5, HOLD = 1.5, CYCLE = 90, WAVE = 9;                  // seconds; WAVE in m/s
+const AMBER = 3.5, HOLD = 1.5, WAVE = 9;                              // seconds; WAVE in m/s
+const round = () => (globalThis.CABBENCH ?? globalThis.CABPLAY)?.light_cycle ?? 90;      // the cycle; asked when the city stands, a scene can set it
 function signals({ edges, nodes }, clock) {
   survey({ edges, nodes });
   const of = new Map(), half = a => (a % Math.PI + Math.PI) % Math.PI, apart = (a, b) => { const d = Math.abs(half(a) - half(b)); return Math.min(d, Math.PI - d); };
@@ -152,7 +153,7 @@ function signals({ edges, nodes }, clock) {
     }
     const axes = [];
     for (let rest = arms; rest.length && axes.length < 3;) { const top = rest.reduce((a, b) => b.weight > a.weight ? b : a); if (axes.length && top.inner) break; const own = rest.filter(a => apart(a.angle, top.angle) < .56); axes.push({ angle: top.angle, edge: edges[top.i], wide: Math.max(...own.map(a => a.wide)) }); rest = rest.filter(a => !own.includes(a)); }
-    const lost = axes.length * (AMBER + HOLD), cycle = CYCLE, sum = axes.reduce((s, a) => s + a.wide, 0);
+    const lost = axes.length * (AMBER + HOLD), cycle = round(), sum = axes.reduce((s, a) => s + a.wide, 0);
     /* long enough for those who walk across the others */
     const least = axes.map((a, k) => Math.min((cycle - lost) / axes.length, 6 + Math.max(0, ...axes.filter((_, j) => j !== k).map(o => o.wide)) / 1.15)), more = cycle - lost - least.reduce((a, b) => a + b, 0);
     /* a wave along the main street; when that is one way, the way it is driven */
@@ -381,9 +382,10 @@ globalThis.BRAIN = ({ streets, footing, seed, cars, people, models, clock = { ti
     follow(car) { Object.assign(this.ego, { x: car.at.x, y: car.at.y, z: car.at.z, yaw: car.yaw, speed: car.speed, halfLength: P.me.hl, halfWidth: P.me.hw, height: P.me.tall }); me = this.ego; },
     /* a new face for a part in a scene */
     somebody() { const p = walkers.find(p => !p.here); if (p) { p.who++; p.seed = Math.floor(luck() * 2147483647); p.with = 0; } return p ?? null; },
-    /* begin at our car, always the same way */
-    start(car) {
-      for (const r of [...runners]) remove(r); inside.clear(); chance = dice(seed); count = tick = 0; clock.time = 1000 + chance() * 90;
+    /* begin at our car, always the same way. first: { node, edge, after }: that light turned green so many seconds ago */
+    start(car, first) {
+      for (const r of [...runners]) remove(r); inside.clear(); chance = dice(seed); count = tick = 0; clock.time = 1000 + chance() * round();
+      if (first) clock.time = 1000 + ((lights.turn(first.node, first.edge).start + first.after - 1000) % round() + round()) % round();
       this.follow(car); fill(true); folk?.start();
     },
     step(dt) {

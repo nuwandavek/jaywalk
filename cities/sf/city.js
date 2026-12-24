@@ -247,7 +247,7 @@ async function open() {
   await B.city.choose(B.vehicle);
   const rider = { at: car.at, get yaw() { return car.yaw; }, get pitch() { return car.pitch; } }, bench = { camera: city.camera, renderer: city.renderer, rider, world, movers: brain.movers };
   P.start(bench, () => {}, { x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; } });
-  car.place(B.start.x, B.start.z, B.start.yaw); brain.start(car); B.traffic = brain.traffic; bench.canvas = city.canvas;
+  car.place(B.start.x, B.start.z, B.start.yaw); brain.start(car); B.traffic = brain.traffic; B.life = { again(first) { if (first) brain.start(car, first); } }; bench.canvas = city.canvas;
   cars.guests.add(draw_cars);
   city.ride.advance = moved;
   if (B.live) { city.input.enabled = false; city.eyes.frame = n => { draw_people(); outside = B.outside; B.camera(city.camera, n); B.frame(n); }; outside = B.outside; return { ctx: bench, P }; }

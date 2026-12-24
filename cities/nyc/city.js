@@ -191,7 +191,7 @@ function parked(x, z, far) {
 async function open() {
   for (let i = 0; ; i++) {
     const w = globalThis.__fw;
-    if (w?.ready !== undefined && mine && globalThis.CABPHYS?.car && B.traffic?.graph && w.ctx.rider.state === 'riding' && B.traffic.runners().some(r => r.live) && CABPHYS.tiles.size && !w.waiting().length) break;
+    if (w?.ready !== undefined && mine && globalThis.CABPHYS?.car && B.traffic?.graph && w.ctx.rider.state === 'riding' && (!B.cars || B.traffic.runners().some(r => r.live)) && CABPHYS.tiles.size && !w.waiting().length) break;
     if (i > 1200) throw Error('the city did not finish loading');
     await wait(50);
   }

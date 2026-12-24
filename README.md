@@ -193,4 +193,5 @@ uv run python tests/physics.py
 | `cities/<city>/build.py` | puts everything together into `game/`; run `python3 cities/sf/build.py` after a change in `shared/` or the city |
 | `cities/<city>/scenes/` | the scenes |
 | `jaywalk/` | the Python side: engine, world, scenes, agents, score, runner, live view, results page |
+| `ASSETS.md` | [where models, maps, sounds and fonts come from](ASSETS.md), and their licences |
 | `results/` | your runs (not in git) |

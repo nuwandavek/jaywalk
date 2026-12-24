@@ -21,6 +21,8 @@ class Scene:
     cars: int = 30
     people: int = 70
     careless: float = .15                           # share of the people who cross without looking, 0-1
+    light_cycle: float = 90                         # seconds from green to the next green, at every traffic light
+    light_start: float = None                       # at the start, the first light on the route turned green this many seconds ago; default: by the seed
     hour: float = None                              # time of day, 0-24
     vehicle: str = 'sedan'
     time_limit: float = None                        # seconds; default: 3 m/s on average, and one whole round of a traffic light
@@ -29,8 +31,12 @@ class Scene:
     about: str = ''
 
     def __post_init__(self):
+        if not 40 <= self.light_cycle <= 240:
+            raise ValueError(f'{self.name}: light_cycle is 40 to 240 seconds, not {self.light_cycle}')
+        if self.light_start is not None and not 0 <= self.light_start < self.light_cycle:
+            raise ValueError(f'{self.name}: light_start is 0 to less than light_cycle ({self.light_cycle:g}), not {self.light_start}')
         if self.time_limit is None:
-            self.time_limit = 90 + self.metres / 3
+            self.time_limit = self.light_cycle + self.metres / 3
         if not 0 <= self.careless <= 1:
             raise ValueError(f'{self.name}: careless is a share from 0 to 1, not {self.careless}')
         for a in self.actors:

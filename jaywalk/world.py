@@ -98,9 +98,9 @@ class World:
             print('watch: ' + self.live.url, flush=True)
         self.engine = None
         try:
-            self.engine = Engine(self.city, {'seed': s.seed, 'start': s.place(), 'vehicle': s.vehicle, 'cars': s.cars, 'people': s.people, 'careless': s.careless, 'graphics': graphics}, size, specs)
+            self.engine = Engine(self.city, {'seed': s.seed, 'start': s.place(), 'vehicle': s.vehicle, 'cars': s.cars, 'people': s.people, 'careless': s.careless, 'light_cycle': s.light_cycle, 'graphics': graphics}, size, specs)
             head, pictures = self.engine.ask('begin', images, unseen=not images and not self.feed, size=size, cameras=specs, hour=s.hour, speed=s.speed,
-                                          route={'metres': s.metres, 'turns': s.turns}, actors=s.actors)
+                                          route={'metres': s.metres, 'turns': s.turns}, actors=s.actors, light_start=s.light_start)
         except BaseException:
             self.close()
             raise

@@ -2,7 +2,7 @@
 import math
 
 PENALTY = {'person': .5, 'cyclist': .5, 'vehicle': .6, 'object': .65, 'red_light': .7}
-STUCK = 90          # seconds without moving, longer than any red light
+STUCK = 90          # seconds without moving, or one whole round of the traffic lights if that is longer
 LOST = 15           # metres beside the route
 
 
@@ -27,7 +27,7 @@ class Judge:
             self.jerk = max(self.jerk, abs(s.accel - self.accel) * self.hz)
         self.accel = s.accel
         self.reason = ('crash' if crash else 'goal' if s.progress >= s.route_length - .5 else 'lost' if abs(s.route_offset) > LOST
-                       else 'stuck' if self.still > STUCK else 'time' if s.time >= self.scene.time_limit else None)
+                       else 'stuck' if self.still > max(STUCK, self.scene.light_cycle) else 'time' if s.time >= self.scene.time_limit else None)
         return self.reason
 
     def result(self):
