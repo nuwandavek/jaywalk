@@ -71,7 +71,8 @@ h2 em { color: var(--bridge); }
 .film svg { width: 26px; height: 26px; fill: currentColor; } .film .wave { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .film.playing .reel .play, .film:not(.playing) .stop, .film.mute .on, .film:not(.mute) .off, .film.fresh .reel, .film:not(.fresh) #begin { display: none; }
 .film.idle { cursor: none; } .film.idle .reel { opacity: 0; } .film:not(.fresh) video { cursor: pointer; } .film.idle:not(.fresh) video { cursor: none; }
-#begin { position: absolute; inset: 0; width: 100%; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--paint); cursor: pointer; } #begin:focus-visible { outline-offset: -8px; }
+#begin { position: absolute; inset: 0; width: 100%; display: grid; place-items: center; padding: 0; border: 0; background: #0b0e1273; transition: background .2s; color: var(--paint); cursor: pointer; } #begin:focus-visible { outline-offset: -8px; }
+#begin:hover { background: #0b0e1259; }
 #begin svg { width: clamp(76px, 9vw, 124px); height: auto; aspect-ratio: 1; padding: clamp(18px, 2.2vw, 30px); border-radius: 50%; background: var(--deep); transition: background .15s; } #begin:hover svg { background: var(--bridge); }
 #seek { flex: 1; min-width: 0; appearance: none; height: 32px; margin: 0; background: none; cursor: pointer; }
 #seek::-webkit-slider-runnable-track { height: 4px; background: linear-gradient(90deg, var(--light) var(--at, 0%), #fff6 0); } #seek::-moz-range-track { height: 4px; background: linear-gradient(90deg, var(--light) var(--at, 0%), #fff6 0); }
