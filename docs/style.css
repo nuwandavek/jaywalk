@@ -4,11 +4,11 @@
 @font-face { font-family: Overpass; src: url(fonts/overpass.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: 'Overpass Mono'; src: url(fonts/overpass-mono.woff2) format('woff2'); font-weight: 300 700; font-display: swap; }
 
-/* two inks on paper: the green of New York's street signs and the orange of the Golden Gate. Headlines in Instrument Serif, with one phrase in orange
+/* two inks on paper: a deep blue and the orange of the Golden Gate. Headlines in Instrument Serif, with one phrase in orange
    italics; the rest in the type of road signs (Overpass). Only the first line of the page is shouted, in Yellowtail. Sections are parted by a lane line */
 :root {
-  --paint: #fff; --paper: #f5efdf; --deep: #0c4536; --ink: #12392e; --soft: #54705f; --rule: #12392e2e; --shade: #ebe3cd;
-  --bridge: #c9431f; --light: #ff8a5c;
+  --paint: #fff; --paper: #f3eddd; --deep: #1b3f8b; --ink: #1b3f8b; --soft: #46629f; --rule: #1b3f8b2e; --shade: #ebe3cd;
+  --bridge: #d9551f; --light: #f0763d;
   --person: #ff7a1a; --car: #46a6ff;
   --page: 1240px; --side: clamp(20px, 4.5vw, 64px); --bar: 64px;
 }
@@ -90,27 +90,27 @@ pre i { font-style: normal; color: var(--soft); }
 /* ---------- one drive, seen five ways ---------- */
 .senses { background: var(--deep); color: var(--paint); padding-block: clamp(64px, 8vw, 116px); }
 .senses h2 em { color: var(--light); }
-.senses .lead { font-size: 1.16rem; line-height: 1.5; max-width: 40em; margin: 20px 0 34px; color: #d9e4dc; }
+.senses .lead { font-size: 1.16rem; line-height: 1.5; max-width: 40em; margin: 20px 0 34px; color: #dfe5f1; }
 .eye { display: grid; grid-template-columns: minmax(0, 1fr) clamp(150px, 19%, 232px); gap: 12px; }
 .main { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #111; touch-action: pan-y; cursor: ew-resize; }
 .main canvas, .small canvas { width: 100%; height: 100%; }
 .wipe { position: absolute; top: 0; bottom: 0; width: 44px; margin-left: -22px; left: 62%; background: none; border: 0; padding: 0; cursor: ew-resize; touch-action: none; }
 .wipe::before { content: ''; position: absolute; inset: 0 auto 0 20.5px; width: 3px; background: var(--paint); }
 .wipe::after { content: ''; position: absolute; left: 1px; top: 50%; width: 42px; height: 42px; margin-top: -21px; border-radius: 50%; background: var(--paint) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 42'%3E%3Cpath d='M16 13l-8 8 8 8M26 13l8 8-8 8' fill='none' stroke='%231b2026' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
-.tag { position: absolute; top: 12px; background: #0b2a21d9; color: #fff; font-size: 14px; font-weight: 600; line-height: 1; padding: 8px 10px 5px; pointer-events: none; }
+.tag { position: absolute; top: 12px; background: #132c62d9; color: #fff; font-size: 14px; font-weight: 600; line-height: 1; padding: 8px 10px 5px; pointer-events: none; }
 .tag.a { left: 12px; } .tag.b { right: 12px; }
 .around { display: grid; grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .small { position: relative; overflow: hidden; background: #000; margin: 0; }
 .small canvas { position: absolute; inset: 0; object-fit: cover; }
-.small figcaption { position: absolute; left: 8px; bottom: 8px; background: #0b2a21d9; font-size: 13px; font-weight: 600; line-height: 1; padding: 6px 8px 4px; }
+.small figcaption { position: absolute; left: 8px; bottom: 8px; background: #132c62d9; font-size: 13px; font-weight: 600; line-height: 1; padding: 6px 8px 4px; }
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 18px 0 14px; }
-.tools button { border: 2px solid #6f9383; background: none; font-weight: 600; font-size: 16px; line-height: 1; padding: 12px 15px 8px; }
+.tools button { border: 2px solid #8ba0cc; background: none; font-weight: 600; font-size: 16px; line-height: 1; padding: 12px 15px 8px; }
 .tools button:hover { border-color: #fff; }
 .tools button[aria-pressed=true] { background: var(--paint); border-color: var(--paint); color: var(--ink); }
 .tools output { margin-left: auto; font: 500 16px/1 'Overpass Mono', monospace; white-space: pre; }
 .trace { position: relative; height: 128px; cursor: pointer; touch-action: pan-y; }
 .trace canvas { width: 100%; height: 100%; }
-.key { display: flex; flex-wrap: wrap; gap: 6px 24px; font-size: 15px; color: #d9e4dc; margin-top: 14px; }
+.key { display: flex; flex-wrap: wrap; gap: 6px 24px; font-size: 15px; color: #dfe5f1; margin-top: 14px; }
 .key span::before { content: ''; display: inline-block; width: 14px; height: 14px; border: 2.5px solid var(--c); border-radius: 3px; margin-right: 8px; vertical-align: -1px; }
 
 /* ---------- people ---------- */
