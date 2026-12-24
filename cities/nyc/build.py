@@ -132,18 +132,16 @@ if start != 1:
     sys.exit(f'start view: {start} matches')
 edits.append(('view:`bars`', 'view:CAB?`chase`:`bars`'))
 (SITE / MAIN).write_text(patch(text, edits))
-# the crowd: one more way in for the test bench. Browsers may keep the old copy of this file: the playable game does not need the change.
 crowd = KEEP / 'crowd.js'
 if not crowd.exists():
     crowd.write_bytes((SITE / CROWD).read_bytes())
 (SITE / CROWD).write_text(patch(crowd.read_text(), [
     ('function gc({world:e,', 'globalThis.CABPEOPLE=()=>({DataTexture:h,vec4:en,view:yn,face:At});function gc({world:e,'),
-    # someone in the road with a parked car between them and the pavement: they walk round it, sideways for a few seconds, the other way if that did not help
-    ('leaving=!1;constructor(e,t){this.row=e', 'leaving=!1;round=0;roundBy=1;constructor(e,t){this.row=e'),
-    ('r.stuck>2.5&&(r.stuck=0,', 'r.stuck>2.5&&(r.stuck=0,e.footing(r.x,r.z,r.y+.05,p).kind===`road`?(r.round=S+3.5,r.roundBy=-r.roundBy):'),
-    ('if(r.steer+=($(se,-1,1)-r.steer)*.22,', 'if(S<r.round){let e=L;L=-R*r.roundBy,R=e*r.roundBy,se=0}if(r.steer+=($(se,-1,1)-r.steer)*.22,'),
+    # what people do is shared/crowd.js, for every city; the game's own version stays for ?bike
+    ('r=rc(t,n),i=', 'r=globalThis.CAB?CROWD.survey(t,n,{crowd:(e,t)=>_e(e,t)?.mood?.crowd??1,pits:ge.flatMap(e=>e.pits??[]),carsOnly:e=>e.bridge&&e.cls<fe.Pedestrian}):rc(t,n),i='),
+    ('d=gc({world:t,', 'd=(globalThis.CAB?CROWD.people:gc)({world:t,'),
     ('spots:o,doors:a,', 'spots:globalThis.CABBENCH?CABBENCH.spots=[]:o,doors:globalThis.CABBENCH?CABBENCH.doors=[]:a,'),     # only what is near, in a fixed order
-    ('return Object.assign(d,{blend:', 'return Object.assign(d,{again(){d.empty();for(let e of d.walkers)Object.assign(e,new mc(e.row,e.mover));b=!1,C=-1,n.up.fill(NaN),r.changed(g,_,330,p)},idle:()=>!te&&!l.length&&!w&&C>=0,sorted(){C=-1;let e=(e,t)=>e.x-t.x||e.z-t.z||e.yaw-t.yaw||e.doing-t.doing;for(let[t,n]of[[o,CABBENCH.spots],[a,CABBENCH.doors]]){n.length=0;for(let e of t)Math.hypot(e.x-g,e.z-_)<CABBENCH.sure&&e.live!==!1&&n.push(e);n.sort(e)}u.sort((t,n)=>e(t.spot,n.spot))},blend:'),
+    ('return Object.assign(d,{blend:', 'let again=d.again;return Object.assign(d,{again(){again.call(d);b=!1,C=-1,n.up.fill(NaN),r.changed(g,_,330,p)},idle:()=>!te&&!l.length&&!w&&C>=0,sorted(){C=-1;let e=(e,t)=>e.x-t.x||e.z-t.z||e.yaw-t.yaw||e.doing-t.doing;for(let[t,n]of[[o,CABBENCH.spots],[a,CABBENCH.doors]]){n.length=0;for(let e of t)Math.hypot(e.x-g,e.z-_)<CABBENCH.sure&&e.live!==!1&&n.push(e);n.sort(e)}u.sort((t,n)=>e(t.spot,n.spot))},blend:'),
 ]))
 
 HUD = """
@@ -153,6 +151,7 @@ HUD = """
 <link rel="stylesheet" href="cab/city.css">
 <script src="cab/physics.js"></script>
 <script src="cab/brain.js"></script>
+<script src="cab/crowd.js"></script>
 <script src="cab/bench.js"></script>
 <script src="cab/plots.js"></script>
 <script src="cab/picker.js"></script>
@@ -163,7 +162,7 @@ HUD = """
 <script src="cab/city.js"></script>
 </head>"""
 (SITE / 'cab').mkdir(exist_ok=True)
-for file in (*(SHARED / n for n in ('physics.js', 'brain.js', 'bench.js', 'plots.js', 'picker.js', 'garage.js', 'people.js', 'play.js', 'play.css', 'figtree-500.woff2', 'figtree-700.woff2')),
+for file in (*(SHARED / n for n in ('physics.js', 'brain.js', 'crowd.js', 'bench.js', 'plots.js', 'picker.js', 'garage.js', 'people.js', 'play.js', 'play.css', 'figtree-500.woff2', 'figtree-700.woff2')),
              *(HERE / n for n in ('city.js', 'city.css', 'traffic.js', 'map.json')), *(SHARED / 'people' / n for n in ('people.bin', 'people_colour.webp', 'people_mask.webp')),
              *(SHARED / 'cars' / n for n in ('cars.bin', 'sheet_a.webp', 'sheet_b.webp', 'sports.bin'))):
     shutil.copy2(file, SITE / 'cab' / file.name)
