@@ -14,10 +14,10 @@ New York is the same city, physics and traffic as the game in the browser. The d
 
 ```bash
 uv run jaywalk list
-uv run jaywalk run sf/lombard
-uv run jaywalk run sf
-uv run jaywalk run nyc --seeds 2 --workers 6
-uv run jaywalk run cut_in turn_left --agent examples/my_agent.py:MyAgent
+uv run jaywalk sim sf/lombard
+uv run jaywalk sim sf
+uv run jaywalk sim nyc --seeds 2 --workers 6
+uv run jaywalk sim cut_in turn_left --agent examples/my_agent.py:MyAgent
 ```
 
 A city's name runs all its scenes. A scene's name alone is enough if only one city has it.
@@ -27,8 +27,8 @@ The bench needs `ffmpeg` for the videos and a headless Chrome (`uvx playwright i
 ## Watch it live
 
 ```bash
-uv run jaywalk run --workers 6 --watch
-uv run jaywalk run busy_avenue --watch --realtime
+uv run jaywalk sim --workers 6 --watch
+uv run jaywalk sim busy_avenue --watch --realtime
 ```
 
 The run prints an address such as `http://<Spark's Tailscale address>:8771`. Open it on any computer in your Tailscale network.
@@ -47,7 +47,7 @@ Pictures are only sent while somebody watches, and watching does not change the 
 ## Watch it afterwards
 
 ```bash
-uv run jaywalk run busy_avenue --size 1928x1208 --show
+uv run jaywalk sim busy_avenue --size 1928x1208 --show
 uv run jaywalk show
 ```
 
@@ -77,7 +77,7 @@ cameras:
 or in a file in `jaywalk/cameras/`, to use the same ones in every scene (this replaces the scene's own; an agent with its own cameras does not see them, they are only filmed):
 
 ```bash
-uv run jaywalk run busy_avenue --cameras surround --show
+uv run jaywalk sim busy_avenue --cameras surround --show
 ```
 
 | Setting | Meaning |
@@ -94,7 +94,7 @@ uv run jaywalk run busy_avenue --cameras surround --show
 `--depth` turns depth on for every camera:
 
 ```bash
-uv run jaywalk run busy_avenue --depth --show
+uv run jaywalk sim busy_avenue --depth --show
 ```
 
 An agent that subscribes to `depths` gets it in metres: `seen.depth` for its first camera, `seen.depths['left']` for any, `inf` where there is nothing (sky, or beyond 655 m).
@@ -150,7 +150,7 @@ class MyAgent(Agent):
 ```
 
 ```bash
-uv run jaywalk run quiet_street --agent examples/my_agent.py:MyAgent --show
+uv run jaywalk sim quiet_street --agent examples/my_agent.py:MyAgent --show
 ```
 
 `act` returns one of two things:
@@ -159,7 +159,7 @@ uv run jaywalk run quiet_street --agent examples/my_agent.py:MyAgent --show
 
 Only `subscribe` and `act` are needed. Without `cameras` the agent sees those of the scene; without `hz` it is asked on every tick.
 The game waits while the agent thinks, so a slow model gives the same drive as a fast one. Set `latency` to test it as in a real car. The results have the time it really took (`act_ms`).
-If your model needs other packages: `uv run --with torch jaywalk run ...`
+If your model needs other packages: `uv run --with torch jaywalk sim ...`
 
 What it can subscribe to. Directions are as seen from the car: x = metres ahead, y = metres to the right, right turns are positive.
 

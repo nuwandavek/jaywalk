@@ -1,4 +1,4 @@
-"""Drive through real cities in 3D from Python. Start with `World` or `uv run jaywalk run`; see BENCH.md."""
+"""Drive through real cities in 3D from Python. Start with `World` or `uv run jaywalk sim`; see BENCH.md."""
 from .agents import STREAMS, Agent, Control, Plan, drive, follow
 from .scene import Scene, load, scenes
 from .world import Actor, World

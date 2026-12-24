@@ -12,7 +12,7 @@ There are three ways to use it. Run all commands in this folder.
 | | Command | Open in a browser |
 |---|---|---|
 | **Play:** you drive, with the keys | `uv run jaywalk play nyc` or `sf` | port 8770 (New York), 8773 (San Francisco) |
-| **Simulate:** a program drives, as fast as it can; add `--watch` to see it live | `uv run jaywalk run ...` | port 8771, with `--watch` |
+| **Simulate:** a program drives, as fast as it can; add `--watch` to see it live | `uv run jaywalk sim ...` | port 8771, with `--watch` |
 | **Look back:** videos, map, plots and logs of earlier runs | `uv run jaywalk show` | port 8772 |
 
 On this computer that is `http://localhost:<port>`. From another one in your Tailscale network, use the address the command prints.
@@ -63,19 +63,19 @@ uv run jaywalk list
 Drive one scene, then get a link to its video, plots and logs:
 
 ```bash
-uv run jaywalk run sf/lombard --show
+uv run jaywalk sim sf/lombard --show
 ```
 
 Drive every scene of a city, six at a time:
 
 ```bash
-uv run jaywalk run nyc --workers 6
+uv run jaywalk sim nyc --workers 6
 ```
 
 Nothing opens on the screen: hidden browsers draw on this computer's graphics card, usually faster than real time. The driver is `rules`, a built-in one that knows the exact truth. For your own, copy [examples/my_agent.py](examples/my_agent.py). As it is, it follows the route without looking and will hit things; your model goes into its `act`:
 
 ```bash
-uv run jaywalk run quiet_street --agent examples/my_agent.py:MyAgent --show
+uv run jaywalk sim quiet_street --agent examples/my_agent.py:MyAgent --show
 ```
 
 | Option | |
@@ -93,7 +93,7 @@ uv run jaywalk run quiet_street --agent examples/my_agent.py:MyAgent --show
 ### Watch it live
 
 ```bash
-uv run jaywalk run busy_avenue --watch --realtime
+uv run jaywalk sim busy_avenue --watch --realtime
 ```
 
 It prints `watch: http://...:8771`; open that. Leave `--realtime` out to run at full speed. You can only look, not steer, and looking does not change the drive. When the run ends the page waits for the next one with `--watch`.

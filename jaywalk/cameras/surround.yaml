@@ -1,4 +1,4 @@
-# All around the car, and one fisheye above it:  uv run jaywalk run busy_avenue --cameras surround --show
+# All around the car, and one fisheye above it:  uv run jaywalk sim busy_avenue --cameras surround --show
 cameras:
   - {name: front}
   - {name: left, forward: .9, right: -1.05, up: 1.1, yaw: -90, fov: 100}

@@ -1,4 +1,4 @@
-"""Your own agent. Run it:  uv run jaywalk run quiet_street --agent examples/my_agent.py:MyAgent --show"""
+"""Your own agent. Run it:  uv run jaywalk sim quiet_street --agent examples/my_agent.py:MyAgent --show"""
 from jaywalk import Agent, Plan
 
 
