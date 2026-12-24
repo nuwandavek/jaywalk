@@ -50,7 +50,6 @@ function gate(x, z) {
   }
   return got;
 }
-globalThis.OURROAD = (x, z) => gate(x, z) !== null;                      // here the game's own stream of cars keeps away from ours (see build.py)
 function streets(g) {
   GATE.lines = g.edges.filter(e => e.name === GATE.name && e.wr === 5.5).map(e => Array.from(e.pts));
   const bad = new Set(['steps', 'footway', 'path', 'pedestrian', 'cycleway', 'service', 'track', 'busway']), degree = new Uint8Array(g.nx.length);
@@ -142,11 +141,40 @@ async function choose(name) {
 }
 const beams = (length, height) => models.findIndex(m => m.name === (length > 10 ? 'bus' : height > 1.7 ? 'suv' : 'sedan'));
 let outside = false;                                                   // does this camera see our own car?
+/* at night the lamps of our cars shine from far away too, white in front and red behind, as those of the city's own cars do: a small bright picture for each car */
+let shine;
+function glow() {
+  const { THREE } = globalThis.scoot, { TSL: T } = THREE, MOST = 128;
+  if (!shine) {
+    const g = new THREE.InstancedBufferGeometry(), four = n => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a; };
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    shine = { at: four('at'), to: four('to'), night: T.uniform(0), g };
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }); m.fog = false; m.toneMapped = false;
+    const colour = T.varying(T.vec3(0)), shape = T.varying(T.vec3(0)), at = T.attribute('at', 'vec4'), to = T.attribute('to', 'vec4'), corner = T.positionGeometry;
+    m.vertexNode = T.Fn(() => {
+      const f = T.vec3(to.x, to.y, to.z), eye = T.cameraPosition.sub(at.xyz), far = T.max(T.length(eye), 1).toVar(), face = T.dot(f, eye).div(far).toVar(), front = T.step(0, face);
+      const p = T.cameraViewMatrix.mul(T.vec4(at.xyz.add(f.mul(at.w).mul(front.mul(2).sub(1))).add(T.vec3(0, .72, 0)), 1)), least = T.mix(T.float(.5), T.float(.8), front);
+      const size = T.max(least, far.mul(.0012)).toVar(), strong = T.pow(T.min(least.div(size), 1), .62).mul(T.clamp(far.sub(12).div(70), 0, 1)).mul(shine.night).toVar(), apart = T.abs(face).mul(to.w).toVar();
+      colour.assign(T.mix(T.vec3(1, .035, .012).mul(T.abs(face).mul(4.2).add(1.4)), T.vec3(1, .9, .74).mul(T.abs(face).pow(2).mul(9).add(1.1)), front).mul(strong));
+      const o = T.vec2(corner.x.mul(size.add(apart)), corner.y.mul(size)).toVar(); shape.assign(T.vec3(o.div(size), apart.div(size)));
+      return T.cameraProjectionMatrix.mul(T.vec4(p.xy.add(o), p.z.add(.3), 1));
+    })();
+    const spot = side => T.exp(shape.x.sub(side).mul(shape.x.sub(side)).add(shape.y.mul(shape.y)).mul(-5)).sub(.0067).max(0);
+    m.colorNode = colour.mul(spot(shape.z).add(spot(shape.z.negate()))).mul(.6);
+    const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 8; ctx.scene.add(mesh); shine.mesh = mesh;
+  }
+  return { begin(night) { this.n = 0; shine.night.value = night; },
+    add(r, m) { if (this.n >= MOST) return; const i = this.n++ * 4, tilt = Math.atan((r.fy - r.by) / (r.front - r.rear)), c = Math.cos(tilt); shine.at.array.set([r.x, r.y, r.z, m.length / 2 + .1], i); shine.to.array.set([Math.sin(r.yaw) * c, Math.sin(tilt), -Math.cos(r.yaw) * c, m.width * .36], i); },
+    end() { shine.g.instanceCount = this.n; shine.mesh.visible = this.n > 0; shine.at.needsUpdate = shine.to.needsUpdate = true; } };
+}
+let glows;
 function draw_cars(night, lamps) {
+  if (lamps) glows ??= glow(); glows?.begin(lamps ? night : 0);
   const { fleet } = cars, eye = city.camera.position; rows?.begin();
   const patch = (at, [x, y, z, w], hw, hl) => { const { blob, o } = fleet, i = blob.next(); blob.data.set([at.x - o.x, at.y, at.z - o.z, 1, x, y, z, w, hw + .22, hl + .2], i); };      // the dark patch under a car of the garage
   for (const r of brain.traffic.runners()) {
     const flash = r.signal === 2 ? HAZARD : 0, m = models[r.model];
+    if (lamps) glows.add(r, m);
     if (m.shared) {
       const t = turned(r.yaw, (r.fy - r.by) / (r.front - r.rear), 0), [x, y, z, w] = t;
       rows?.add(m.name, { at: r, turn: { x: -z, y: w, z: x, w: -y }, steer: r.steer, rolled: r.rolled, brake: +r.braking, night, paint: GARAGE.tint(r.look) }, Math.hypot(r.x - eye.x, r.y - eye.y, r.z - eye.z));
@@ -156,6 +184,7 @@ function draw_cars(night, lamps) {
     fleet.add(models[r.model].index, r.x, r.y, r.z, turned(r.yaw, (r.fy - r.by) / (r.front - r.rear), 0), 0, r.look, r.steer, r.rolled / .34, lamps | flash | (r.braking ? BRAKE : 0), 1, false, 0);
     if (lamps) fleet.beam(models[r.model].index, r.x, r.y, r.z, q, night, r.braking);
   }
+  glows?.end();
   const [x, y, z, w] = turned(car.yaw, Math.tan(car.pitch), Math.tan(-car.roll));      // the garage's cars look the other way: half a turn
   mine?.set({ at: car.at, turn: { x: -z, y: w, z: x, w: -y }, steer: P.steering_angle(), rolled: car.turned.front * P.WHEEL, brake: +(car.braking > .05), night, paint: B.paint, seen: outside });
   if (outside) patch(car.at, [x, y, z, w], P.me.hw, P.me.hl);

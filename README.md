@@ -13,7 +13,7 @@ You need Linux, a graphics card, [uv](https://docs.astral.sh/uv/) and `ffmpeg`. 
 The clone downloads about 230 MB and takes 600 MB on disk.
 
 ```bash
-git clone https://github.com/YOUR-NAME/jaywalk && cd jaywalk
+git clone https://github.com/nuwandavek/jaywalk && cd jaywalk
 ```
 
 Check the computer, and get what is missing:

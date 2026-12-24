@@ -1,6 +1,6 @@
 """Put our driving sim into the local copy of ridearoundsf.com: original/ -> game/. Run it again after every change:
     python3 cities/sf/build.py
-The city's own code stays as it is, but for one line about shadows and one about the cars on the Golden Gate Bridge. Added are the shared scripts, city.js, and one small module that lets its lamps show our lights."""
+The city's own code stays as it is, but for one line about shadows and a few about its own cars, above all on the Golden Gate Bridge. Added are the shared scripts, city.js, and one small module that lets its lamps show our lights."""
 import os
 import re
 import shutil
@@ -45,10 +45,21 @@ def main():
     to = SITE / 'assets' / light.name
     to.unlink(missing_ok=True)                                      # it was the same file under a second name
     to.write_text(once(light.read_text(), 't.world.height(a.position.x,a.position.z)-12', 't.world.ground(a.position.x,a.position.z,a.position.y).y-12'))
-    freeway, = (f for f in (KEEP / 'assets').glob('freeway-*.js') if 'near.length' in f.read_text())   # its stream of cars crosses the Golden Gate too: only beyond our own traffic
+    freeway, = (f for f in (KEEP / 'assets').glob('freeway-*.js') if 'near.length' in f.read_text())   # its stream of cars crosses the Golden Gate too: there only beyond our own traffic (200 m)
+    t = freeway.read_text()
+    t = once(t, '(Math.hypot(A,j)-25)/30)),k<=0)continue;', '(Math.hypot(A,j)-25)/30)),A*A+j*j<4e4&&y>-3850&&y<-3390&&x>-6960&&x<-4180&&(k=0),k<=0)continue;')
+    t = once(once(t, '(lt-Z.rank[l])*30)', '(lt-Z.rank[l])*3e4)'), 'this.share.sub(q.z).mul(30)', 'this.share.sub(q.z).mul(3e4)')      # by the hour there are more or fewer: a car is there or not, never half
+    t = once(t, 'night=u(0);', 'night=u(0);mx=u(1e6);mz=u(1e6);')          # the graphics card draws their lamps: it has to know where we are
+    t = once(t, 'if(!Z||!$)return;', 'if(!Z||!$)return;Q&&(Q.mx.value=ct.ride.x,Q.mz.value=ct.ride.z);')
+    t = once(t, 'return{p:R(s.xyz,c.xyz,r.sub(i)).toVar(),', 'let at=R(s.xyz,c.xyz,r.sub(i)).toVar(),ours=at.x.greaterThan(-3850).and(at.x.lessThan(-3390)).and(at.z.greaterThan(-6960)).and(at.z.lessThan(-4180));return{p:at,')
+    t = once(t, '.mul(N(this.share.sub(q.z).mul(3e4),0,1)).toVar()}', '.mul(N(this.share.sub(q.z).mul(3e4),0,1)).mul(le(ours,N(ae(de(at.x.sub(this.mx),at.z.sub(this.mz))).sub(200).mul(1e3),0,1),F(1))).toVar()}')
     to = SITE / 'assets' / freeway.name
     to.unlink(missing_ok=True)
-    to.write_text(once(freeway.read_text(), '(Math.hypot(A,j)-25)/30)),k<=0)continue;', '(Math.hypot(A,j)-25)/30)),A*A+j*j<67600&&globalThis.OURROAD?.(y,x)&&(k=Math.min(k,(Math.hypot(A,j)-200)/60)),k<=0)continue;'))
+    to.write_text(t)
+    fleet, = (KEEP / 'assets').glob('cars-*.js')                     # a car becomes a simpler one further away: at once, not as a chequered mix of both for as long as it drives there
+    to = SITE / 'assets' / fleet.name
+    to.unlink(missing_ok=True)
+    to.write_text(once(fleet.read_text(), '?.012:.09', '?.012:.012'))
     (SITE / 'cab').mkdir(exist_ok=True)
     kinds, = (KEEP / 'assets').glob('kinds-*.js')                    # the sizes of its cars
     (SITE / 'cab/kinds.js').write_text(f"export * from '../assets/{kinds.name}';\n")
