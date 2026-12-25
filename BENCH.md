@@ -135,13 +135,16 @@ Most it used at any moment, in drives of up to a minute on the Spark:
 
 | | Main memory | Graphics memory | Graphics card busy |
 |---|---|---|---|
-| Play, in the browser (1600x900) | 3.3 GB | 2.2 GB | 10 to 25% |
-| Simulate, one drive (one camera, 960x600) | 3.2 GB | 2.3 GB | 10 to 20% |
-| Four drives at once (`--workers 4`, the normal number) | 11 GB | 8.5 GB | 45% |
-| Six drives at once (`--workers 6`) | 16.5 GB | 14 GB | 55% |
-| One drive with `--cameras surround --size 1928x1208` | 4.5 GB | 5.2 GB | 45% |
+| Play, in the browser (1600x900) | 2.8 GB | 2.2 GB | 10 to 25% |
+| Simulate, one drive (one camera, 960x600) | 3.0 GB | 2.2 GB | 10 to 20% |
+| Four drives at once (`--workers 4`, the normal number) | 9 GB | 7.3 GB | 45% |
+| Six drives at once (`--workers 6`) | 14 GB | 11.5 GB | 55% |
+| One drive with `--cameras surround --size 1928x1208` | 3.7 GB | 5.0 GB | 45% |
 
-So count about 3 GB of main memory and 2.3 GB of graphics memory for each drive at a time, plus whatever your own model needs.
+The most is needed while a city loads. After that a drive takes about 2.3 GB of main and 1.7 GB of graphics memory.
+The graphics card squeezes the pictures of a city itself, to a quarter of their size and with no loss you can see (`shared/squeeze.js`). It checks each one, and leaves alone what would suffer.
+
+So count about 3 GB of main memory and 2.2 GB of graphics memory for each drive at a time, plus whatever your own model needs.
 With less, use fewer `--workers`. On the Spark both come out of the same 128 GB. Playing uses the memory of the computer the browser runs on.
 
 ## Your own agent
@@ -321,7 +324,7 @@ uv run python tests/physics.py
 
 | | |
 |---|---|
-| `shared/` | the same for every city: `physics.js`, `car.js` (our car), `brain.js` (lights, traffic), `crowd.js` (what people on foot do), `bench.js` (lets a program drive), `play.js` (lets you drive), `plots.js`, `picker.js`, `garage.js` (the shared cars), `people.js` (how the shared figures are drawn) |
+| `shared/` | the same for every city: `physics.js`, `car.js` (our car), `brain.js` (lights, traffic), `crowd.js` (what people on foot do), `bench.js` (lets a program drive), `play.js` (lets you drive), `plots.js`, `picker.js`, `garage.js` (the shared cars), `people.js` (how the shared figures are drawn), `squeeze.js` (pictures at a quarter of their graphics memory) |
 | `shared/cars/` | the car models, [who made them](shared/cars/CREDITS.md), and the scripts that made the files |
 | `shared/people/` | the shared figures, [who made them](shared/people/CREDITS.md), and the script that made the files |
 | `cities/<city>/city.js` | connects a city's game to the shared part |

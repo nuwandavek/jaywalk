@@ -157,11 +157,12 @@ HUD = """
 <script src="cab/picker.js"></script>
 <script src="cab/garage.js"></script>
 <script src="cab/people.js"></script>
+<script src="cab/squeeze.js"></script>
 <script src="cab/play.js"></script>
 <script src="cab/city.js"></script>
 </head>"""
 (SITE / 'cab').mkdir(exist_ok=True)
-for file in (*(SHARED / n for n in ('physics.js', 'brain.js', 'crowd.js', 'bench.js', 'plots.js', 'picker.js', 'garage.js', 'people.js', 'play.js', 'play.css', 'figtree-500.woff2', 'figtree-700.woff2')),
+for file in (*(SHARED / n for n in ('physics.js', 'brain.js', 'crowd.js', 'bench.js', 'plots.js', 'picker.js', 'garage.js', 'people.js', 'squeeze.js', 'play.js', 'play.css', 'figtree-500.woff2', 'figtree-700.woff2')),
              *(HERE / n for n in ('city.js', 'city.css', 'map.json')), *(SHARED / 'people' / n for n in ('people.bin', 'people_colour.webp', 'people_mask.webp')),
              *(SHARED / 'cars' / n for n in ('cars.bin', 'sheet_a.webp', 'sheet_b.webp', 'sports.bin'))):
     shutil.copy2(file, SITE / 'cab' / file.name)

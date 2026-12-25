@@ -277,11 +277,11 @@ function moved(n, features) {
 }
 /* the game loads streets around, and measures detail from, its scooter: that is where our car is */
 function ride() { const r = ctx.ride; r.x = car.at.x; r.z = car.at.z; r.y = car.at.y; r.yaw = car.yaw; r.speed = car.speed; }
-let shot = null;                                                       // what the city itself was drawn into, for the depth
+let slim = null, shot = null;                                                       // what the city itself was drawn into, for the depth
 async function open() {
   for (let i = 0; !globalThis.scoot?.ready; i++) { if (globalThis.scoot?.error > 5 || i > 1500) throw Error('the city did not finish loading'); await wait(50); }
   const { scoot } = globalThis; city = scoot.ctx; ctx = city;
-  cars = scoot.features.find(f => f.name === 'cars'); people = scoot.features.find(f => f.name === 'people');
+  cars = scoot.features.find(f => f.name === 'cars'); people = scoot.features.find(f => f.name === 'people'); slim = SQUEEZE(city.renderer, B.live ? 1200 : 250);
   const sizes = Object.values(await import('/cab/kinds.js')).find(v => Array.isArray(v) && v[0]?.id);
   models = sizes.map((k, index) => { const name = k.id === 'robo' ? 'robotaxi' : k.id; return { name: name === 'taxi' ? 'cab' : name, index, kind: name === 'bus' || name === 'coach' ? 'bus' : name === 'truck' ? 'truck' : name === 'van' ? 'van' : name === 'taxi' ? 'taxi' : 'car', length: k.len, width: k.wide, height: k.high, front: k.front, rear: k.rear, often: OFTEN[name] }; });
   for (const m of GARAGE.traffic(SHARED)) if (!models.some(o => o.name === m.name)) models.push(m);
@@ -326,7 +326,7 @@ B.city = {
   open, parked, step: async dt => step(dt),
   async ready(full) {
     const w = city.world, far = full ? 420 : NEAR;
-    for (let i = 0; i < 1500; i++) { if (w.settled(car.at.x, car.at.z, far) && (!full || !w.busy && city.warm.idle && !city.warm.left)) return; step(0); await wait(3); }
+    for (let i = 0; i < 1500; i++) { if (w.settled(car.at.x, car.at.z, far) && (!full || !w.busy && city.warm.idle && !city.warm.left)) return slim.done(); step(0); await wait(3); }
     throw Error('the streets around the car did not load');
   },
   fresh() { const { speed } = car; city.time = clock.time; car.place(car.at.x, car.at.z, car.yaw); car.speed = speed; },

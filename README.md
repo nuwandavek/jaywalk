@@ -89,7 +89,7 @@ How fast it is on one DGX Spark, all drives together, as a multiple of real time
 | 6 | 7.2x | 53x |
 | 8 | 7.8x | 66x |
 
-With cameras, the graphics card is the limit. Count about 3 GB of memory and 2.3 GB of graphics memory for each drive.
+With cameras, the graphics card is the limit. Count about 3 GB of memory and 2.2 GB of graphics memory for each drive.
 
 ## Your own agent
 

@@ -17,7 +17,7 @@ const s = B?.settings ?? {}, booted = { ...s }, query = new URLSearchParams(loca
 const SEEN = 125, TINY = /^(warm|shop\.steps|litter|falling)/;         // cones, crates, benches... show from at least this far
 /* walk-in shop interiors are no use to a driver (about 400 MB); with Near, the distant city (about 250 MB) waits until the big map is first opened */
 const unused = () => ['rooms', 'rider.body', 'rider.motion', ...(booted.distance !== 'near' || booted.intro ? [] : ['far'])];
-let ctx = null, garage = null, mine = null, rows = null, drawn = null;
+let ctx = null, slim = null, garage = null, mine = null, rows = null, drawn = null;
 const layers = (mesh, casts) => { mesh.layers.disableAll(); mesh.layers.enable(0); if (casts) { mesh.layers.enable(1); mesh.layers.enable(2); } };
 /* our car, as the shared garage draws it */
 async function choose(name) {
@@ -37,13 +37,13 @@ const X = globalThis.CABX = {
   quality: q => CAB && q.tier !== 'phone' ? Object.assign(q, REACH[s.distance], B.amount) : q,
   /* the game reserves its city memory once, up front: reserve less when less is shown. Shapes and words stay whole: they fill up while driving, and enlarging them on the way costs a hiccup */
   room(full) { if (!CAB) return full; const out = { ...full }; for (const n of ['vertices', 'triangles', 'view', 'shadow']) out[n] = Math.round(full[n] * ROOM[booted.distance]); return out; },
-  workers: n => CAB && booted.distance === 'near' ? Math.min(n, 4) : n,
+  workers: n => CAB && booted.distance === 'near' ? Math.min(n, 2) : n,
   /* keep the simplest version of a street object until SEEN, instead of dropping it at 25-55 m */
   reach(name, levels) { const last = levels?.at?.(-1); return !CAB || !last || last.to < 20 || last.to >= SEEN || TINY.test(name) ? levels : [...levels.slice(0, -1), { ...last, to: SEEN }]; },
   /* start where you left off, without the flight over the city */
   options(t) { const { x, z, yaw } = B.start ?? HOME; return [s.intro ? null : { x, z, yaw }, { ...t, get: k => k === 'ride' && !s.intro ? 'back' : k === 'no' ? [t.get(k), ...unused()].filter(Boolean).join() : t.get(k) }]; },
   progress: part => B?.progress?.(part),
-  start(e) { if (!CAB) return; X.ctx = ctx = e; choose(B.vehicle).catch(e => console.error('the car did not load', e)); },
+  start(e) { if (!CAB) return; X.ctx = ctx = e; slim = SQUEEZE(e.renderer, globalThis.CABBENCH ? 250 : 1200); choose(B.vehicle).catch(e => console.error('the car did not load', e)); },
   /* once a picture, with the place of the car between two steps */
   frame(Q, on) {
     drawn = Q;
@@ -312,7 +312,7 @@ async function open() {
 }
 B.city = {
   open, fresh, paint, parked, step: draw,
-  async ready(full) { await ready(full); if (!full) B.crowd?.sorted(); },
+  async ready(full) { await ready(full); await slim.done(); if (!full) B.crowd?.sorted(); },
   cut() { ctx.picture.cut(); },
   depth() { const { x, y } = ctx.picture.gather.sizes.jitter.value; return { texture: ctx.renderer.backend.get(B.depth).texture, jitter: [x, y] }; },
   start() { ctx.clock.paused = false; },
