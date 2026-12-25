@@ -205,7 +205,12 @@ Built in: `rules` (uses the truth, a yardstick) and `blind` (follows the route a
 
 ## Scenes
 
-A scene is a small file in `cities/<city>/scenes/`. This is New York's `person_crosses.yaml`:
+A scene is a small YAML file. Copy [examples/scene.yaml](examples/scene.yaml), which has every key with its default. There are two places for yours:
+
+- **Anywhere you like**, say `my_scenes/my_scene.yaml`: run it by its path, `uv run jaywalk sim my_scenes/my_scene.yaml`. Say which `city` in it (without that it is `nyc`).
+- **In `cities/<city>/scenes/`**: then it needs no `city`, shows up in `jaywalk list`, runs by its name (`jaywalk sim nyc/my_scene`), and belongs to `jaywalk sim nyc` and `--all`.
+
+This is New York's `person_crosses.yaml`:
 
 ```yaml
 about: Somebody steps out from the right

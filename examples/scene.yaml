@@ -1,0 +1,63 @@
+# Every key a scene can have. Copy this file, and delete what you don't need: only `start` is required.
+#   uv run jaywalk sim examples/scene.yaml
+
+name: every_key                     # default: the name of the file
+about: A busy avenue with one of everything
+city: nyc                           # nyc or sf. Not needed for a file in cities/<city>/scenes/
+
+# --- the route ---
+start: 7th Avenue, Chelsea          # a street, "street, neighbourhood", or {x: 1458.4, z: -3529.4, yaw: 1.41}
+lane: right                         # left or right, at the start. Default: right, or left if the first turn is left
+metres: 400                         # how long the route is. Default: 300
+turns: [straight, right]            # left, straight or right at the next junctions. Default: straight on
+time_limit: 240                     # seconds. Default: light_cycle + metres / 3
+
+# --- your car ---
+vehicle: sedan                      # gt, cab, robotaxi, sedan, coupe, electric, hybrid, hatch, classic, wagon, cuv, suv,
+                                    # minivan, pickup, van, truck, police, ambulance, fire, bus, coach
+speed: 6                            # m/s at the start. Default: 0
+
+# --- the city around you ---
+seed: 1                             # another number = other traffic. Default: 0
+cars: 40                            # at most this many. Default: 30
+people: 90                          # at most this many. Default: 70
+careless: 0.1                       # share of the people who cross without looking, 0 to 1. Default: 0.15
+hour: 15.5                          # time of day, 0 to 24. Default: the city's own
+light_cycle: 60                     # seconds from one green to the next, 40 to 240. Default: 90
+light_start: 5                      # the first light on the route turned green this many seconds ago. Default: by the seed
+
+# --- who does what ---
+# type    person, or a vehicle: cab, sedan, suv, minivan, pickup, bus, ambulance, ...
+# ahead   metres along the route. Default: 30
+# lane    vehicles: left or right of yours. Default: yours
+# side    people: left or right. Default: right
+# speed   m/s. Default: 8, people 1.5
+# do      vehicles: drive, stop, brake_hard, cut_in, parked      people: cross, stand
+# when    {ego_within: metres} or {after: seconds}. Default: at once
+# hold    seconds it stays stopped, after stop and brake_hard. Default: for good
+actors:
+  - {type: cab, ahead: 30, speed: 7, do: brake_hard, when: {after: 4}, hold: 3}
+  - {type: suv, ahead: 45, lane: left, speed: 6, do: cut_in, when: {after: 6}}
+  - {type: person, ahead: 110, side: right, speed: 1.6, do: cross, when: {ego_within: 25}}
+  - {type: person, ahead: 130, side: left, do: stand}
+
+# --- cameras on the car ---
+# Default: one, at the front. An agent with cameras of its own does not see these.
+cameras:
+  - {name: front, size: [960, 600], depth: true}        # depth: also how far away everything is
+  - name: rear
+    forward: -2.3                   # metres from the middle of the car. Default: 0.55
+    right: 0                        # metres. Default: 0
+    up: 1.1                         # metres above the road. Default: 1.32
+    yaw: 180                        # degrees to the right. Default: 0
+    pitch: -2                       # degrees up. Default: about -1
+    roll: 0                         # degrees clockwise. Default: 0
+    lens: pinhole                   # or fisheye
+    fov: 90                         # degrees across the picture. Default: 50 from top to bottom, fisheye 180 across
+  - name: roof
+    forward: 0
+    up: 1.9
+    lens: fisheye
+    focal: 250                      # pixels, instead of fov
+    distortion: [0.01, 0, 0, 0]     # k1 to k4 as in OpenCV, fisheye only
+    size: [800, 800]                # width, height. Default: that of the run

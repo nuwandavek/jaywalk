@@ -99,6 +99,16 @@ With cameras, the graphics card is the limit. Count about 3 GB of memory and 2.2
 uv run jaywalk sim quiet_street --agent examples/my_agent.py:MyAgent --show
 ```
 
+## Your own scenes
+
+Copy [examples/scene.yaml](examples/scene.yaml), which has every key, and keep it anywhere. Run it by its path:
+
+```bash
+uv run jaywalk sim examples/scene.yaml --show
+```
+
+In `cities/<city>/scenes/` it also shows up in `jaywalk list` and runs by its name.
+
 ## More
 
 - **The website**, with the docs in short, is in `docs/`. To see it here, run this and open http://localhost:8790:

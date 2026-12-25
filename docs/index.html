@@ -219,7 +219,7 @@ metres: 200
 speed: 6
 actors:
   - {type: person, ahead: 50, side: right, speed: 1.6, do: cross, when: {ego_within: 24}}</pre></div>
-<p>Save it anywhere and name the file: <code>uv run jaywalk sim my_scene.yaml</code>. You can also set:</p>
+<p>Save it anywhere and name the file: <code>uv run jaywalk sim my_scene.yaml</code>. The repository has <a href="https://github.com/nuwandavek/jaywalk/blob/main/examples/scene.yaml">an example with every key</a>. You can also set:</p>
 <ul><li><code>cars</code> and <code>people</code>: how many there are at most</li><li><code>careless</code>: the share of people who cross without looking, from 0 to 1</li><li><code>hour</code>: the time of day, from 0 to 24</li><li><code>light_cycle</code> and <code>light_start</code>: how long the traffic lights take, and where in their cycle they begin</li><li><code>turns</code>, <code>vehicle</code>, <code>seed</code> and <code>cameras</code></li></ul>
 </section>
 
